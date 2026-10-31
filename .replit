@@ -1,0 +1,19 @@
+# Replit config for the Search mirror.
+# Import: https://replit.com/github.com/withoneai/forkable-search
+# The run button installs with pnpm and starts `pnpm dev`: the API on
+# 127.0.0.1:52289 (internal only) and the Vite UI on 0.0.0.0:5680, mapped
+# to 80. Click "Try the Acme sample" for the full app on sample data. No
+# keys needed.
+# Database: embedded Postgres with pgvector by default (native binaries in
+# node_modules, data in ~/.search). If it will not start here, add
+# Replit's PostgreSQL database and set SEARCH_DATABASE_URL to its URL.
+# Sign in with One needs a Connect app whose redirect URI matches this
+# Repl's URL, which Search does not support yet (it pins
+# http://localhost:52289/api/one/callback), so on Replit it runs on the
+# sample only.
+modules = ["nodejs-22"]
+run = "export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.replit.dev && npx --yes pnpm@10.4.0 install && npx --yes pnpm@10.4.0 dev"
+
+[[ports]]
+localPort = 5680
+externalPort = 80
