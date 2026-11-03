@@ -12,7 +12,7 @@ in `local/profile.md` with who it is for and where, and starts a fresh git
 history:
 
 ```
-npm create forkable@latest my-search -- --template search
+npm create forkable@latest search
 ```
 
 Starting from this repo instead (Use this template, or a builder import):
@@ -58,7 +58,7 @@ Secured by One. Each person connects their own accounts and can revoke them at a
 Fork it with Forkable:
 
 ```
-npm create forkable@latest my-search -- --template search
+npm create forkable@latest search
 ```
 
 Or clone it:
