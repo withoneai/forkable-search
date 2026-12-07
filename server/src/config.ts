@@ -39,6 +39,12 @@ export interface ServerEnv {
    * so a test sees its own Connect ids and never the developer's.
    */
   ENV_DIR?: string;
+  /** Pod mode (SEARCH_POD=1, server/src/pod.ts): a One cloud agent with one owner and its Connect values in /secrets. */
+  POD?: boolean;
+  /** One's API origin (ONE_API_URL). Unset: production. A pod on a dev backend gets it from its entry script. */
+  ONE_API_URL?: string;
+  /** The pod's internal token (ONE_INTERNAL_TOKEN): One's own calls through its proxy act as the owner. */
+  INTERNAL_TOKEN?: string;
 }
 
 function expandHome(value: string): string {
@@ -85,6 +91,8 @@ export function loadEnv(overrides: Partial<ServerEnv> = {}): ServerEnv {
     FORCE_KEYWORD: str("SEARCH_FORCE_KEYWORD") === "1",
     SYNC_CONCURRENCY: Math.max(1, Number(str("SEARCH_SYNC_CONCURRENCY") ?? 4) || 4),
     SECRETS: secrets === "file" || secrets === "keychain" ? secrets : undefined,
+    ONE_API_URL: str("ONE_API_URL")?.replace(/\/$/, ""),
+    INTERNAL_TOKEN: str("ONE_INTERNAL_TOKEN"),
     ...overrides,
     ENV_DIR: envDir ? resolve(expandHome(envDir)) : undefined,
   };

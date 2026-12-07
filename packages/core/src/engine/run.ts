@@ -356,6 +356,8 @@ async function processItems(st: RunState, list: unknown[], partition: PartitionR
   let maxField: Date | null = null;
   const inc = p.incremental;
   await st.db.transaction(async (tx) => {
+    // one page writer per person: two sources resolving the same people in different orders deadlock on Postgres
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`entities:${st.source.userId}`}))`);
     for (let i = 0; i < list.length; i++) {
       const externalId = ids[i]!;
       if (!externalId) { st.counters.skipped++; continue; }

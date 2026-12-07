@@ -122,6 +122,25 @@ subscriptions, the `create-forkable` catalog entry and the npm package.
   runs a previous process left `running` and queues their sources again.
   `pnpm --filter @search/server smoke:scheduler` covers both.
 
+## Pod mode (One cloud agents)
+Search also runs as a One cloud agent, one pod per person. The `Dockerfile`
+builds `search-base` (Search, Postgres 18, pgvector); One's core-ui builds it
+from each new commit here and adds its gate and entry script on top
+(`Dockerfile.agent-runtime-search`), like `clockwork-base`.
+- `SEARCH_POD=1` (`server/src/pod.ts`): one person per pod. The Search
+  Connect app's id, its Connect key and the owner's connect user reference are
+  pod secret files under `/secrets/*/`, written by core-ui after the owner
+  approves the Connect card on One. They are the same grant credential Search
+  always uses; there is no client secret in the pod, so there is no Sign in
+  with One inside it, and every browser session is the owner.
+- The pod's internal token (`ONE_INTERNAL_TOKEN`) acts as the owner on
+  `/api/v1` with read scopes only, so the One dashboard can show reading
+  progress. The Acme sample is off in pod mode.
+- `one.connect.hosted.ts` creates the hosted Search Connect app with a custom
+  ask built from `connect.manifest.json` (read actions only).
+- Sync pages take a per-person advisory lock, because two sources resolving
+  the same people in different orders deadlock on a shared Postgres.
+
 ## Words on screen
 The app is for people who have never seen a config file. Every screen says
 what a thing does for them, not how it is built. The code, the API, the

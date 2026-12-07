@@ -17,7 +17,8 @@ import {
 import { createApp } from "./app.js";
 import { stopPendingLogins } from "./agents.js";
 import { applyStoredConnect, connectConfigured, loadEnv, connectEnvOf, ROOT, type ServerEnv } from "./config.js";
-import { createConnect } from "./connect.js";
+import { createConnect, onConnected } from "./connect.js";
+import { applyPodConnect, ensurePodOwner, isPod, POD_OWNER_ID, readPodConfig } from "./pod.js";
 import { ConnectCreator } from "./connect-create.js";
 import { ConnectStore } from "./connect-store.js";
 import type { Deps } from "./deps.js";
@@ -89,9 +90,16 @@ export async function startServer(options: StartOptions = {}): Promise<StartedSe
   };
   deps.ctx = ctx;
 
+  // A pod: the Connect app and its one owner come from the pod secret, never from .env or the setup store.
+  const pod = isPod() ? readPodConfig() : null;
+  if (pod) {
+    applyPodConnect(env, pod);
+    deps.oneConnect = createConnect(env, database.db);
+    await ensurePodOwner(deps, pod);
+  }
   // Connect: .env ids (pnpm connect) and the setup store (Keychain first), reloadable.
-  const resolution = await applyStoredConnect(env, store);
-  deps.oneConnect = createConnect(env, database.db);
+  const resolution = pod ? { values: {}, source: "store" as const, shadowedClientId: null } : await applyStoredConnect(env, store);
+  if (!pod) deps.oneConnect = createConnect(env, database.db);
   const creator = new ConnectCreator({
     root: env.ROOT, log,
     onApproved: async () => {
@@ -103,6 +111,7 @@ export async function startServer(options: StartOptions = {}): Promise<StartedSe
   deps.connectSetup = {
     store, resolution, envSnapshot: JSON.stringify(connectEnvOf(env)), creator,
     async reload() {
+      if (pod) return;
       const fromEnv = connectEnvOf(env);
       this.resolution = await applyStoredConnect(env, store, fromEnv);
       this.envSnapshot = JSON.stringify(fromEnv);
@@ -131,6 +140,12 @@ export async function startServer(options: StartOptions = {}): Promise<StartedSe
     const s = serve({ fetch: app.fetch, port: env.PORT, hostname: host }, () => ok(s));
   });
   if (options.startScheduler !== false) deps.scheduler.start();
+  // The owner's profile, sources and first runs, off the boot path (the same work a Sign in with One callback does).
+  if (pod) {
+    onConnected(deps, POD_OWNER_ID)
+      .then((r) => log(`[search] pod owner ready: ${r.sourceIds.length} sources`))
+      .catch((err: unknown) => log(`[search] pod owner setup failed: ${err instanceof Error ? err.message : String(err)}`));
+  }
 
   const url = `http://localhost:${env.PORT}`;
   // Where this Search answers, for the CLI on the same SEARCH_HOME (`search install` and friends).
@@ -138,7 +153,7 @@ export async function startServer(options: StartOptions = {}): Promise<StartedSe
   try { writeFileSync(runtimeFile, `${JSON.stringify({ url, pid: process.pid, at: new Date().toISOString() })}\n`, { mode: 0o600 }); } catch { /* a hint only */ }
   const db = database.kind === "embedded" ? `embedded Postgres ${database.serverVersion} on ${database.port}` : `external ${maskDatabaseUrl(database.url)}`;
   const cap = database.capability.mode === "hybrid" ? `hybrid (pgvector ${database.capability.pgvector})` : `keyword-only (${database.capability.reason})`;
-  log(`Search · ${url} · ${db} · ${cap} · sign in: ${connectConfigured(env) ? `on (${deps.connectSetup.resolution.source === "store" ? "setup screen" : ".env + store"})` : "off, open /setup/connect"}`);
+  log(`Search · ${url} · ${db} · ${cap} · sign in: ${pod ? "pod owner (One Connect)" : connectConfigured(env) ? `on (${deps.connectSetup.resolution.source === "store" ? "setup screen" : ".env + store"})` : "off, open /setup/connect"}`);
 
   let stopping = false;
   return {

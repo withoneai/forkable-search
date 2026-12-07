@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { dbSchema, newId, type Db } from "@search/core";
 import type { AppEnv, UserRow } from "./deps.js";
 import { notSignedIn } from "./errors.js";
+import { POD_OWNER_ID } from "./pod.js";
 
 export const SID_COOKIE = "search_sid";
 const MAX_AGE = 400 * 24 * 60 * 60;
@@ -77,7 +78,13 @@ export async function bindSid(db: Db, sid: string, userId: string): Promise<void
 export async function currentUser(c: Context<AppEnv>): Promise<UserRow | null> {
   const cached = c.get("user");
   if (cached) return cached;
-  const user = await userForSid(c.get("deps").db, c.get("sid"));
+  const deps = c.get("deps");
+  let user = await userForSid(deps.db, c.get("sid"));
+  // A pod has one owner and its gate already decided who got this far: every browser session is that owner.
+  if (!user && deps.env.POD && c.get("sid")) {
+    await bindSid(deps.db, c.get("sid"), POD_OWNER_ID);
+    user = await userForSid(deps.db, c.get("sid"));
+  }
   if (user) c.set("user", user);
   return user;
 }

@@ -25,6 +25,7 @@ sourceRoutes.get("/sources", async (c) => {
 sourceRoutes.post("/sources/sample", async (c) => {
   cookieOnly(c);
   const deps = c.get("deps");
+  if (deps.env.POD) return c.json({ error: { code: "not_found", message: "This Search belongs to one person and has no sample." } }, 404);
   await bootstrapSample(deps);
   await bindSid(deps.db, c.get("sid"), SAMPLE_USER);
   const [u] = await deps.db.select().from(users).where(eq(users.id, SAMPLE_USER));

@@ -24,11 +24,13 @@ import { denyPending, dropPending, finishPending, loadPending, PENDING_COOKIE } 
 const { users, sessions, connectUsers, settings, sources } = dbSchema;
 
 export function createConnect(env: ServerEnv, db: Db): OneConnectKeyClient | null {
-  if (!connectConfigured(env)) return null;
+  // A pod holds no client secret: it never exchanges a code, only calls with the key.
+  if (!connectConfigured(env) && !(env.POD && env.ONE_CLIENT_ID && env.ONE_CONNECT_KEY)) return null;
   // 0.19's default scopes already include user:profile:read (whoami, /users/me).
   return createOneConnect({
+    oneApiUrl: env.ONE_API_URL,
     clientId: env.ONE_CLIENT_ID!,
-    clientSecret: env.ONE_CLIENT_SECRET!,
+    clientSecret: env.ONE_CLIENT_SECRET ?? "",
     redirectUri: env.ONE_REDIRECT_URI!,
     permissionSet: env.ONE_PERMISSION_SET,
     connectKey: env.ONE_CONNECT_KEY!,
@@ -166,6 +168,8 @@ async function realUserForSid(deps: Deps, c: Context<AppEnv>): Promise<string> {
 
 export function mountConnectRoutes(app: Hono<AppEnv>, deps: Deps): void {
   app.get("/api/one/authorize", async (c) => {
+    // A pod's owner connected on One's dashboard; there is no second sign-in here.
+    if (deps.env.POD) return c.redirect("/", 302);
     const oneConnect = deps.oneConnect;
     if (!oneConnect) return c.json({ error: { code: "not_found", message: "Sign in with One is not set up on this server. Open /setup/connect." } }, 404);
     await realUserForSid(deps, c);

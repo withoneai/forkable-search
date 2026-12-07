@@ -28,6 +28,7 @@ import type { AppEnv, Deps, UserRow } from "./deps.js";
 import { consentPage, messagePage } from "./oauth-pages.js";
 import { bootstrapSample, SAMPLE_USER } from "./sample.js";
 import { bindSid, isSecure, signedInUser } from "./session.js";
+import { isInternalBearer, podOwner } from "./pod.js";
 
 const { oauthClients, oauthPending, oauthCodes, oauthTokens, users } = dbSchema;
 
@@ -447,6 +448,7 @@ export function mountOAuth(app: Hono<AppEnv>, deps: Deps): PgOAuthProvider {
       return finishPending(deps, c, p, u.id);
     }
     if (action === "sample") {
+      if (deps.env.POD) return c.html(messagePage("Not on this Search", "This Search belongs to one person. Choose Allow."), 400);
       await bootstrapSample(deps);
       await bindSid(deps.db, c.get("sid"), SAMPLE_USER);
       return finishPending(deps, c, p, SAMPLE_USER);
@@ -489,6 +491,14 @@ export function apiBearer(deps: Deps, provider: PgOAuthProvider): MiddlewareHand
   return async (c, next) => {
     const header = c.req.header("authorization");
     if (!header || !/^Bearer\s/i.test(header)) return next();
+    if (isInternalBearer(deps.env, header)) {
+      const owner = await podOwner(deps);
+      if (!owner) return c.json({ error: { code: "unauthorized", message: "This pod has no owner yet." } }, 401);
+      c.set("user", owner);
+      c.set("scopes", ["search:read", "search:ask", "account:read"]);
+      c.set("clientId", "one");
+      return next();
+    }
     try {
       const b = await resolveBearer(deps, provider, header, "api");
       c.set("user", b.user);
