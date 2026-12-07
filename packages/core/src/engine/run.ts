@@ -16,7 +16,7 @@ import { parseDuration, toDate } from "../expr/time.js";
 import { newId } from "../ids.js";
 import { LedgerRollup } from "../ledger.js";
 import { canonicalJson, effectiveFetchHash, fetchIsStale, fetchSettingsKeys, hashProfile, sha16 } from "../profile/hash.js";
-import { markSelf, recountEntities, resolveItemEntities, type ResolveEnv } from "../entities/resolve.js";
+import { lockPeople, markSelf, recountEntities, resolveItemEntities, type ResolveEnv } from "../entities/resolve.js";
 import { chunkItem } from "./chunk.js";
 import { fetchWithPolicy, RunStop, type Limiter } from "./fetch.js";
 import { normalize } from "./normalize.js";
@@ -356,8 +356,7 @@ async function processItems(st: RunState, list: unknown[], partition: PartitionR
   let maxField: Date | null = null;
   const inc = p.incremental;
   await st.db.transaction(async (tx) => {
-    // one page writer per person: two sources resolving the same people in different orders deadlock on Postgres
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`entities:${st.source.userId}`}))`);
+    await lockPeople(tx, st.source.userId);
     for (let i = 0; i < list.length; i++) {
       const externalId = ids[i]!;
       if (!externalId) { st.counters.skipped++; continue; }
@@ -677,7 +676,11 @@ async function runLocked(ctx: EngineCtx, source: SourceRow, profile: SearchProfi
     st.resolveEnv.selfExts = self2.exts;
     st.env.selfAddresses = [...self2.emails];
     // self_addresses may have grown (another connection's account call): fold those people into self
-    if (await markSelf(db, source.userId, self2)) st.touchedEntities.add("self");
+    const marked = await db.transaction(async (tx) => {
+      await lockPeople(tx, source.userId);
+      return markSelf(tx, source.userId, self2);
+    });
+    if (marked) st.touchedEntities.add("self");
 
     const parts: PartitionRef[] = profile.partitions ? await listPartitions(st, profile.partitions, undefined) : [{ key: "", element: undefined }];
     const seen = new Set<string>();
@@ -756,6 +759,7 @@ async function remapWith(st: RunState): Promise<number> {
   let n = 0;
   for (let i = 0; i < rows.length; i += 100) {
     await st.db.transaction(async (tx) => {
+      await lockPeople(tx, st.source.userId);
       for (const r of rows.slice(i, i + 100)) {
         const res = await upsertNormalized(tx, st, r.id, { item: r.item, detail: r.detail ?? undefined, children: r.children ?? undefined, partition: r.partition ?? undefined, fetchedAt: r.fetchedAt.toISOString() });
         if (res === "updated" || res === "added") n++;

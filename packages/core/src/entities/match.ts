@@ -9,7 +9,7 @@ import { entities, entityKeys, entityLinks, entityMatches, users } from "../db/s
 import { newId } from "../ids.js";
 import { one } from "../one.js";
 import { JEV_ACTION } from "../classify/jev.js";
-import { mergeInto, normName, recountEntities } from "./resolve.js";
+import { lockPeople, mergeInto, normName, recountEntities } from "./resolve.js";
 
 type Entity = typeof entities.$inferSelect;
 
@@ -64,6 +64,7 @@ async function sampleTitles(db: Db, id: string): Promise<string[]> {
 
 export async function mergeEntities(db: Db, userId: string, keepId: string, mergeId: string, by: "jev" | "user" | "fixture"): Promise<void> {
   await db.transaction(async (tx) => {
+    await lockPeople(tx, userId);
     await mergeInto(tx, userId, keepId, mergeId);
     await tx.update(entityMatches).set({ status: "merged", decidedBy: by, decidedAt: new Date() })
       .where(and(eq(entityMatches.userId, userId), sql`((${entityMatches.aId} = ${keepId} and ${entityMatches.bId} = ${mergeId}) or (${entityMatches.aId} = ${mergeId} and ${entityMatches.bId} = ${keepId}))`));
@@ -74,6 +75,7 @@ export async function mergeEntities(db: Db, userId: string, keepId: string, merg
 /** Restores a merged entity from the snapshot kept on its row. */
 export async function unmergeEntity(db: Db, userId: string, entityId: string): Promise<void> {
   await db.transaction(async (tx) => {
+    await lockPeople(tx, userId);
     const [e] = await tx.select().from(entities).where(and(eq(entities.id, entityId), eq(entities.userId, userId)));
     if (!e?.mergedIntoId) return;
     const keep = e.mergedIntoId;

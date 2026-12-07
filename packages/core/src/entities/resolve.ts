@@ -260,9 +260,26 @@ export async function markSelf(tx: Tx, userId: string, self: { emails: Set<strin
 }
 
 /** Recounts item_count and last_seen_at for a user's entities (after a run, a merge, a removed source). */
-export async function recountEntities(tx: Tx, userId: string): Promise<void> {
+/**
+ * Serializes everything that writes one person's people and companies: page
+ * writes, remaps, merges, self-marking and recounts touch overlapping entity
+ * rows in different orders, which deadlocks on a shared Postgres. Hold it for
+ * the transaction (pg_advisory_xact_lock).
+ */
+export async function lockPeople(tx: Tx, userId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`entities:${userId}`}))`);
+}
+
+export async function recountEntities(db: Tx, userId: string): Promise<void> {
   // names, merges and counts change here: the next search reads the people again (D48)
   dropVocab(userId);
+  await db.transaction(async (tx) => {
+    await lockPeople(tx, userId);
+    await recountEntitiesLocked(tx, userId);
+  });
+}
+
+async function recountEntitiesLocked(tx: Tx, userId: string): Promise<void> {
   await tx.execute(sql`
     update entities e set
       item_count = coalesce(c.n, 0),
