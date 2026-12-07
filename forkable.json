@@ -1,6 +1,6 @@
 {
-  "starter": "0.1.1",
-  "forkedFrom": "search@0.1.1",
+  "starter": "0.2.0",
+  "forkedFrom": "search@0.2.0",
   "name": "search",
   "tagline": "One search box for everything you connect",
   "sample": "Acme Inc",
