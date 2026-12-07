@@ -1,5 +1,5 @@
 // Which zone an answer is written in (LAUNCH-CONTRACT, audit D round 3): the request's `tz`, else
-// the person's saved zone, else this computer's own. On a local install (not SEARCH_HOSTED) the
+// the person's saved zone, else this computer's own. On a local install (not SEARCHABLE_HOSTED) the
 // computer's zone is the person's: it is saved at first sign-in, or the first time an answer needs
 // it, so an agent that sends no `tz` answers in the person's zone before the web app was ever
 // opened. The browser's zone replaces it whenever the person searches in the app (they travel).
@@ -17,8 +17,8 @@ export function validZone(tz: string | null | undefined): string | null {
   try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return tz; } catch { return null; }
 }
 
-/** A local install runs on the person's own computer; hosted Search does not know their zone from its own. */
-export const isLocalInstall = () => process.env.SEARCH_HOSTED !== "1";
+/** A local install runs on the person's own computer; hosted Searchable does not know their zone from its own. */
+export const isLocalInstall = () => process.env.SEARCHABLE_HOSTED !== "1";
 
 export async function resolveZone(ctx: EngineCtx, userId: string, tz?: string | null): Promise<{ tz: string; from: ZoneFrom }> {
   const asked = validZone(tz);

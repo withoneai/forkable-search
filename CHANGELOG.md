@@ -1,8 +1,20 @@
 # Changelog
 
-Each release of the Search template. To take one into your fork, run
+Each release of the Searchable template (called Search before 2026-12-07). To take one into your fork, run
 `npm create forkable@latest update` in the fork's folder (README, "Update your fork").
 The version is in `forkable.json` (`starter`) and every `package.json`.
+
+## 0.3.0, Search is now Searchable (2026-12-07)
+
+The product has a new name. Nothing you set up stops working.
+
+- Packages are `@searchable/*`, and the CLI package is `@withone/searchable`.
+- Settings are `SEARCHABLE_*`. The old `SEARCH_*` names are still read.
+- The data folder is `~/.searchable`. An existing `~/.search` moves there once, on the first start when nothing is using it, and the log says so. Until then it is used where it is. Nothing is read again.
+- The command is `searchable`. `search` still works.
+- The MCP launcher is `cli/bin/searchable-mcp`. AI apps connected before keep working on the old path; connect them again on the Agents screen to move them.
+- Fork it with `npm create forkable@latest searchable` (`search` still works). The site is https://searchable.forkable.dev and the template repo is withoneai/forkable-searchable.
+- Merging, unmerging and marking yourself now wait for the same writers' lock as indexing, so two of them never cross.
 
 ## 0.2.0 (launch)
 

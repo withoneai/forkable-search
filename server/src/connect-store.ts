@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 // Where the Connect app's values live in local mode. Write-only from the
 // outside: `values()` is for the server's own Connect client, never a route.
@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 // macOS: the login Keychain, through /usr/bin/security. The value goes in on
 // stdin (`security -i`), never on a command line another process could read,
 // base64 encoded so no quoting can break it. Elsewhere, or when the Keychain
-// refuses: SEARCH_HOME/connect.env, mode 0600. An index (SEARCH_HOME/connect.json,
+// refuses: SEARCHABLE_HOME/connect.env, mode 0600. An index (SEARCHABLE_HOME/connect.json,
 // also 0600) keeps names, where each is stored, when it changed and its last
 // four characters. Never the value.
 
@@ -67,14 +67,21 @@ export class ConnectStore {
   readonly preferred: StoredWhere;
   private readonly service = "search.connect";
   private readonly account: (name: ConnectName) => string;
+  private oldAccount: ((name: ConnectName) => string) | null = null;
   private readonly indexPath: string;
   private readonly filePath: string;
 
   constructor(home: string, forced?: "keychain" | "file", private readonly security: SecurityRunner = runSecurity) {
     this.preferred = forced === "file" ? "file" : forced === "keychain" ? "keychain" : process.platform === "darwin" && existsSync("/usr/bin/security") ? "keychain" : "file";
-    // Two SEARCH_HOMEs on one machine keep two Connect apps apart.
+    // Two SEARCHABLE_HOMEs on one machine keep two Connect apps apart.
     const homeId = createHash("sha1").update(home).digest("hex").slice(0, 10);
     this.account = (name) => `${homeId}/${name}`;
+    // The data folder was ~/.search before the rename, and the Keychain entries carry that folder's id.
+    // A home that moved to ~/.searchable still finds them (and copies each to its new id on first read).
+    if (basename(home) === ".searchable") {
+      const oldId = createHash("sha1").update(join(dirname(home), ".search")).digest("hex").slice(0, 10);
+      this.oldAccount = (name) => `${oldId}/${name}`;
+    }
     this.indexPath = join(home, "connect.json");
     this.filePath = join(home, "connect.env");
   }
@@ -144,7 +151,7 @@ export class ConnectStore {
 
   private async keychainSet(name: ConnectName, value: string): Promise<boolean> {
     const b64 = Buffer.from(value, "utf8").toString("base64");
-    const cmd = `add-generic-password -U -s "${this.service}" -a "${this.account(name)}" -l "Search: ${name}" -j "Set in Search's Connect setup." -w "b64:${b64}"\n`;
+    const cmd = `add-generic-password -U -s "${this.service}" -a "${this.account(name)}" -l "Searchable: ${name}" -j "Set in Searchable's Connect setup." -w "b64:${b64}"\n`;
     try {
       const r = await this.security(["-i"], cmd);
       if (r.code !== 0) return false;
@@ -155,8 +162,21 @@ export class ConnectStore {
   }
 
   private async keychainGet(name: ConnectName): Promise<string | null> {
+    const mine = await this.keychainRead(this.account(name));
+    if (mine !== null || !this.oldAccount) return mine;
+    const old = await this.keychainRead(this.oldAccount(name));
+    if (old === null) return null;
+    // copy it under this folder's id, so the old entry is only ever a fallback
+    const b64 = Buffer.from(old, "utf8").toString("base64");
     try {
-      const r = await this.security(["find-generic-password", "-s", this.service, "-a", this.account(name), "-w"]);
+      await this.security(["-i"], `add-generic-password -U -s "${this.service}" -a "${this.account(name)}" -l "Searchable: ${name}" -j "Set in Searchable's Connect setup." -w "b64:${b64}"\n`);
+    } catch { /* the old entry still answers */ }
+    return old;
+  }
+
+  private async keychainRead(account: string): Promise<string | null> {
+    try {
+      const r = await this.security(["find-generic-password", "-s", this.service, "-a", account, "-w"]);
       if (r.code !== 0) return null;
       const raw = r.stdout.replace(/\n$/, "");
       return raw.startsWith("b64:") ? Buffer.from(raw.slice(4), "base64").toString("utf8") : raw;
@@ -168,6 +188,7 @@ export class ConnectStore {
   private async keychainRemove(name: ConnectName): Promise<void> {
     try {
       await this.security(["delete-generic-password", "-s", this.service, "-a", this.account(name)]);
+      if (this.oldAccount) await this.security(["delete-generic-password", "-s", this.service, "-a", this.oldAccount(name)]);
     } catch {
       /* not there */
     }

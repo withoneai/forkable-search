@@ -4,7 +4,7 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { and, asc, desc, eq } from "drizzle-orm";
-import { answerEvents, answerOnce, dbSchema, runChatTurn, type ChatEvent, type ChatMessage, type ChatTurnInput } from "@search/core";
+import { answerEvents, answerOnce, dbSchema, runChatTurn, type ChatEvent, type ChatMessage, type ChatTurnInput } from "@searchable/core";
 import type { AppEnv } from "../deps.js";
 import { badRequest, notFound } from "../errors.js";
 import { requireUser } from "../session.js";

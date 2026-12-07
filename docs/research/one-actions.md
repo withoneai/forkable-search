@@ -1,4 +1,4 @@
-# One actions for Search: what to call to index each source
+# One actions for Searchable: what to call to index each source
 
 Date: 2026-10-29. One CLI 2.10.0 (`/opt/homebrew/lib/node_modules/@withone/cli`), run
 with the local Node 22.23.4. Every id below came from `one --agent actions find`

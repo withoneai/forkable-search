@@ -90,7 +90,7 @@ describe("consolidation gate (Acme sample)", () => {
     const q = await reviewMatches(ctx(), DEMO_USER);
     const g = q.groups?.find((x) => x.id === "companies");
     assert.ok(g && g.count >= 1 && g.preview.length >= 1, "the two web addresses wait as a company group");
-    assert.equal(g!.suggested, null, "Search does not suggest an answer for companies");
+    assert.equal(g!.suggested, null, "Searchable does not suggest an answer for companies");
     const r = await decideGroup(ctx(), DEMO_USER, "companies", "merge");
     assert.equal(r.done, g!.count);
     assert.equal((await reviewMatches(ctx(), DEMO_USER)).total, q.total - g!.count);

@@ -75,7 +75,7 @@ describe("changes: one deal, created, moved, removed", () => {
     ]);
     assert.equal(valueAt(h, Date.parse("2026-12-01T00:00:00Z")).stage, "Proposal");
     assert.equal(valueAt(h, Date.parse("2026-12-02T00:00:00Z")).stage, "Won");
-    assert.equal(valueAt(h, Date.parse("2026-11-01T00:00:00Z")).stage, undefined, "before Search saw it: unknown");
+    assert.equal(valueAt(h, Date.parse("2026-11-01T00:00:00Z")).stage, undefined, "before Searchable saw it: unknown");
     assert.equal(h.removedAt, "2026-12-02T09:00:00+00:00");
   });
 

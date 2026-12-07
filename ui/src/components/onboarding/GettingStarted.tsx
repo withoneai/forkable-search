@@ -10,8 +10,8 @@ const TEXT: Record<Step, { label: string; hint: string; to?: string; q?: string 
   cross: { label: "Search across your tools", hint: "One search, results from mail, calendar and the rest together.", q: "this week" },
   person: { label: "Open a person's page", hint: "Everything about one person, from every tool, in order.", q: "people" },
   ask: { label: "Ask a question", hint: "Type a question and press Cmd Enter. Every answer links to where it came from." },
-  agent: { label: "Use Search in your AI app", hint: "Claude, Codex or Cursor can look things up in Search for you.", to: "/settings/agents" },
-  more: { label: "Add one more tool", hint: "The more Search reads, the more it finds.", to: "/settings/integrations/new" },
+  agent: { label: "Use Searchable in your AI app", hint: "Claude, Codex or Cursor can look things up in Searchable for you.", to: "/settings/agents" },
+  more: { label: "Add one more tool", hint: "The more Searchable reads, the more it finds.", to: "/settings/integrations/new" },
 };
 
 export function useSteps() {

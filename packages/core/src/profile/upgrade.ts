@@ -1,4 +1,4 @@
-// Built-in profiles on upgrade (merge rehearsal 2): a new Search ships a new version of a built-in, and the
+// Built-in profiles on upgrade (merge rehearsal 2): a new Searchable ships a new version of a built-in, and the
 // person's sources should get it without a flag. On a copy of a real index, three Gmail sources kept the old
 // built-in, so the thread-date fix never reached them.
 //

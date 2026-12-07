@@ -6,8 +6,8 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { budgetFor, planChanged, oneUsageTotals, type OnePlanStatus,
   dbSchema, forgetGrant, getSettings, listLedger, one, putSettings, RECEIPT_ACTION, embeddingModelId,
   type Db, type LedgerActor, type MeResponse, type OAuthClientRow, type SettingsData,
-} from "@search/core";
-import { ENGINE_CHOICES, engineStatus, redetectLocalEngine } from "@search/core/local-agent";
+} from "@searchable/core";
+import { ENGINE_CHOICES, engineStatus, redetectLocalEngine } from "@searchable/core/local-agent";
 import { connectConfigured } from "../config.js";
 import type { AppEnv } from "../deps.js";
 import { badRequest } from "../errors.js";
@@ -123,7 +123,7 @@ accountRoutes.put("/settings", async (c) => {
   return c.json({ settings: next, effect });
 });
 
-/** How Search keeps to the One plan right now (Settings, General). */
+/** How Searchable keeps to the One plan right now (Settings, General). */
 accountRoutes.get("/one-plan", async (c) => {
   const u = await requireUser(c);
   const deps = c.get("deps");
@@ -143,16 +143,16 @@ accountRoutes.get("/access", async (c) => {
 
 /**
  * The declined write, on the Acme sample only. A real Connect app asks for
- * everything, so a person's grant may allow a delete: Search never sends one.
+ * everything, so a person's grant may allow a delete: Searchable never sends one.
  */
 accountRoutes.post("/access/receipt-demo", async (c) => {
   cookieOnly(c);
   const u = await requireUser(c);
   const deps = c.get("deps");
-  if (!u.isSample) throw badRequest("The declined call is shown on the Acme sample only. Search never sends a write on a real account.");
+  if (!u.isSample) throw badRequest("The declined call is shown on the Acme sample only. Searchable never sends a write on a real account.");
   const row = await one.attempt(
     { db: deps.db, userId: u.id, actor: "user", mode: u.isSample ? "fixture" : "connect", oneConnect: deps.oneConnect, transport: deps.ctx.transport, emit: (ev) => deps.hub.emit(u.id, ev) },
-    { platform: RECEIPT_ACTION.platform, action: "delete", level: "write", actionId: RECEIPT_ACTION.actionId, method: RECEIPT_ACTION.method, path: RECEIPT_ACTION.path, pathParams: { userId: "me", id: "receipt-demo" }, summary: "Show that Search cannot delete mail" },
+    { platform: RECEIPT_ACTION.platform, action: "delete", level: "write", actionId: RECEIPT_ACTION.actionId, method: RECEIPT_ACTION.method, path: RECEIPT_ACTION.path, pathParams: { userId: "me", id: "receipt-demo" }, summary: "Show that Searchable cannot delete mail" },
   );
   return c.json(row);
 });

@@ -1,11 +1,11 @@
 // The local engine: on the user's own computer the assistant and the New profile
 // proposal run on the coding agent already installed there (Claude Code, else
 // Codex), on the user's own subscription, so the grant needs no Anthropic. Hosted
-// (SEARCH_HOSTED=1) there is no such agent and they run on Anthropic through One.
+// (SEARCHABLE_HOSTED=1) there is no such agent and they run on Anthropic through One.
 // Detection copies Rill (its packages/core/src/agents.ts): PATH, the well-known
 // install dirs a Dock-launched process cannot see, then the login shell.
 // Settings, Assistant, "AI engine" picks auto (Claude Code, else Codex, else One),
-// claude-code, codex or one (models through One on the grant); SEARCH_LOCAL_ENGINE
+// claude-code, codex or one (models through One on the grant); SEARCHABLE_LOCAL_ENGINE
 // (off|auto|claude-code|codex|one) wins over the setting. Always
 // tool-less and never a bypass-permissions flag: the model only reads the prompt
 // and writes text, so an item that says "run this command" has nothing to run.
@@ -28,7 +28,7 @@ const CLIS: { id: LocalCliId; name: string; bin: string }[] = [
 export const TIMEOUT_MS = 120_000;
 
 export function isHosted(): boolean {
-  return process.env.SEARCH_HOSTED === "1";
+  return process.env.SEARCHABLE_HOSTED === "1";
 }
 
 // ---------- finding the binary (from Rill) ----------
@@ -135,7 +135,7 @@ function discover(bin: string): string | null {
   return null;
 }
 
-/** The CLIs never see Search's own secrets or database. */
+/** The CLIs never see Searchable's own secrets or database. */
 function cleanEnv(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(process.env)) {
@@ -191,7 +191,7 @@ export interface EngineStatus {
   hosted: boolean;
   /** The saved setting. */
   choice: EngineChoice;
-  /** SEARCH_LOCAL_ENGINE when set (off reads as "one"); it wins over the saved choice. */
+  /** SEARCHABLE_LOCAL_ENGINE when set (off reads as "one"); it wins over the saved choice. */
   override: EngineChoice | null;
   /** The choice after hosted and the env override. */
   effective: EngineChoice;
@@ -232,8 +232,8 @@ function detectedClis(): Promise<Detected[]> {
   return detected;
 }
 
-/** SEARCH_LOCAL_ENGINE as a choice: off/0/false/no is "one"; unset or unknown is null. */
-export function envOverride(raw = process.env.SEARCH_LOCAL_ENGINE): EngineChoice | null {
+/** SEARCHABLE_LOCAL_ENGINE as a choice: off/0/false/no is "one"; unset or unknown is null. */
+export function envOverride(raw = process.env.SEARCHABLE_LOCAL_ENGINE): EngineChoice | null {
   const v = (raw ?? "").trim().toLowerCase();
   if (!v) return null;
   if (/^(off|0|false|no)$/.test(v)) return "one";
@@ -241,7 +241,7 @@ export function envOverride(raw = process.env.SEARCH_LOCAL_ENGINE): EngineChoice
 }
 
 /**
- * Which engine runs, from the saved choice, SEARCH_LOCAL_ENGINE, SEARCH_HOSTED and what is ready here.
+ * Which engine runs, from the saved choice, SEARCHABLE_LOCAL_ENGINE, SEARCHABLE_HOSTED and what is ready here.
  * Pure, so the rules are tested on their own: hosted forces One; the env wins over the setting; auto takes
  * Claude Code, else Codex, else One; an explicit CLI that is not ready runs on One.
  */

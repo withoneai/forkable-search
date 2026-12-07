@@ -1,9 +1,9 @@
 // Test-only clock seam: `node --import ./scripts/aged/fake-clock.mjs` shifts this process's clock
-// (Date.now and new Date() with no argument) by the milliseconds written in SEARCH_FAKE_CLOCK_FILE.
+// (Date.now and new Date() with no argument) by the milliseconds written in SEARCHABLE_FAKE_CLOCK_FILE.
 // The file is read again at most every 100 ms, so a running server can be moved forward without a restart.
 // Never loaded by the app itself; scripts/aged/run.mjs uses it to age a running sample.
 import { readFileSync } from "node:fs";
-const file = process.env.SEARCH_FAKE_CLOCK_FILE;
+const file = process.env.SEARCHABLE_FAKE_CLOCK_FILE;
 if (file) {
   const RealDate = Date;
   const realNow = RealDate.now.bind(RealDate);

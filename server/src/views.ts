@@ -5,9 +5,9 @@ import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import {
   dbSchema, entityChips, fetchIsStale, logoUrl, platformName, profileActionIds, semanticStatus, settingsFor, sourceHealth, toResultRows, AI_PLATFORMS, RECEIPT_ACTION,
   type AccessResponse, type MergedBecause, type ApiProfile, type ApiSource, type EntityDetail, type ItemDetail, type ItemFacets, type ResultRow, type SearchProfile, type SourcesResponse,
-} from "@search/core";
-import { builtinUpdateFor, messageUnits, freshnessLine, freshnessOf, isoInZone, readerZone, resolveZone, zoneNote, sourceClocks, timeline as coreTimeline } from "@search/core";
-import { type GrantAccess, quotaHeld, companyHistory, canonicalItemOf, thingIdsOf, withThings, mentionedIn, collapseSame, connectionsFor, entityItemsSql, TIMELINE_LIMIT } from "@search/core";
+} from "@searchable/core";
+import { builtinUpdateFor, messageUnits, freshnessLine, freshnessOf, isoInZone, readerZone, resolveZone, zoneNote, sourceClocks, timeline as coreTimeline } from "@searchable/core";
+import { type GrantAccess, quotaHeld, companyHistory, canonicalItemOf, thingIdsOf, withThings, mentionedIn, collapseSame, connectionsFor, entityItemsSql, TIMELINE_LIMIT } from "@searchable/core";
 import type { Deps, UserRow } from "./deps.js";
 import { notFound } from "./errors.js";
 
@@ -88,8 +88,8 @@ export async function sourcesResponse(deps: Deps, user: UserRow, tz?: string): P
     const st = worst.health.status;
     const at = worst.health.retryAt ? new Date(worst.health.retryAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : null;
     banner = st === "auth_needed" ? { level: "error", text: `${worst.name} needs you to sign in again.`, sourceId: worst.id, action: "reconnect" }
-      : st === "grant_blocked" ? { level: "error", text: `Search has no access to ${worst.health.lastError?.actionId ? "something it reads" : "anything"} in ${worst.name}. Allow it in One.`, sourceId: worst.id, action: "manage_in_one" }
-      : st === "rate_limited" ? { level: "warn", text: `${worst.name} asked Search to slow down.${at ? ` Trying again at ${at}.` : ""}`, sourceId: worst.id, action: "retry" }
+      : st === "grant_blocked" ? { level: "error", text: `Searchable has no access to ${worst.health.lastError?.actionId ? "something it reads" : "anything"} in ${worst.name}. Allow it in One.`, sourceId: worst.id, action: "manage_in_one" }
+      : st === "rate_limited" ? { level: "warn", text: `${worst.name} asked Searchable to slow down.${at ? ` Trying again at ${at}.` : ""}`, sourceId: worst.id, action: "retry" }
       : { level: "warn", text: `${worst.name} did not update the last ${worst.health.consecutiveFailures} times.`, sourceId: worst.id, action: "retry" };
   } else if (!semantic.semantic && (semantic.reason === "not_in_grant" || semantic.reason === "error")) {
     banner = { level: semantic.reason === "not_in_grant" ? "error" : "warn", text: semanticOffText(semantic), sourceId: null, action: "manage_in_one" };
@@ -97,7 +97,7 @@ export async function sourcesResponse(deps: Deps, user: UserRow, tz?: string): P
   return { semantic, sources: list, available, notInApp, banner, ...(await freshnessFields(deps, user.id, tz)) };
 }
 
-/** "Search by meaning is off. Search has no access to OpenAI." */
+/** "Search by meaning is off. Searchable has no access to OpenAI." */
 export function semanticOffText(s: { reason: string | null; message: string | null }): string {
   return `Search by meaning is off.${s.message ? ` ${s.message}` : ""}${s.reason === "error" ? " Results match your words until it answers." : ""}`;
 }
@@ -214,7 +214,7 @@ export async function entityDetail(deps: Deps, userId: string, id: string, tz?: 
     // a person's company is where they are now by event time (phase 7), not the first or last record synced
     e.type === "person" && !e.isSelf ? companyHistory(deps.ctx, userId, e.id) : Promise.resolve([]),
     deps.db.select().from(entityMatches).where(and(eq(entityMatches.userId, userId), eq(entityMatches.status, "pending"), or(eq(entityMatches.aId, e.id), eq(entityMatches.bId, e.id)))),
-    // every person merged into this one, whatever merged them (an address on one record, Search's check, you): each has a link
+    // every person merged into this one, whatever merged them (an address on one record, Searchable's check, you): each has a link
     deps.db.select().from(entities).where(and(eq(entities.userId, userId), eq(entities.mergedIntoId, e.id))),
   ]);
   const emails = keys.map((k) => k.key).filter((k) => k.startsWith("email:")).map((k) => k.slice(6)).sort((a, b) => (a === e!.primaryEmail ? -1 : b === e!.primaryEmail ? 1 : a.localeCompare(b)));
@@ -243,7 +243,7 @@ export async function entityDetail(deps: Deps, userId: string, id: string, tz?: 
     return [{
       id: m.id, name: m.name, email: m.primaryEmail, platforms: [...new Set(links.map((l) => srcPlat.get(l[2])).filter((x): x is string => !!x))],
       decidedBy, probability: d?.probability ?? live?.confidence ?? null,
-      mergedBecause: { rule, detail: live?.reason.detail ?? (d ? `Same name, and Search was ${Math.round((d.probability ?? 0) * 100)}% sure` : "They share an address"), confidence: live?.confidence ?? d?.probability ?? 1 },
+      mergedBecause: { rule, detail: live?.reason.detail ?? (d ? `Same name, and Searchable was ${Math.round((d.probability ?? 0) * 100)}% sure` : "They share an address"), confidence: live?.confidence ?? d?.probability ?? 1 },
       needsReview: ls.some((l) => l.status === "pending" && l.rule === "audit"),
       reviewReason: ls.find((l) => l.status === "pending" && l.rule === "audit")?.reason.detail ?? null,
     }];
@@ -266,7 +266,7 @@ export async function entityDetail(deps: Deps, userId: string, id: string, tz?: 
 
 const VERBS: [RegExp, string][] = [[/^search/i, "Search"], [/^list/i, "List"], [/^get|^retrieve|^read/i, "Read"], [/delta|changes|incremental/i, "Read changes in"], [/^create/i, "Create"], [/^delete/i, "Delete"], [/^update/i, "Update"], [/^send/i, "Send"]];
 
-/** The grant and what Search does with it: the manifest's actions grouped by platform. */
+/** The grant and what Searchable does with it: the manifest's actions grouped by platform. */
 /** What One lets this connection do: full, by method, or by exact action. */
 function allows(c: { access: GrantAccess } | undefined, method: string | undefined, actionId: string): boolean {
   if (!c) return false;
@@ -299,7 +299,7 @@ export async function accessResponse(deps: Deps, user: UserRow): Promise<AccessR
     const title = a.actionId === RECEIPT_ACTION.actionId ? "Delete a Gmail message" : a.title ?? a.reason ?? a.actionId;
     const verb = VERBS.find(([re]) => re.test(title))?.[1] ?? (a.access === "write" ? "Change" : "Read");
     const level = a.access === "write" ? "write" : "read";
-    // the sample shows the declined write; a real grant answers for itself (the app asks for everything, so a person may allow more than Search uses)
+    // the sample shows the declined write; a real grant answers for itself (the app asks for everything, so a person may allow more than Searchable uses)
     const granted = sample ? a.grant !== false : allows(c, a.method, a.actionId);
     const existing = entry.actions.find((x) => x.actionId === a.actionId);
     if (existing) { if (a.usedBy && !existing.usedBy.includes(a.usedBy)) existing.usedBy.push(a.usedBy); continue; }

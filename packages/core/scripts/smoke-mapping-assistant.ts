@@ -1,8 +1,8 @@
 // The mapping assistant on a real local engine: a Zendesk draft made before the
 // grant (stubbed One catalog, the docs' example as samples), then two asks through
-// the chosen engine (SEARCH_LOCAL_ENGINE picks it): a question that must not change
+// the chosen engine (SEARCHABLE_LOCAL_ENGINE picks it): a question that must not change
 // anything, and a change that must come back as valid ops. Plus checkOps on bad ops.
-// Run: SEARCH_LOCAL_ENGINE=claude-code pnpm --filter @search/core exec tsx scripts/smoke-mapping-assistant.ts
+// Run: SEARCHABLE_LOCAL_ENGINE=claude-code pnpm --filter @searchable/core exec tsx scripts/smoke-mapping-assistant.ts
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
 import "../src/test-guard.js";
@@ -16,7 +16,7 @@ import { loadSampleWorld } from "../src/sample/world.js";
 import { DEFAULT_SETTINGS } from "../src/settings.js";
 import { testDb } from "../test/helpers.js";
 
-process.env.SEARCH_LOCAL_ENGINE ??= "claude-code";
+process.env.SEARCHABLE_LOCAL_ENGINE ??= "claude-code";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${!ok && detail ? `\n     ${detail}` : ""}`); };

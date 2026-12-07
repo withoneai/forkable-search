@@ -1,5 +1,5 @@
 // Companies (audit C phase 5): two company records with the same name but different web
-// addresses may be one company (several domains, a rebrand) or two (a name collision). Search
+// addresses may be one company (several domains, a rebrand) or two (a name collision). Searchable
 // never merges them on its own: the pair goes to the review queue with the reason, and a
 // person's "Not the same" is remembered by domain.
 

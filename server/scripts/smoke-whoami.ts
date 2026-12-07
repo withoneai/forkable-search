@@ -1,17 +1,17 @@
 // Sign in with One on a stubbed grant (Rill's smoke-whoami pattern): the callback,
 // whoami naming the account, the account merge by cu_, One user id and email,
 // and one source per indexable connection x enabled built-in. No network, no
-// Connect app, no keys: a tmp SEARCH_HOME and its own Postgres and server ports.
+// Connect app, no keys: a tmp SEARCHABLE_HOME and its own Postgres and server ports.
 //
-//   pnpm --filter @search/server smoke:whoami
+//   pnpm --filter @searchable/server smoke:whoami
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
-import { dbSchema, newId, type OneConnectKeyClient } from "@search/core";
+import { dbSchema, newId, type OneConnectKeyClient } from "@searchable/core";
 import { onConnected } from "../src/connect.js";
 import { startServer } from "../src/node.js";
 import { hashStoredSessions, sidKey, userForSid } from "../src/session.js";
@@ -144,7 +144,7 @@ try {
   check("authorize redirects to One and sets the flow cookie", auth.status === 302 && auth.headers.get("location")?.startsWith("https://connect.withone.ai/") === true && auth.headers.getSetCookie().some((c) => c.startsWith("one_connect_tx=")));
   const [sess7] = await db.select().from(sessions).where(eq(sessions.sid, sidKey(sid)));
   {
-    // a session an older Search stored in the clear keeps working once hashed
+    // a session an older Searchable stored in the clear keeps working once hashed
     const old = `sid_${newId("usr").slice(4)}oldclearsession`;
     await db.insert(sessions).values({ sid: old, userId: "usr_sample" }).onConflictDoNothing();
     const n = await hashStoredSessions(db);

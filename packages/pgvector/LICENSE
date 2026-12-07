@@ -3,8 +3,8 @@ prebuilt/ (vector.dylib, vector.so, vector.control and the extension SQL), is
 distributed under the PostgreSQL License below, copied from the project's LICENSE
 file at tag v0.8.7.
 
-The TypeScript loader in src/ and the scripts in scripts/ are part of Search and
-are under Search's MIT License (see ../../LICENSE).
+The TypeScript loader in src/ and the scripts in scripts/ are part of Searchable and
+are under Searchable's MIT License (see ../../LICENSE).
 
 ----
 

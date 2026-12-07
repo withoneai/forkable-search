@@ -1,11 +1,11 @@
 // The query grammar (SPEC 9.3). parseQuery, formatQuery and applyChip come
-// from @search/core (query/parse.ts, browser-safe), so the chips read the box
+// from @searchable/core (query/parse.ts, browser-safe), so the chips read the box
 // exactly the way the server does. Below them, small UI helpers.
 // The UI chips are a view over ParsedQuery and every chip edit goes back
 // through applyChip, so the box is the only state.
-export { parseQuery, formatQuery, applyChip, OPERATOR_KEYS } from "@search/core/query/parse";
+export { parseQuery, formatQuery, applyChip, OPERATOR_KEYS } from "@searchable/core/query/parse";
 // Plain sentences (D48): the server reads them; these rewrite the box when a chip is removed or a choice taken.
-export { keepWords, takeChoice, writeUnderstood } from "@search/core/query/understand";
+export { keepWords, takeChoice, writeUnderstood } from "@searchable/core/query/understand";
 import type { OperatorKey, ParsedQuery, QueryClause } from "./api-types";
 
 const DAY = 86_400_000;

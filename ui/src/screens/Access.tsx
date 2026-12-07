@@ -1,4 +1,4 @@
-// /access: the grant Search runs on, what it can do with it, and the record of
+// /access: the grant Searchable runs on, what it can do with it, and the record of
 // every call. Disconnect is local; the real revoke lives in the One account.
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -63,15 +63,15 @@ export function Access() {
     try {
       await api.disconnect();
       await qc.resetQueries();
-      toast({ title: "Search is disconnected", detail: "Your access still exists in your One account. Remove it there to end it everywhere." });
+      toast({ title: "Searchable is disconnected", detail: "Your access still exists in your One account. Remove it there to end it everywhere." });
       nav("/start");
     } catch (e) {
       errorToast("Could not disconnect", e);
     } finally { setDisconnecting(false); }
   };
 
-  // her tools (what Search reads) and the AI helpers it calls behind the scenes, kept apart
-  // the same count as the sidebar's Sources: every tool Search reads, a source added by hand included
+  // her tools (what Searchable reads) and the AI helpers it calls behind the scenes, kept apart
+  // the same count as the sidebar's Sources: every tool Searchable reads, a source added by hand included
   const sourceList = useSources().data?.sources;
   const readCount = sourceList?.length ? new Set(sourceList.map((x) => x.platform)).size : null;
   const groups = useMemo(() => {
@@ -85,8 +85,8 @@ export function Access() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[880px] flex-col gap-5 px-6 pb-12 pt-7">
           <header>
-            <h1 className="text-xl font-semibold tracking-tight">Access</h1>
-            <p className="mt-0.5 text-13 text-muted-foreground">The accounts you connected and what Search can do with them. {COPY.securedByOne}.</p>
+            <h1 className="text-xl font-display font-normal tracking-[-0.01em]">Access</h1>
+            <p className="mt-0.5 text-13 text-muted-foreground">The accounts you connected and what Searchable can do with them. {COPY.securedByOne}.</p>
           </header>
 
           {q.isError && !a ? (
@@ -102,9 +102,9 @@ export function Access() {
                   {a.readOnly && <Badge tone="outline">Read only</Badge>}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Connected by <span className="text-foreground">{a.grantedBy.name ?? a.grantedBy.email ?? "you"}</span>. Search reads <span className="tnum" data-testid="tools-count">{readCount ?? groups.tools.length}</span> of your tools{groups.helpers.length > 0 && <> and uses <span className="tnum">{groups.helpers.length}</span> AI helpers behind the scenes</>}. Kept in your One account.
+                  Connected by <span className="text-foreground">{a.grantedBy.name ?? a.grantedBy.email ?? "you"}</span>. Searchable reads <span className="tnum" data-testid="tools-count">{readCount ?? groups.tools.length}</span> of your tools{groups.helpers.length > 0 && <> and uses <span className="tnum">{groups.helpers.length}</span> AI helpers behind the scenes</>}. Kept in your One account.
                 </p>
-                <p className="text-11 text-muted-foreground">Disconnect stops Search from using your access on this computer. To end it everywhere, remove it in your One account.</p>
+                <p className="text-11 text-muted-foreground">Disconnect stops Searchable from using your access on this computer. To end it everywhere, remove it in your One account.</p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Button size="sm" icon={<Link2 />} loading={connect.open} onClick={connect.start} data-testid="connect-more">Connect accounts</Button>
@@ -119,14 +119,14 @@ export function Access() {
           {a && (
             <section className="flex flex-col gap-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <h2 className="text-13 font-semibold">What Search can read</h2>
-                <p className="text-xs text-muted-foreground">{a.mode === "fixture" ? "Search can read. It has no action that sends, edits or deletes." : "Search only reads, whatever your access in One allows. You can narrow it there."} Everything listed is allowed.</p>
+                <h2 className="text-13 font-semibold">What Searchable can read</h2>
+                <p className="text-xs text-muted-foreground">{a.mode === "fixture" ? "Searchable can read. It has no action that sends, edits or deletes." : "Searchable only reads, whatever your access in One allows. You can narrow it there."} Everything listed is allowed.</p>
               </div>
               <Actions platforms={groups.tools} onReceipt={a.mode === "fixture" ? () => void showReceipt() : null} busy={busy} />
               {a.mode === "fixture" && (
                 <button type="button" onClick={() => void showReceipt()} disabled={busy} data-testid="write-row"
                   className="w-fit text-left text-11 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-                  In the sample you can watch One refuse a delete Search never makes. See the receipt
+                  In the sample you can watch One refuse a delete Searchable never makes. See the receipt
                 </button>
               )}
             </section>
@@ -135,8 +135,8 @@ export function Access() {
           {a && groups.helpers.length > 0 && (
             <section className="flex flex-col gap-2" data-testid="helpers">
               <div className="flex flex-col gap-0.5">
-                <h2 className="text-13 font-semibold">AI helpers Search uses</h2>
-                <p className="text-xs text-muted-foreground">These work behind the scenes on what Search already read. They are not places Search reads from.</p>
+                <h2 className="text-13 font-semibold">AI helpers Searchable uses</h2>
+                <p className="text-xs text-muted-foreground">These work behind the scenes on what Searchable already read. They are not places Searchable reads from.</p>
               </div>
               <Helpers platforms={groups.helpers} />
             </section>
@@ -147,7 +147,7 @@ export function Access() {
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div className="flex flex-col gap-0.5">
                   <h2 className="text-13 font-semibold">Activity</h2>
-                  <p className="text-xs text-muted-foreground">Every call Search made, newest first. Repeats are grouped.</p>
+                  <p className="text-xs text-muted-foreground">Every call Searchable made, newest first. Repeats are grouped.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div role="radiogroup" aria-label="Who made the call" className="inline-flex h-7 items-center rounded-md border border-border bg-faint p-0.5">
@@ -168,7 +168,7 @@ export function Access() {
                     <span className="flex-1 border-b border-dotted border-border-strong" aria-hidden />
                     <span className="font-medium text-destructive-text">{outcome(receipt)}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">One said no, because Search may only read, and {platformName(receipt.platform)} was never asked. The highlighted line below is the record.</p>
+                  <p className="text-xs text-muted-foreground">One said no, because Searchable may only read, and {platformName(receipt.platform)} was never asked. The highlighted line below is the record.</p>
                 </div>
               )}
 
@@ -357,7 +357,7 @@ function plainLine(r: LedgerRow): string {
   }
   return r.summary || r.sentence;
 }
-/** What Search asked for, in words: "delete a Gmail message". */
+/** What Searchable asked for, in words: "delete a Gmail message". */
 function askedFor(r: LedgerRow): string {
   const verb = ({ DELETE: "delete", POST: "create", PUT: "change", PATCH: "change", GET: "read" } as Record<string, string>)[r.method.toUpperCase()] ?? "use";
   const noun = r.path.split("/").filter((p) => p && !p.includes("{") && !p.startsWith(":")).pop()?.replace(/[-_]/g, " ") ?? "";
@@ -367,7 +367,7 @@ function askedFor(r: LedgerRow): string {
 
 /** The detail's lead sentence: what happened, in one line a person reads first. */
 function callSentence(r: LedgerRow): string {
-  if (r.blockedByGrant) return `Search asked to ${askedFor(r)}. One said no, because Search may only read. ${platformName(r.platform)} was never asked.`;
+  if (r.blockedByGrant) return `Searchable asked to ${askedFor(r)}. One said no, because Searchable may only read. ${platformName(r.platform)} was never asked.`;
   if (!r.ok) return `${plainLine(r)}. It did not work this time (${platformName(r.platform)} answered with an error).`;
   return `${plainLine(r)}.`;
 }
@@ -428,7 +428,7 @@ function Ledger({ rows, loading, onPick, picked, highlight, details }: { rows: L
   );
 }
 
-/** One row per thing Search does: a list and its detail call ("Index Gmail threads" twice) are one row. */
+/** One row per thing Searchable does: a list and its detail call ("Index Gmail threads" twice) are one row. */
 function groupActions<T extends { actionId: string; title: string; verb: string; granted: boolean; level: string }>(list: T[]): { x: T; ids: string[] }[] {
   const out = new Map<string, { x: T; ids: string[] }>();
   for (const x of list) {

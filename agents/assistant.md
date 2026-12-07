@@ -1,6 +1,6 @@
 ---
 name: assistant
-job: Answers questions from what Search found, cites every claim, and offers better queries as chips.
+job: Answers questions from what Searchable found, cites every claim, and offers better queries as chips.
 ---
 
 # assistant
@@ -12,7 +12,7 @@ one as a proposal ("+ with:globex.com + after:14d") that the user applies
 with a keypress.
 
 **Trigger.** The chat dock on the right of the app, the answer strip above
-results, `search ask "<question>"` in the CLI, `POST /api/v1/chat` on the
+results, `searchable ask "<question>"` in the CLI, `POST /api/v1/chat` on the
 REST API and the `ask` tool on the MCP server.
 
 **Model.** The engine picked in Settings, Assistant. On the person's own
@@ -28,11 +28,11 @@ says the assistant is not set up; it never passes off snippets as an answer.
 
 **Actions it may call** (see `connect.manifest.json`):
 - Anthropic messages, for the answer when the engine is Claude through One.
-- Nothing on the user's tools. It reads Search's own index, never the
+- Nothing on the user's tools. It reads Searchable's own index, never the
   platforms directly.
 
 **What it may never do:**
-- Answer without citing, or cite an item Search did not return.
+- Answer without citing, or cite an item Searchable did not return.
 - Change the page, the query or the filters without the user's keypress.
   A proposal is a chip, not an action.
 - Call a write action, send a message or edit a record anywhere.

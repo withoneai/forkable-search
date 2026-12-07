@@ -1,4 +1,4 @@
-// What Search read from a sentence (D48): each phrase it took as a filter is a
+// What Searchable read from a sentence (D48): each phrase it took as a filter is a
 // chip with a one-click remove, and a phrase that could mean two things offers
 // its choices. The box text never changes on its own: removing a chip quotes the
 // phrase (quoted words are searched as words, never read as a filter), and a

@@ -78,7 +78,7 @@ async function compute(ctx: EngineCtx, userId: string): Promise<CatchingUp | nul
     reread.left ? `re-reading ${n(reread.left)} stored records` : "",
     grouping.left ? `grouping ${n(grouping.left)} items into one row per thing` : "",
   ].filter(Boolean).join(" and ");
-  const line = `Search is bringing your index up to date (${percent}%): ${parts}. Searching works meanwhile; some times and grouped rows fill in as it goes.`;
+  const line = `Searchable is bringing your index up to date (${percent}%): ${parts}. Searching works meanwhile; some times and grouped rows fill in as it goes.`;
   return { reread, grouping, staleSourceIds: stale.map((r) => r.id), percent, line };
 }
 

@@ -22,7 +22,7 @@ const NOW = new Date("2026-12-03T11:05:00Z");
 const SLUG = "gmail.threads";
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const current = loadBuiltinPacks(join(ROOT, "profiles"));
-/** The packs as an older Search shipped them: Gmail threads dated by their first message. */
+/** The packs as an older Searchable shipped them: Gmail threads dated by their first message. */
 const old: SearchProfilePack[] = clone(current).map((pack) => ({ ...pack, profiles: pack.profiles.map((p) => p.id === SLUG ? { ...p, fields: { ...p.fields, occurredAt: { path: "detail.messages[0].internalDate", decode: "datetime" } } } as SearchProfile : p) }));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,12 +36,12 @@ describe("a built-in that changed: upgrade with no flag", () => {
   let editedCopy = "", plainCopy = "", editedSource = "", plainSource = "";
 
   before(async () => {
-    delete process.env.SEARCH_AUTO_UPDATE_BUILTINS;
+    delete process.env.SEARCHABLE_AUTO_UPDATE_BUILTINS;
     b = await testDb("bupgrade");
     ctx = { db: b.db, oneConnect: null, capability: b.capability, transport: null, settingsFor: async () => SAMPLE_SETTINGS, emit() {}, log() {}, now: () => NOW };
     assert.equal((await runDemo({ db: b.db, capability: b.capability, root: ROOT, now: NOW, database: { kind: "embedded", version: b.serverVersion, port: b.port } }, () => {})).failures.length, 0);
     want = await dates();
-    // the database an older Search left: the old built-in, every Gmail source mapped with it
+    // the database an older Searchable left: the old built-in, every Gmail source mapped with it
     await sleep(5);
     await upsertBuiltins(b.db, old);
     for (const s of await gmailSources()) await remapSource(ctx, s.id);

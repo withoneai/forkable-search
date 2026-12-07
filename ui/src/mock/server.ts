@@ -1,4 +1,4 @@
-// In-browser mock of the Search server, installed only when VITE_MOCK=1.
+// In-browser mock of the Searchable server, installed only when VITE_MOCK=1.
 // Answers every route in CONTRACT 6.2 from the Acme world, plus the two
 // streams (POST /chat as SSE, GET /events through a fake EventSource), so the
 // UI runs end to end before the server exists. Unset VITE_MOCK and the same

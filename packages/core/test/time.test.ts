@@ -312,14 +312,14 @@ describe("time: the Acme sample at Thu 3 Dec 2026 14:05 in Asia/Qatar", () => {
     assert.equal((await getSettings(b.db, uid)).timeZone, zoneOr(null), "kept as the person's zone");
     assert.deepEqual(await resolveZone(real, uid, undefined), { tz: zoneOr(null), from: "saved" });
     assert.deepEqual(await resolveZone(real, uid, "Asia/Qatar"), { tz: "Asia/Qatar", from: "request" });
-    const hosted = process.env.SEARCH_HOSTED;
-    process.env.SEARCH_HOSTED = "1";
+    const hosted = process.env.SEARCHABLE_HOSTED;
+    process.env.SEARCHABLE_HOSTED = "1";
     try {
       const u2 = "usr_zone_hosted";
       await b.db.execute(sql`insert into users (id, name, email, is_sample) values (${u2}, 'Z2', 'z2@acme.com', false) on conflict do nothing`);
       assert.equal((await resolveZone(real, u2, undefined)).from, "server");
       assert.equal((await getSettings(b.db, u2)).timeZone ?? null, null, "a hosted server never takes its own zone for the person's");
-    } finally { if (hosted === undefined) delete process.env.SEARCH_HOSTED; else process.env.SEARCH_HOSTED = hosted; }
+    } finally { if (hosted === undefined) delete process.env.SEARCHABLE_HOSTED; else process.env.SEARCHABLE_HOSTED = hosted; }
     assert.equal(zoneNote("UTC", "server"), " (UTC, the server's zone, send tz for yours)");
   });
   it("a request with no zone falls back to the person's saved zone", async () => {
@@ -329,7 +329,7 @@ describe("time: the Acme sample at Thu 3 Dec 2026 14:05 in Asia/Qatar", () => {
     assert.match(r.asOf, /-08:00$/);
   });
 
-  it("a thread knows when it started and when Search last read it (named times, 0006)", async () => {
+  it("a thread knows when it started and when Searchable last read it (named times, 0006)", async () => {
     const r = await S("Globex renewal terms", { understand: false });
     const row = r.results.find((x) => x.title === "Globex renewal terms")!;
     assert.ok(row.times.created, "first message");
@@ -456,7 +456,7 @@ describe("time: the Acme sample at Thu 3 Dec 2026 14:05 in Asia/Qatar", () => {
     assert.match(r.timeAnchor!.note, /no meeting, deal or task called "board meeting"/);
   });
 
-  it("a HubSpot deal's own stage history fills the change log before Search existed (fixture only)", async () => {
+  it("a HubSpot deal's own stage history fills the change log before Searchable existed (fixture only)", async () => {
     const { history } = await import("../src/time/changes.js");
     const id = ((await b.db.execute(sql`select id from items where user_id = ${DEMO_USER} and platform = 'hubspot' and external_id = '401'`)).rows as { id: string }[])[0]!.id;
     const h = await history(ctx, DEMO_USER, id, "UTC");

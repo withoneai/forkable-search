@@ -1,5 +1,5 @@
 // Test helpers: a scratch schema on a test-only embedded Postgres (a tmp home and port per checkout),
-// never ~/.search or another app's database.
+// never ~/.searchable or another app's database.
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
@@ -18,18 +18,18 @@ import { SAMPLE_SETTINGS } from "../src/settings.js";
 /**
  * One folder per test run (E-30): every file of one `node --test` run shares its runner's pid, so
  * two runs at once never share a Postgres or kill each other's. The port is the first free one at or
- * after SEARCH_TEST_PG_PORT. Folders of finished runs are swept at the next run.
+ * after SEARCHABLE_TEST_PG_PORT. Folders of finished runs are swept at the next run.
  */
 /**
  * Each checkout (a worktree, a fork) gets its own test Postgres: the folder name and the first port
  * come from a hash of the checkout's path, so two builders running the suites at once on one machine
  * never start on the same port or share a folder, and a run's folder says which checkout made it.
- * SEARCH_TEST_HOME and SEARCH_TEST_PG_PORT still win.
+ * SEARCHABLE_TEST_HOME and SEARCHABLE_TEST_PG_PORT still win.
  */
 const CHECKOUT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const CHECKOUT_KEY = createHash("sha256").update(CHECKOUT).digest("hex").slice(0, 8);
-export const TEST_HOME = process.env.SEARCH_TEST_HOME ?? join(tmpdir(), `search-core-test-${CHECKOUT_KEY}-${process.ppid}`);
-if (!process.env.SEARCH_TEST_HOME) sweepOldRuns();
+export const TEST_HOME = process.env.SEARCHABLE_TEST_HOME ?? join(tmpdir(), `search-core-test-${CHECKOUT_KEY}-${process.ppid}`);
+if (!process.env.SEARCHABLE_TEST_HOME) sweepOldRuns();
 
 function sweepOldRuns(): void {
   const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -47,7 +47,7 @@ function sweepOldRuns(): void {
   } catch { /* best effort */ }
 }
 /** 56100 to 56890 in steps of 10, by checkout (clear of the app's 55441 and the smokes' 555xx); the first free port at or after it is used. */
-export const TEST_PG_PORT = Number(process.env.SEARCH_TEST_PG_PORT ?? 56100 + (parseInt(CHECKOUT_KEY, 16) % 80) * 10);
+export const TEST_PG_PORT = Number(process.env.SEARCHABLE_TEST_PG_PORT ?? 56100 + (parseInt(CHECKOUT_KEY, 16) % 80) * 10);
 
 export async function testDb(name: string, opts: { keyword?: boolean } = {}): Promise<BootedDatabase & { schema: string; done(): Promise<void> }> {
   const schema = `t_${name}_${process.pid}`;

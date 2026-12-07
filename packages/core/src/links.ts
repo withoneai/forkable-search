@@ -1,4 +1,4 @@
-// E-57: a link Search shows or hands an agent opens a web page or writes an email, nothing
+// E-57: a link Searchable shows or hands an agent opens a web page or writes an email, nothing
 // else. An item's url and a meeting's joinUrl come from provider data (an organiser sets a
 // conference link), so a javascript:, data: or custom app scheme is dropped, not shown.
 

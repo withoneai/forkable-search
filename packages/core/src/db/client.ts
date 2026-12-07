@@ -54,7 +54,7 @@ export async function runMigrations(db: Db, opts: { schema?: string; log?: (l: s
 /**
  * Rows a database kept from before 0006 have no first-seen time. Each gets an estimate, marked
  * `first_seen_estimated` so the change feed never lists it as new (audit D, merge rehearsal 2):
- *   - at most when Search stored it (the earlier of its indexed and fetch times; both move when a
+ *   - at most when Searchable stored it (the earlier of its indexed and fetch times; both move when a
  *     record is fetched again, so alone they made 2,606 old records on a real copy look new);
  *   - at most what the source allows: a record the source dates before the source's first good update
  *     was seen by the end of that update, and one dated later was seen around its own date;
@@ -130,7 +130,7 @@ export async function detectCapability(db: Db, opts: { embedded: boolean; extDir
       return { mode: "keyword", reason: "cannot_create_extension", where };
     }
   }
-  // a newer pgvector shipped with this Search: move the installed extension up to it (E-14, D13)
+  // a newer pgvector shipped with this Searchable: move the installed extension up to it (E-14, D13)
   try {
     const [u] = await rows<{ installed: string | null; latest: string | null }>(db, sql`select
         (select extversion from pg_extension where extname = 'vector') as installed,

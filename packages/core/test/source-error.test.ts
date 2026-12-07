@@ -25,8 +25,8 @@ describe("plain source errors (E-28)", () => {
   });
   it("says what happened", () => {
     assert.equal(plainSourceError(RAW[1] as never, "Fathom"), "Fathom needs you to sign in again");
-    assert.equal(plainSourceError(RAW[4] as never, "Gmail"), "Gmail asked Search to slow down; it tries again by itself");
-    assert.equal(plainSourceError(RAW[5] as never, "Gmail"), "Gmail did not answer; Search tries again on the next update");
-    assert.equal(plainSourceError(null, "Gmail"), "Search could not read Gmail; it tries again on the next update");
+    assert.equal(plainSourceError(RAW[4] as never, "Gmail"), "Gmail asked Searchable to slow down; it tries again by itself");
+    assert.equal(plainSourceError(RAW[5] as never, "Gmail"), "Gmail did not answer; Searchable tries again on the next update");
+    assert.equal(plainSourceError(null, "Gmail"), "Searchable could not read Gmail; it tries again on the next update");
   });
 });

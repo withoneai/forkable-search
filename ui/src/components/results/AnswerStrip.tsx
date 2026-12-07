@@ -2,6 +2,7 @@
 // query gets a short cited answer above the list. It loads on its own and
 // never holds the rows back. A saved answer (lib/searchCache) renders at once with no
 // call; `rev` changes on Refresh so the answer is asked again.
+import { AgentLogo, answerLogo } from "@/components/AgentLogo";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -60,7 +61,7 @@ export function AnswerStrip({ query, queryId, rev = 0, cached = null, onAnswer }
       <div className="flex items-center gap-1.5 text-11 text-muted-foreground">
         <Sparkles className="size-3" />
         <span className="font-medium">Answer</span>
-        {q.data && modelLabel(q.data.model) && <span className="truncate" title={modelDetail(q.data.model)}>· {modelLabel(q.data.model)}</span>}
+        {q.data && modelLabel(q.data.model) && <span className="inline-flex min-w-0 items-center gap-1" title={modelDetail(q.data.model)}>·{answerLogo(q.data.model) && <AgentLogo id={answerLogo(q.data.model)!} className="size-3" />}<span className="truncate">{modelLabel(q.data.model)}</span></span>}
       </div>
       {!q.data ? (
         <AnswerProgress label={step.label} since={step.since} />

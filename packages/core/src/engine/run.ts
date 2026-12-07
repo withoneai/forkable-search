@@ -185,7 +185,7 @@ export async function upsertNormalized(tx: Tx, st: RunState, rawId: string, raw:
   if (!n.externalId) return "skipped";
   const [existing] = await tx.select({ id: items.id, contentHash: items.contentHash, mapHash: items.mapHash, deletedAt: items.deletedAt, occurredAt: items.occurredAt, title: items.title, status: items.status, facets: items.facets }).from(items)
     .where(and(eq(items.sourceId, st.source.id), eq(items.externalId, n.externalId)));
-  // a record with no date keeps the day Search first saw it, so a re-fetch is not a change (D45)
+  // a record with no date keeps the day Searchable first saw it, so a re-fetch is not a change (D45)
   if (n.occurredAtGuessed && existing && !existing.deletedAt) n.occurredAt = existing.occurredAt.toISOString();
   const { occurredAtGuessed: _guessed, ...hashed } = n;
   if (n.deleted) {
@@ -859,9 +859,15 @@ async function runLocked(ctx: EngineCtx, source: SourceRow, profile: SearchProfi
     st.resolveEnv.selfExts = self2.exts;
     st.env.selfAddresses = [...self2.emails];
     // self_addresses may have grown (another connection's account call): fold those people into self
-    if (await markSelf(db, source.userId, self2)) st.touchedEntities.add("self");
-    // a domain of yours learned after records named it: no company for it, as a fresh read would write
-    if (await retireSelfCompanies(db, source.userId, self2.domains)) st.touchedEntities.add("self");
+    // both rewrite entity rows other sources' pages write too: under the writers' lock, or they deadlock
+    const selfChanged = await db.transaction(async (tx) => {
+      await lockEntityWrites(tx, source.userId);
+      const marked = await markSelf(tx, source.userId, self2);
+      // a domain of yours learned after records named it: no company for it, as a fresh read would write
+      const retired = await retireSelfCompanies(tx, source.userId, self2.domains);
+      return marked || retired;
+    });
+    if (selfChanged) st.touchedEntities.add("self");
 
     const parts: PartitionRef[] = profile.partitions ? await listPartitions(st, profile.partitions, undefined) : [{ key: "", element: undefined }];
     const seen = new Set<string>();

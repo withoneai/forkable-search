@@ -1,12 +1,12 @@
 // `search`, the CLI (SPEC 16.3). `start` and `demo` run in process; everything else
-// talks to a running Search server's REST API with an OAuth token from `search login`.
+// talks to a running Searchable server's REST API with an OAuth token from `searchable login`.
 //
 // Exit codes: 0 ok, 1 error, 2 usage, 3 not signed in, 4 server not running.
 
 import { homedir, tmpdir } from "node:os";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { assertHomeAllowed, searchHome } from "@search/core/home";
+import { assertHomeAllowed, defaultSearchHome, searchHome } from "@searchable/core/home";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { login, logout, openBrowser } from "./login.js";
@@ -85,44 +85,45 @@ function rowLine(x: any, i: number): string {
 }
 const json = (v: unknown) => say(JSON.stringify(v, null, 2));
 
-const HELP = `search, one search box for everything you connect
+const HELP = `searchable, one search box for everything you connect
+(search still works as another name for searchable)
 
-In a fork of Search, run these from its folder as: pnpm run search <command>
+In a fork of Searchable, run these from its folder as: pnpm run searchable <command>
 
 Usage
-  search                         start the app on http://localhost:52289 and open it
-  search start                   same
-  search demo                    the keyless Acme demo, in process (no server)
-  search export [file] [--no-vectors]   everything Search keeps, as one .jsonl.gz file
-  search import <file>           load an export into a new, empty SEARCH_HOME
-  search doctor [--json]         check this install and say what to fix
-  search login [--server URL]    sign in (OAuth in your browser, Sign in with One)
-  search logout | whoami
-  search "<query>" [--json] [--limit N] [--offset N] [--exact] [--raw] [--fail-empty]
-                 [--sort best|newest|oldest|upcoming] [--since T] [--until T] [--time happened|edited|due] [--tz Zone]
-                 [--source gmail] [--type deal] [--from priya] [--with globex.com] [--container deals]
-                 [--status contractsent] [--amount ">=50000"] [--group conversation]
+  searchable                     start the app on http://localhost:52289 and open it
+  searchable start               same
+  searchable demo                the keyless Acme demo, in process (no server)
+  searchable export [file] [--no-vectors]   everything Searchable keeps, as one .jsonl.gz file
+  searchable import <file>       load an export into a new, empty SEARCHABLE_HOME
+  searchable doctor [--json]     check this install and say what to fix
+  searchable login [--server URL]    sign in (OAuth in your browser, Sign in with One)
+  searchable logout | whoami
+  searchable "<query>" [--json] [--limit N] [--offset N] [--exact] [--raw] [--fail-empty]
+                     [--sort best|newest|oldest|upcoming] [--since T] [--until T] [--time happened|edited|due] [--tz Zone]
+                     [--source gmail] [--type deal] [--from priya] [--with globex.com] [--container deals]
+                     [--status contractsent] [--amount ">=50000"] [--group conversation]
                                  T is a date (2026-11-30), a time (ISO) or a word (yesterday, this-week)
                                  plain sentences are read as filters ("emails from priya last week");
                                  --exact searches the words as typed; --fail-empty exits 1 on no results
-  search timeline "<person, company or words>" [--entity id | --item id] [--limit N] [--upcoming N] [--json]
+  searchable timeline "<person, company or words>" [--entity id | --item id] [--limit N] [--upcoming N] [--json]
                                  coming up, then earlier, newest first; --as-of T: what was known then
-  search changes [--since 1d | --cursor C] [--limit N] [--json]
+  searchable changes [--since 1d | --cursor C] [--limit N] [--json]
                                  new, changed and removed things, oldest first, with the cursor to poll with
-  search story <meetingId|dealId> [--json]   a meeting's prep and follow-ups, or a deal's chain
-  search history <itemId> [--json]   each tracked field now and before (stage, status, due, ...)
+  searchable story <meetingId|dealId> [--json]   a meeting's prep and follow-ups, or a deal's chain
+  searchable history <itemId> [--json]   each tracked field now and before (stage, status, due, ...)
                                  --raw lists every record, not one row per thing
-  search ask "<question>" [--json] [--query "<narrow to>"]
-  search review [--json]          records Search is not sure are one person (decide in the app)
-  search open <itemId>
-  search fetch <itemId> [--json] [--offset N] [--max-chars N]   the full text of one item
-  search sources [list | sync <id> | pause <id> | resume <id>] [--json]
-  search profiles [list | export <id> [file] | import <file|url> [--yes] | validate <file>]
-  search install [claude-code|codex|cursor|claude-desktop] [--sample] [--remove] [--server URL] [--json]
+  searchable ask "<question>" [--json] [--query "<narrow to>"]
+  searchable review [--json]      records Searchable is not sure are one person (decide in the app)
+  searchable open <itemId>
+  searchable fetch <itemId> [--json] [--offset N] [--max-chars N]   the full text of one item
+  searchable sources [list | sync <id> | pause <id> | resume <id>] [--json]
+  searchable profiles [list | export <id> [file] | import <file|url> [--yes] | validate <file>]
+  searchable install [claude-code|codex|cursor|claude-desktop] [--sample] [--remove] [--server URL] [--json]
                                  --sample signs the agent in to the Acme sample, no browser
-                                 add Search to a coding agent (no agent: list them)
-  search mcp [--server URL] [--as <agent>]   stdio MCP bridge to the running Search
-  search mcp-config [--client claude-code|codex|cursor|vscode|claude-desktop|json] [--server URL]
+                                 add Searchable to a coding agent (no agent: list them)
+  searchable mcp [--server URL] [--as <agent>]   stdio MCP bridge to the running Searchable
+  searchable mcp-config [--client claude-code|codex|cursor|vscode|claude-desktop|json] [--server URL]
 
 Queries take operators: source: type: from: to: with: after: before: on: is: lane: status: amount:
 Exit codes: 0 ok, 1 error, 2 usage, 3 not signed in, 4 server not running.`;
@@ -130,20 +131,20 @@ Exit codes: 0 ok, 1 error, 2 usage, 3 not signed in, 4 server not running.`;
 // ---------- in-process commands ----------
 
 async function demo(): Promise<number> {
-  const { bootDatabase, detectCapability, dropSchema, ensureVectorSchema, maskDatabaseUrl, runDemo, runMigrations } = await import("@search/core");
-  // the demo never touches the person's own Search (E-30): its own throwaway folder and Postgres,
-  // never ~/.search and never a Postgres already running on 55441 (SEARCH_DEMO_HOME keeps one to reuse)
-  const external = process.env.SEARCH_DATABASE_URL || null;
-  const tmpHome = !external && !process.env.SEARCH_DEMO_HOME ? mkdtempSync(join(tmpdir(), "search-demo-")) : null;
-  const home = tmpHome ?? process.env.SEARCH_DEMO_HOME ?? resolve(homedir(), ".search");
+  const { bootDatabase, detectCapability, dropSchema, ensureVectorSchema, maskDatabaseUrl, runDemo, runMigrations } = await import("@searchable/core");
+  // the demo never touches the person's own Searchable (E-30): its own throwaway folder and Postgres,
+  // never ~/.searchable and never a Postgres already running on 55441 (SEARCHABLE_DEMO_HOME keeps one to reuse)
+  const external = process.env.SEARCHABLE_DATABASE_URL || null;
+  const tmpHome = !external && !process.env.SEARCHABLE_DEMO_HOME ? mkdtempSync(join(tmpdir(), "search-demo-")) : null;
+  const home = tmpHome ?? process.env.SEARCHABLE_DEMO_HOME ?? defaultSearchHome();
   assertHomeAllowed(home);
   const schema = "search_demo";
   const quiet: string[] = [];
   let b;
   try {
     b = await bootDatabase({
-      home, pgPort: Number(process.env.SEARCH_DEMO_PG_PORT || 55741), databaseUrl: external,
-      forceKeyword: process.env.SEARCH_FORCE_KEYWORD === "1", schema, log: (l) => quiet.push(l),
+      home, pgPort: Number(process.env.SEARCHABLE_DEMO_PG_PORT || 55741), databaseUrl: external,
+      forceKeyword: process.env.SEARCHABLE_FORCE_KEYWORD === "1", schema, log: (l) => quiet.push(l),
     });
   } catch (e) {
     console.error(`Database: could not start (${(e as Error).message})`);
@@ -156,7 +157,7 @@ async function demo(): Promise<number> {
     // a fresh scratch schema every run (a crashed run may have left one)
     await dropSchema(b.db, schema);
     await runMigrations(b.db, { schema });
-    const cap = await detectCapability(b.db, { embedded: b.kind === "embedded", extDir: b.kind === "embedded" ? b.extDir : null, force: process.env.SEARCH_FORCE_KEYWORD === "1" ? "keyword" : undefined });
+    const cap = await detectCapability(b.db, { embedded: b.kind === "embedded", extDir: b.kind === "embedded" ? b.extDir : null, force: process.env.SEARCHABLE_FORCE_KEYWORD === "1" ? "keyword" : undefined });
     await ensureVectorSchema(b.db, cap);
     b = { ...b, capability: cap };
     const r = await runDemo({
@@ -176,20 +177,20 @@ async function demo(): Promise<number> {
   return ok ? 0 : 1;
 }
 
-/** Boots the database of SEARCH_HOME in process (reusing the running embedded Postgres if Search is up). */
+/** Boots the database of SEARCHABLE_HOME in process (reusing the running embedded Postgres if Searchable is up). */
 async function bootHomeDb(quiet: string[]) {
-  const { bootDatabase } = await import("@search/core");
+  const { bootDatabase } = await import("@searchable/core");
   const home = searchHome();
   const b = await bootDatabase({
-    home, pgPort: Number(process.env.SEARCH_PG_PORT || 55441), databaseUrl: process.env.SEARCH_DATABASE_URL || null,
-    forceKeyword: process.env.SEARCH_FORCE_KEYWORD === "1", log: (l) => quiet.push(l),
+    home, pgPort: Number(process.env.SEARCHABLE_PG_PORT || 55441), databaseUrl: process.env.SEARCHABLE_DATABASE_URL || null,
+    forceKeyword: process.env.SEARCHABLE_FORCE_KEYWORD === "1", log: (l) => quiet.push(l),
   });
   return { b, home };
 }
 
-/** `search export [file] [--no-vectors]`: everything Search keeps, as one gzip JSON Lines file (E-16). */
+/** `searchable export [file] [--no-vectors]`: everything Searchable keeps, as one gzip JSON Lines file (E-16). */
 async function exportCmd(a: Args): Promise<number> {
-  const { exportToFile } = await import("@search/core");
+  const { exportToFile } = await import("@searchable/core");
   const file = resolve(a._[1] ?? `search-export-${new Date().toISOString().slice(0, 10)}.jsonl.gz`);
   if (existsSync(file) && !a.flags.yes) { console.error(`${file} exists. Pick another name, or add --yes to replace it.`); return EXIT.usage; }
   const quiet: string[] = [];
@@ -205,11 +206,11 @@ async function exportCmd(a: Args): Promise<number> {
   finally { await boot.b.stop(); }
 }
 
-/** `search import <file>`: into a new, empty SEARCH_HOME. */
+/** `searchable import <file>`: into a new, empty SEARCHABLE_HOME. */
 async function importCmd(a: Args): Promise<number> {
-  const { importData, readExportFile, NotEmpty } = await import("@search/core");
+  const { importData, readExportFile, NotEmpty } = await import("@searchable/core");
   const file = a._[1];
-  if (!file) { console.error("Usage: search import <file>  (into an empty folder: set SEARCH_HOME to a new one)"); return EXIT.usage; }
+  if (!file) { console.error("Usage: search import <file>  (into an empty folder: set SEARCHABLE_HOME to a new one)"); return EXIT.usage; }
   if (!existsSync(resolve(file))) { console.error(`No file at ${resolve(file)}.`); return 1; }
   const quiet: string[] = [];
   let boot;
@@ -218,7 +219,7 @@ async function importCmd(a: Args): Promise<number> {
     const r = await importData(boot.b.db, readExportFile(resolve(file)), { log: (l) => quiet.push(l) });
     const rows = Object.values(r.imported).reduce((n, x) => n + x, 0);
     if (a.flags.json) json(r);
-    else say(`Imported ${rows.toLocaleString()} rows into ${boot.home}${r.skipped.length ? ` (skipped tables this version does not have: ${r.skipped.join(", ")})` : ""}. Start Search to use it.`);
+    else say(`Imported ${rows.toLocaleString()} rows into ${boot.home}${r.skipped.length ? ` (skipped tables this version does not have: ${r.skipped.join(", ")})` : ""}. Start Searchable to use it.`);
     return 0;
   } catch (e) {
     console.error(e instanceof NotEmpty ? e.message : `Import failed: ${(e as Error).message}. Nothing was imported.`);
@@ -226,11 +227,11 @@ async function importCmd(a: Args): Promise<number> {
   } finally { await boot.b.stop(); }
 }
 
-/** `search doctor [--json]`: what is wrong with this install and what to do (E-29). Exit 1 when a check fails. */
+/** `searchable doctor [--json]`: what is wrong with this install and what to do (E-29). Exit 1 when a check fails. */
 async function doctorCmd(a: Args): Promise<number> {
-  const core = await import("@search/core");
+  const core = await import("@searchable/core");
   const home = searchHome();
-  const checks: import("@search/core").DoctorCheck[] = [core.nodeCheck(), ...core.homeChecks(home)];
+  const checks: import("@searchable/core").DoctorCheck[] = [core.nodeCheck(), ...core.homeChecks(home)];
   let url: string | null = null;
   try { url = serverUrl(typeof a.flags.server === "string" ? a.flags.server : undefined); } catch { url = null; }
   let server: any = null;
@@ -242,18 +243,18 @@ async function doctorCmd(a: Args): Promise<number> {
   }
   if (server?.checks) {
     const seen = new Set(checks.map((c) => c.id));
-    for (const c of server.checks as import("@search/core").DoctorCheck[]) {
+    for (const c of server.checks as import("@searchable/core").DoctorCheck[]) {
       const i = checks.findIndex((x) => x.id === c.id);
       if (i >= 0) checks[i] = c; else if (!seen.has(c.id)) checks.push(c);
     }
   } else {
     checks.push(core.embeddedPostgresCheck(home));
-    checks.push({ id: "server", label: "Search", status: "info", detail: `Not running${url ? ` at ${url}` : ""}, so the database, sources and sign-in were not checked.`, fix: "Start it with pnpm dev (or search start), then run search doctor again." });
+    checks.push({ id: "server", label: "Searchable", status: "info", detail: `Not running${url ? ` at ${url}` : ""}, so the database, sources and sign-in were not checked.`, fix: "Start it with pnpm dev (or search start), then run search doctor again." });
   }
   const r = core.doctorReport(checks);
   if (a.flags.json) { json({ ...r, home, server: url }); return r.ok ? 0 : 1; }
   const mark = { ok: "ok  ", warn: "warn", fail: "FAIL", info: "    " } as const;
-  say(bold(`Search doctor, ${home}`));
+  say(bold(`Searchable doctor, ${home}`));
   for (const c of r.checks) {
     say(`${mark[c.status]}  ${c.label}: ${c.detail}`);
     if (c.fix && c.status !== "ok") say(dim(`        ${c.fix}`));
@@ -266,9 +267,9 @@ function pkgVersion(): string {
   try { return String((JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as { version?: string }).version ?? "0.0.0"); } catch { return "0.0.0"; }
 }
 
-/** `search` / `search start`: the server on 52289 (serving ui/dist when built), then the browser. */
+/** `searchable` / `searchable start`: the server on 52289 (serving ui/dist when built), then the browser. */
 async function start(): Promise<number> {
-  const { startServer } = await import("@search/server");
+  const { startServer } = await import("@searchable/server");
   let started;
   try {
     started = await startServer();
@@ -277,8 +278,8 @@ async function start(): Promise<number> {
     return 1;
   }
   const url = started.url;
-  if (!process.env.CI && !process.env.SEARCH_NO_OPEN) openBrowser(url);
-  console.log(`Open ${url}. Ctrl+C stops Search.`);
+  if (!process.env.CI && !process.env.SEARCHABLE_NO_OPEN) openBrowser(url);
+  console.log(`Open ${url}. Ctrl+C stops Searchable.`);
   await new Promise<void>((done) => {
     const stop = () => { void started!.stop().finally(done); };
     process.once("SIGINT", stop);
@@ -288,7 +289,7 @@ async function start(): Promise<number> {
 }
 
 async function validateFile(file: string): Promise<number> {
-  const { parsePack, validateProfile, PackError } = await import("@search/core");
+  const { parsePack, validateProfile, PackError } = await import("@searchable/core");
   let raw: unknown;
   try { raw = JSON.parse(readFileSync(file, "utf8")); } catch (e) { throw new CliError(`Could not read ${file}: ${(e as Error).message}`); }
   let profiles: unknown[];
@@ -308,7 +309,7 @@ async function validateFile(file: string): Promise<number> {
     for (const i of [...errors, ...warns]) say(`  ${i.level.padEnd(5)}  ${i.check}: ${i.message}`);
     if (!rep.ok) bad++;
   }
-  say(dim("Static checks only. Fixture runs are `pnpm --filter @search/core test:profiles` in the repo."));
+  say(dim("Static checks only. Fixture runs are `pnpm --filter @searchable/core test:profiles` in the repo."));
   return bad ? EXIT.error : EXIT.ok;
 }
 
@@ -369,7 +370,7 @@ function alsoInLine(x: any): string {
 async function review(a: Args): Promise<number> {
   const r = await api("GET", "/review?limit=50");
   if (a.flags.json) { json(r); return 0; }
-  if (!r.total) { say("Nothing to check. Search asks here when it is not sure two records are one person."); return 0; }
+  if (!r.total) { say("Nothing to check. Searchable asks here when it is not sure two records are one person."); return 0; }
   for (const [i, x] of (r.items as any[]).entries()) {
     say(`${dim(String(i + 1).padStart(2))}  ${bold(x.kind === "merge_check" ? "Merged automatically, please check" : `Maybe the same ${x.a.type === "company" ? "company" : "person"}`)}  ${dim(x.reason)}`);
     say(`    ${x.a.name} ${dim(x.a.emails.join(", "))}`);
@@ -397,7 +398,7 @@ async function sources(a: Args): Promise<number> {
     const tzq = typeof a.flags.tz === "string" ? a.flags.tz : localZone();
     const r = await api("GET", `/sources${tzq ? `?tz=${encodeURIComponent(tzq)}` : ""}`);
     if (a.flags.json) { json(r); return 0; }
-    if (!r.sources.length) { say("No sources yet. Open Search and connect a tool."); return 0; }
+    if (!r.sources.length) { say("No sources yet. Open Searchable and connect a tool."); return 0; }
     asOfLine(r);
     const state = new Map<string, string>();
     for (const f of r.freshness ?? []) for (const id of f.sourceIds ?? []) state.set(id, f.state === "current" ? "current" : `${f.state.replace(/_/g, " ")}${f.note ? `: ${f.note}` : ""}`);
@@ -458,7 +459,7 @@ async function profiles(a: Args): Promise<number> {
 
 async function whoami(a: Args): Promise<number> {
   const t = readToken();
-  if (!t) throw new CliError("Not signed in. Run `pnpm run search login` in the Search folder.", EXIT.notSignedIn);
+  if (!t) throw new CliError("Not signed in. Run `pnpm run searchable login` in the Searchable folder.", EXIT.notSignedIn);
   const me = await api("GET", "/me");
   if (a.flags.json) { json({ server: t.server, scopes: t.scopes, user: me.user }); return 0; }
   say(`${me.user?.name ?? "Signed in"}${me.user?.email ? ` <${me.user.email}>` : ""}${me.user?.isSample ? " (Acme sample)" : ""}`);
@@ -466,7 +467,7 @@ async function whoami(a: Args): Promise<number> {
   return 0;
 }
 
-/** `search changes --since 1d`: what is new, changed or removed, oldest first, and the cursor to poll with (audit D). */
+/** `searchable changes --since 1d`: what is new, changed or removed, oldest first, and the cursor to poll with (audit D). */
 async function changesCmd(a: Args): Promise<number> {
   const params = new URLSearchParams();
   const tz = typeof a.flags.tz === "string" ? a.flags.tz : localZone();
@@ -489,7 +490,7 @@ function sinceArg(v: string): string {
   const ms = Number(m[1]) * ({ m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 } as Record<string, number>)[m[2]!]!;
   return new Date(Date.now() - ms).toISOString();
 }
-/** `search history <itemId>`: each tracked field now and before, with when it held. */
+/** `searchable history <itemId>`: each tracked field now and before, with when it held. */
 async function historyCmd(id: string, a: Args): Promise<number> {
   const tz = typeof a.flags.tz === "string" ? a.flags.tz : localZone();
   const r = await api("GET", `/items/${encodeURIComponent(id)}/history${tz ? `?tz=${encodeURIComponent(tz)}` : ""}`);
@@ -504,7 +505,7 @@ async function historyCmd(id: string, a: Args): Promise<number> {
   return 0;
 }
 
-/** `search timeline <person, company or words>`: Coming up, then Earlier (audit D). */
+/** `searchable timeline <person, company or words>`: Coming up, then Earlier (audit D). */
 async function timelineCmd(a: Args): Promise<number> {
   const what = a._.slice(1).join(" ").trim();
   const params = new URLSearchParams();
@@ -570,14 +571,14 @@ async function fetchItem(id: string, a: Args): Promise<number> {
 }
 
 async function install(a: Args): Promise<number> {
-  const { AGENT_IDS, agentRows, connectAgent, disconnectAgent } = await import("@search/server/agents");
+  const { AGENT_IDS, agentRows, connectAgent, disconnectAgent } = await import("@searchable/server/agents");
   const ctx = { searchHome: home(), base: serverUrl(typeof a.flags.server === "string" ? a.flags.server : undefined), root: ROOT, waitForLogin: true };
   const id = a._[1];
   if (!id) {
     const rows = agentRows(ctx);
     if (a.flags.json) { json(rows); return 0; }
-    for (const r of rows) say(`${cut(r.name, 16)} ${cut(r.found ? "found" : "not found", 10)} ${cut(r.added ? "Search added" : "", 13)} ${dim(r.configPath)}`);
-    say(dim("Add one: pnpm run search install <claude-code|codex|cursor|claude-desktop>"));
+    for (const r of rows) say(`${cut(r.name, 16)} ${cut(r.found ? "found" : "not found", 10)} ${cut(r.added ? "Searchable added" : "", 13)} ${dim(r.configPath)}`);
+    say(dim("Add one: pnpm run searchable install <claude-code|codex|cursor|claude-desktop>"));
     return 0;
   }
   if (!(AGENT_IDS as string[]).includes(id)) throw new CliError(`Pick one of ${AGENT_IDS.join(", ")}.`, EXIT.usage);
@@ -586,7 +587,7 @@ async function install(a: Args): Promise<number> {
     // A-03: signed in to the Acme sample at once, no browser
     (ctx as Record<string, unknown>).issueSignIn = async () => {
       const res = await fetch(`${ctx.base}/api/v1/agents/${id}/sample-sign-in`, { method: "POST" }).catch(() => null);
-      if (!res) throw new CliError(`Search is not running at ${ctx.base}. Start it with pnpm dev, then try again.`, EXIT.notRunning);
+      if (!res) throw new CliError(`Searchable is not running at ${ctx.base}. Start it with pnpm dev, then try again.`, EXIT.notRunning);
       const body = await res.json() as Record<string, unknown>;
       if (!res.ok) throw new CliError(String((body.error as { message?: string } | undefined)?.message ?? `HTTP ${res.status}`));
       return body;
@@ -601,7 +602,7 @@ async function install(a: Args): Promise<number> {
   }
   if (a.flags.json) { json(r); return 0; }
   say(r.message);
-  if (sample && !a.flags.remove) say("Signed in to the Acme sample (made-up data). Sign in with your own account later from Search, Agents.");
+  if (sample && !a.flags.remove) say("Signed in to the Acme sample (made-up data). Sign in with your own account later from Searchable, Agents.");
   if (r.backup) say(dim(`Backup of the old file: ${r.backup}`));
   return 0;
 }
@@ -612,10 +613,10 @@ async function main(argv: string[]): Promise<number> {
   const a = parseArgs(argv);
   const cmd = a._[0];
   if (a.flags.help || cmd === "help") { say(HELP); return 0; }
-  // --home works on every command (install, mcp, export, ...); before, install ignored it and wrote to ~/.search
+  // --home works on every command (install, mcp, export, ...); before, install ignored it and wrote to ~/.searchable
   if (a.flags.home !== undefined) {
     if (typeof a.flags.home !== "string" || !a.flags.home) throw new CliError("--home needs a folder: search <command> --home /path/to/search-home", EXIT.usage);
-    process.env.SEARCH_HOME = resolve(a.flags.home);
+    process.env.SEARCHABLE_HOME = resolve(a.flags.home);
   }
   // --server is checked up front for every command, so a typo never falls back to another server.
   if (a.flags.server !== undefined) setExplicitServer(serverUrl(typeof a.flags.server === "string" ? a.flags.server : ""));
@@ -637,14 +638,14 @@ async function main(argv: string[]): Promise<number> {
   if (cmd === "mcp-config") {
     const client = (typeof a.flags.client === "string" ? a.flags.client : "claude-code") as McpClient;
     if (!MCP_CLIENTS.includes(client)) throw new CliError(`--client is one of ${MCP_CLIENTS.join(", ")}`, EXIT.usage);
-    say(mcpConfig(client, serverUrl(typeof a.flags.server === "string" ? a.flags.server : undefined), { node: process.execPath, bin: resolve(ROOT, "cli", "bin", "search.mjs") }));
+    say(mcpConfig(client, serverUrl(typeof a.flags.server === "string" ? a.flags.server : undefined), { node: process.execPath, bin: resolve(ROOT, "cli", "bin", "searchable.mjs") }));
     return 0;
   }
   if (cmd === "mcp") {
     const as = typeof a.flags.as === "string" ? a.flags.as : null;
-    const names: Record<string, string> = { "claude-code": "Search for Claude Code", cursor: "Search for Cursor", "claude-desktop": "Search for Claude Desktop", codex: "Search for Codex" };
-    if (typeof a.flags.home === "string") process.env.SEARCH_HOME = a.flags.home;
-    return bridge({ server: serverUrl(typeof a.flags.server === "string" ? a.flags.server : undefined), as, clientName: as ? names[as] ?? `Search for ${as}` : undefined, home: typeof a.flags.home === "string" ? a.flags.home : null });
+    const names: Record<string, string> = { "claude-code": "Searchable for Claude Code", cursor: "Searchable for Cursor", "claude-desktop": "Searchable for Claude Desktop", codex: "Searchable for Codex" };
+    if (typeof a.flags.home === "string") process.env.SEARCHABLE_HOME = a.flags.home;
+    return bridge({ server: serverUrl(typeof a.flags.server === "string" ? a.flags.server : undefined), as, clientName: as ? names[as] ?? `Searchable for ${as}` : undefined, home: typeof a.flags.home === "string" ? a.flags.home : null });
   }
   if (cmd === "install") return install(a);
   if (cmd === "fetch") {
@@ -708,11 +709,11 @@ try {
     console.error(`search: ${e.message}`);
     process.exitCode = e.exit;
   } else if ((e as { code?: string }).code === "home_refused") {
-    // a test, or a run with a test agent home, reached the person's real ~/.search: refused, nothing written
+    // a test, or a run with a test agent home, reached the person's real ~/.searchable: refused, nothing written
     console.error(`search: ${(e as Error).message}`);
     process.exitCode = EXIT.usage;
   } else {
-    // a file Search could not write (a read-only or someone else's folder): plain words, no stack
+    // a file Searchable could not write (a read-only or someone else's folder): plain words, no stack
     const plain = fsProblem(e, (e as NodeJS.ErrnoException).path ?? home());
     console.error(`search: ${plain ? plain.message : (e as Error).stack ?? e}`);
     process.exitCode = EXIT.error;

@@ -1,6 +1,6 @@
 // Files for agents, served by the server itself (SPEC 16.5): /start.md (an agent
-// connects itself to this Search), /skill.md and
-// /.well-known/agent-skills/search/SKILL.md (when and how to use Search),
+// connects itself to this Searchable), /skill.md and
+// /.well-known/agent-skills/search/SKILL.md (when and how to use Searchable),
 // /.well-known/agent-skills/index.json and /llms.txt. Each is built from the
 // address the request came in on, so the links work on localhost or 127.0.0.1.
 // They are public, so they never name a person, a folder or a program path.
@@ -8,9 +8,9 @@
 
 import { createHash } from "node:crypto";
 
-export const SKILL_MARKER = "<!-- installed by Search. Remove it from Search, Agents. -->";
+export const SKILL_MARKER = "<!-- installed by Searchable. Remove it from Searchable, Agents. -->";
 
-const DESCRIPTION = "Search the person's own mail, calendar, meetings, CRM deals, people, docs, issues and chat in one place, through the Search MCP server on their computer. Use whenever a question is about their own work: who someone is, what was said or agreed, the latest on a deal or project, what is on their calendar, or where a document is. Read only.";
+const DESCRIPTION = "Search the person's own mail, calendar, meetings, CRM deals, people, docs, issues and chat in one place, through the Searchable MCP server on their computer. Use whenever a question is about their own work: who someone is, what was said or agreed, the latest on a deal or project, what is on their calendar, or where a document is. Read only.";
 
 export interface SkillOptions { skillName?: string; serverName?: string }
 
@@ -24,9 +24,9 @@ description: ${DESCRIPTION}
 ---
 ${SKILL_MARKER}
 
-# Search
+# Searchable
 
-Search is the person's own index over the tools they connected (Gmail,
+Searchable is the person's own index over the tools they connected (Gmail,
 Outlook, calendars, HubSpot, Attio, Notion, Linear, Slack, Teams, meeting
 notes and more). It runs on their computer at ${b} and you reach it through
 the \`${server}\` MCP server. Everything is read only: you can look things up,
@@ -34,7 +34,7 @@ never change them.
 
 ## When to reach for it
 
-Use Search before you guess or ask, whenever the question is about the
+Use Searchable before you guess or ask, whenever the question is about the
 person's own work:
 
 - People and companies: "who is Priya?", "what do we know about Globex?"
@@ -63,7 +63,7 @@ Do not use it for general knowledge or the web.
 - Every result starts with an **As of** line and one line on how current the
   sources are. A source that is not current (needs sign-in, failing, behind)
   may be missing recent items: say so in your answer.
-- Right under it, a line may say Search is bringing the index up to date after an
+- Right under it, a line may say Searchable is bringing the index up to date after an
   update (with a percent), and a long listing with no words may say it came from
   the newest items only (\`partial\`). Both mean the answer may be incomplete: say so.
 - Each result is one **thing**. \`when\` says what its date means (\`sent\`,
@@ -122,32 +122,32 @@ for apps that list them.
 
 ## If the tools are missing
 
-Search's tools are not connected yet. Read ${b}/start.md and follow it, or
+Searchable's tools are not connected yet. Read ${b}/start.md and follow it, or
 ask the person to open ${b}/settings/agents and click Connect.
 `;
 }
 
 export function startMd(base: string): string {
   const b = base.replace(/\/+$/, "");
-  return `# Set up Search
+  return `# Set up Searchable
 
-You are connecting yourself to Search, the person's own search over their
+You are connecting yourself to Searchable, the person's own search over their
 mail, calendar, deals, people and docs. It runs on their computer at ${b}.
 Follow these steps in order. Do not ask the person for any password, key or
-token: Search signs you in through their browser.
+token: Searchable signs you in through their browser.
 
-## 1. Check that Search is running
+## 1. Check that Searchable is running
 
 Fetch ${b}/api/health. It answers \`{"ok":true,...}\`. If it does not answer,
-tell the person to start Search (\`pnpm dev\` in its folder) and stop here.
+tell the person to start Searchable (\`pnpm dev\` in its folder) and stop here.
 
 ## 2. Try it on the sample first (no browser, no account)
 
-If you are working inside the Search folder, this adds Search to you and
+If you are working inside the Searchable folder, this adds Searchable to you and
 signs you in to the Acme sample, a made-up company, at once:
 
 \`\`\`
-pnpm run search install <claude-code | codex | cursor | claude-desktop> --sample --server ${b}
+pnpm run searchable install <claude-code | codex | cursor | claude-desktop> --sample --server ${b}
 \`\`\`
 
 Start a new session and call \`list_sources\`. The person signs in with
@@ -156,14 +156,14 @@ their own account later, from ${b}/settings/agents.
 ## 3. Their own account: let the person click Connect
 
 Ask the person to open ${b}/settings/agents and click Connect on your card
-(Claude Code, Codex, Cursor or Claude Desktop). That adds Search to your
+(Claude Code, Codex, Cursor or Claude Desktop). That adds Searchable to your
 settings, keeps a backup of the old file, and signs you in at once. Then skip
 to step 5.
 
-If you are working inside the Search folder yourself, this does the same:
+If you are working inside the Searchable folder yourself, this does the same:
 
 \`\`\`
-pnpm run search install <claude-code | codex | cursor | claude-desktop> --server ${b}
+pnpm run searchable install <claude-code | codex | cursor | claude-desktop> --server ${b}
 \`\`\`
 
 From the command line there is no browser session to sign you in, so the first start asks the person to allow it in the browser once.
@@ -182,7 +182,7 @@ use \`search-local\`. It signs in with OAuth the first time:
   then the person types /mcp, picks search and chooses Authenticate.
 - Codex: \`codex mcp add search --url ${b}/mcp\` (it opens the browser to sign in; Connect on the Agents screen signs it in with no browser).
 - An agent that only runs local (stdio) servers needs the bridge in the
-  Search folder: \`pnpm run search install --server ${b}\` lists what it can set up.
+  Searchable folder: \`pnpm run searchable install --server ${b}\` lists what it can set up.
 
 For when and how to use the tools, save ${b}/skill.md as a skill
 (\`~/.claude/skills/search/SKILL.md\` for Claude Code, unless a skill called
@@ -192,7 +192,7 @@ search is already there).
 
 New MCP servers usually show up in a new session, so the person may need to
 start one. Then call the \`list_sources\` tool. It lists what is connected,
-with item counts. Tell the person Search is ready and give one example they
+with item counts. Tell the person Searchable is ready and give one example they
 can try, like "Where are we with Globex?". Claude Code, Codex, Cursor and
 Claude Desktop also show as Connected on ${b}/settings/agents.
 `;
@@ -200,7 +200,7 @@ Claude Desktop also show as Connected on ${b}/settings/agents.
 
 export function llmsTxt(base: string): string {
   const b = base.replace(/\/+$/, "");
-  return `# Search
+  return `# Searchable
 
 > A personal search app that runs on the person's own computer. It indexes
 > the tools they connect (mail, calendar, CRM, docs, issues, chat, meeting
@@ -208,8 +208,8 @@ export function llmsTxt(base: string): string {
 
 ## For agents
 
-- [Set up Search](${b}/start.md): connect yourself to this Search in four steps.
-- [Search skill](${b}/skill.md): when to use Search and how to use each tool.
+- [Set up Searchable](${b}/start.md): connect yourself to this Searchable in four steps.
+- [Searchable skill](${b}/skill.md): when to use Searchable and how to use each tool.
 - MCP server: ${b}/mcp (Streamable HTTP, OAuth 2.1 with dynamic client registration and PKCE).
 - REST API: ${b}/api/v1, described at ${b}/api/openapi.json (same OAuth, resource ${b}/api/v1).
 - [Skills index](${b}/.well-known/agent-skills/index.json)
@@ -240,5 +240,5 @@ export function skillsIndex(base: string): string {
 }
 
 export function setupSentence(base: string): string {
-  return `Set up Search for me with ${base.replace(/\/+$/, "")}/start.md`;
+  return `Set up Searchable for me with ${base.replace(/\/+$/, "")}/start.md`;
 }

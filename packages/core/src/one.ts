@@ -30,7 +30,7 @@ import { oneBudgetState } from "./db/schema.js";
 import { getSettings } from "./settings.js";
 import { checkRead, NotReadAction } from "./read-guard.js";
 
-/** The write Search never has: the Access receipt attempts it and One declines. */
+/** The write Searchable never has: the Access receipt attempts it and One declines. */
 export const RECEIPT_ACTION = {
   platform: "gmail",
   actionId: "conn_mod_def::GJ3ocgKltKQ::s8UCfiDLSaO9w9oPU32TYA",
@@ -99,17 +99,17 @@ async function send(ctx: CallCtx, input: CallInput<unknown, unknown>): Promise<O
     if (!ctx.transport) return { ...base, note: "no sample world", error: new Error("fixture mode without a transport") };
     if (input.level === "write") return { ...base, status: 403, blockedByGrant: true, refusal: "grant", data: { error: "not in grant" }, note: "outside the grant" };
     const refused = await checkRead(ctx, { actionId: input.actionId, platform: input.platform, body: input.body });
-    if (refused) return { ...base, note: "refused by Search: it only reads", error: refused };
+    if (refused) return { ...base, note: "refused by Searchable: it only reads", error: refused };
     const a = await ctx.transport.answer({ actionId: input.actionId, connectionKey: ctx.connectionKey ?? null, method: input.method, path: input.path, pathParams: input.pathParams, query: input.query, body: input.body, platform: input.platform, fixtureKey: input.fixtureKey, cursor: input.cursor ?? null, partition: input.partition ?? null, delta: input.delta ?? null });
     const ok = a.status >= 200 && a.status < 300 && !a.blockedByGrant;
     return { ...base, status: a.status, ok, data: a.data, blockedByGrant: !!a.blockedByGrant, refusal: a.refusal ?? (a.blockedByGrant ? "grant" : null), retryAfterMs: retryAfterFrom(a.data), note: ok ? null : a.blockedByGrant ? "outside the grant" : `fixture answered ${a.status}` };
   }
   if (input.actionId.startsWith("sample::")) return { ...base, note: "sample action", error: new SampleActionLive(input.actionId) };
   if (!ctx.oneConnect) return { ...base, note: "Connect is not configured", error: new NotConnected(input.platform) };
-  // Search reads only (E-07): a write is never sent on a real account, and every read is checked.
-  if (input.level !== "read") return { ...base, note: "refused by Search: it only reads", error: new NotReadAction(input.actionId, input.platform, "Search never sends a change on a real account.") };
+  // Searchable reads only (E-07): a write is never sent on a real account, and every read is checked.
+  if (input.level !== "read") return { ...base, note: "refused by Searchable: it only reads", error: new NotReadAction(input.actionId, input.platform, "Searchable never sends a change on a real account.") };
   const refusedLive = await checkRead(ctx, { actionId: input.actionId, platform: input.platform, body: input.body });
-  if (refusedLive) return { ...base, note: "refused by Search: it only reads", error: refusedLive };
+  if (refusedLive) return { ...base, note: "refused by Searchable: it only reads", error: refusedLive };
   let key: string | null;
   try { key = await connectionFor(ctx, input.platform); } catch (e) { return { ...base, note: (e as OneConnectError).code ?? "grant lookup failed", error: e }; }
   if (!key) return { ...base, note: "not in the grant", error: new NotConnected(input.platform) };
@@ -130,10 +130,10 @@ async function send(ctx: CallCtx, input: CallInput<unknown, unknown>): Promise<O
     await budget.acquire(ctx.priority ?? priorityFor(ctx.actor), { maxWaitMs: ctx.maxWaitMs });
   } catch (e) {
     if (e instanceof OneBudgetDeadline) {
-      return { ...base, status: 429, refusal: "rate_limit", data: { error: "One asked Search to slow down. Try again in a moment." }, retryAfterMs: Math.max(0, e.until.getTime() - Date.now()), note: "held by Search: One asked it to slow down and this call could not wait", error: e };
+      return { ...base, status: 429, refusal: "rate_limit", data: { error: "One asked Searchable to slow down. Try again in a moment." }, retryAfterMs: Math.max(0, e.until.getTime() - Date.now()), note: "held by Searchable: One asked it to slow down and this call could not wait", error: e };
     }
     if (e instanceof OneQuotaHeld) {
-      return { ...base, status: 402, refusal: "plan_limit", data: { error: "This month's One requests are used up. Search checks again later." }, retryAfterMs: Math.max(0, e.until.getTime() - Date.now()), note: "held by Search: the One plan's monthly requests are used up" };
+      return { ...base, status: 402, refusal: "plan_limit", data: { error: "This month's One requests are used up. Searchable checks again later." }, retryAfterMs: Math.max(0, e.until.getTime() - Date.now()), note: "held by Searchable: the One plan's monthly requests are used up" };
     }
     throw e;
   }
@@ -151,7 +151,7 @@ async function send(ctx: CallCtx, input: CallInput<unknown, unknown>): Promise<O
     return {
       ...base, status: res.status, ok: res.ok, data: res.data, blockedByGrant: res.blockedByGrant, refusal: res.refusal,
       retryAfterMs,
-      note: res.blockedByGrant ? "outside the grant" : res.refusal === "rate_limit" ? "One asked Search to slow down" : res.refusal === "plan_limit" ? "One plan limit reached" : res.ok ? null : `answered ${res.status}`,
+      note: res.blockedByGrant ? "outside the grant" : res.refusal === "rate_limit" ? "One asked Searchable to slow down" : res.refusal === "plan_limit" ? "One plan limit reached" : res.ok ? null : `answered ${res.status}`,
     };
   } catch (e) {
     countOneCall(ctx.db, ctx.userId, false);

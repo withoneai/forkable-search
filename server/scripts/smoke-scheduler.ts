@@ -2,16 +2,16 @@
 // included, not just the tick), and a restart closes runs a previous process left
 // "running" and queues their sources again. On the Acme sample, tmp home, own ports.
 //
-//   pnpm --filter @search/server smoke:scheduler
+//   pnpm --filter @searchable/server smoke:scheduler
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import pg from "pg";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
-import { bootDatabase, dbSchema, runSource } from "@search/core";
+import { bootDatabase, dbSchema, runSource } from "@searchable/core";
 import { installCrashGuard, startServer } from "../src/node.js";
 
 const { runs, sources } = dbSchema;
@@ -124,7 +124,7 @@ try {
   check("and its clean stop stops that Postgres too (E-46)", gone && !existsSync(pidFile));
   server = await startServer({ env, serveUi: false, startScheduler: false, log: () => {} });
 
-  // 6. E-50: a stray rejection is logged and Search keeps going; an uncaught error stops cleanly, then exits 1
+  // 6. E-50: a stray rejection is logged and Searchable keeps going; an uncaught error stops cleanly, then exits 1
   const lines: string[] = [];
   let stopped = 0, exitCode: number | null = null;
   const off = installCrashGuard({ log: (l) => lines.push(l), stop: async () => { stopped++; }, exit: (c) => { exitCode = c; } });
@@ -133,7 +133,7 @@ try {
   check("an unhandled rejection is logged, not fatal (E-50)", lines.some((l) => l.includes("background boom")) && exitCode === null && stopped === 0, lines);
   emit("uncaughtException", new Error("sync boom"), "uncaughtException");
   await new Promise((r) => setTimeout(r, 50));
-  check("an uncaught error stops Search first, then exits 1 (E-50)", stopped === 1 && exitCode === 1, { stopped, exitCode });
+  check("an uncaught error stops Searchable first, then exits 1 (E-50)", stopped === 1 && exitCode === 1, { stopped, exitCode });
   off();
 } catch (e) {
   failures++;

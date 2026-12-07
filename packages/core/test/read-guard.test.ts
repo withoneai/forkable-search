@@ -1,4 +1,4 @@
-// Search reads only (E-07): the call-time check in one.ts and the save-time check on import.
+// Searchable reads only (E-07): the call-time check in one.ts and the save-time check on import.
 
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
@@ -49,9 +49,9 @@ describe("read guard", () => {
     const pv = await importPack(b.db, userId, pack);
     assert.equal(pv.report.ok, false);
     const msg = pv.report.issues.find((i) => i.check === "actions" && i.level === "error")?.message ?? "";
-    assert.match(msg, /Search only reads/);
+    assert.match(msg, /Searchable only reads/);
     assert.match(msg, /changes things in Gmail/);
-    await assert.rejects(acceptImport(b.db, userId, pv.importId), (e: Error) => e instanceof Error && /Search only reads/.test(e.message));
+    await assert.rejects(acceptImport(b.db, userId, pv.importId), (e: Error) => e instanceof Error && /Searchable only reads/.test(e.message));
   });
 
   it("refuses the delete at call time when it is forced in (sample and live)", async () => {
@@ -78,7 +78,7 @@ describe("read guard", () => {
 
   it("keeps the sample-only receipt: the Gmail delete is declined by the sample", async () => {
     const row = await one.attempt({ db: b.db, userId, actor: "user", mode: "fixture", oneConnect: null, transport: { answer: async () => ({ status: 200, data: {} }) } }, {
-      platform: RECEIPT_ACTION.platform, action: "delete", level: "write", actionId: RECEIPT_ACTION.actionId, method: RECEIPT_ACTION.method, path: RECEIPT_ACTION.path, pathParams: { userId: "me", id: "x" }, summary: "Show that Search cannot delete mail",
+      platform: RECEIPT_ACTION.platform, action: "delete", level: "write", actionId: RECEIPT_ACTION.actionId, method: RECEIPT_ACTION.method, path: RECEIPT_ACTION.path, pathParams: { userId: "me", id: "x" }, summary: "Show that Searchable cannot delete mail",
     });
     assert.equal(row.status, 403);
     assert.equal(row.blockedByGrant, true);

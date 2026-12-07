@@ -63,7 +63,7 @@ export function PlatformStep({ picked, onPick, onSubmit, creating, stages }: {
         <div className="min-h-0 flex-1 overflow-y-auto p-1.5" role="listbox" aria-label="Tools">
           {cat.isPending && <div className="flex flex-col gap-2 p-2">{Array.from({ length: 6 }).map((_, k) => <Skeleton key={k} className="h-6 w-full" />)}</div>}
           {!cat.isPending && flat.length === 0 && <p className="px-3 py-8 text-center text-13 text-muted-foreground">No tool matches “{q}”.</p>}
-          {([["Connected", inGrant, null], ["More from One", notIn, "Pick any. Search adds it to the tools it can ask for when you save."]] as const).map(([label, list, hint]) => list.length > 0 && (
+          {([["Connected", inGrant, null], ["More from One", notIn, "Pick any. Searchable adds it to the tools it can ask for when you save."]] as const).map(([label, list, hint]) => list.length > 0 && (
             <div key={label} className="mb-1">
               <p className="flex items-baseline gap-2 px-2 pb-1 pt-2"><span className="label-caps">{label}</span>{hint && <span className="text-11 text-muted-foreground">{hint}</span>}</p>
               {list.map((r) => {
@@ -126,13 +126,13 @@ export function PlatformStep({ picked, onPick, onSubmit, creating, stages }: {
                   <li className="flex gap-2"><Check className="mt-0.5 size-3 shrink-0 text-success-text" />Finds what you can search in {picked.name}, like contacts or deals</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-3 shrink-0 text-success-text" />Reads one page of each one you pick, nothing else</li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-3 shrink-0 text-success-text" />An AI suggests which fields to read. You confirm every one.</li>
-                  <li className="mt-1 font-medium text-foreground">Read only. Search never picks an action that writes.</li>
+                  <li className="mt-1 font-medium text-foreground">Read only. Searchable never picks an action that writes.</li>
                 </ul>
               )
             ) : (
               <div className="flex flex-col gap-2 text-xs text-muted-foreground">
-                <p>You can set it up now. Search reads {picked.name}'s docs to set it up.</p>
-                <p>When you save, Search adds {picked.name} to the tools it can ask for. Sign in again to allow it, and reading starts.</p>
+                <p>You can set it up now. Searchable reads {picked.name}'s docs to set it up.</p>
+                <p>When you save, Searchable adds {picked.name} to the tools it can ask for. Sign in again to allow it, and reading starts.</p>
               </div>
             )}
           </>

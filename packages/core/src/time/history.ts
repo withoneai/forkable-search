@@ -1,5 +1,5 @@
 // A record's own history (audit D, platform history): what the source says a field was and when,
-// read from the record the sync already fetched, so the change log has a past before Search
+// read from the record the sync already fetched, so the change log has a past before Searchable
 // existed. A value series (HubSpot's propertiesWithHistory: each value a field held, with its time)
 // becomes one change per step; change events (Linear's issue history: from, to, when) one change each.
 

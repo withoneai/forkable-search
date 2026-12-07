@@ -98,7 +98,7 @@ route("DELETE", "/recent-searches", () => { recent.length = 0; return noContent(
 
 route("GET", "/settings", () => settings);
 // Claude Code installed and signed in, Codex installed but signed out (so its option shows disabled).
-// localStorage search.mock.engine = "none" hides both, "hosted" plays SEARCH_HOSTED=1.
+// localStorage search.mock.engine = "none" hides both, "hosted" plays SEARCHABLE_HOSTED=1.
 const MOCK_CLAUDE_MODELS = [
   { value: "default", label: "Claude Code default" },
   { value: "claude-opus-5-5", label: "Claude Opus 5.5, powerful" },
@@ -148,7 +148,7 @@ export function sourcesResponse(): SourcesResponse {
     available: [{ platform: "google-drive", name: "Google Drive", logoUrl: logoUrl("google-drive"), connectionKey: "sample:google-drive", connectionLabel: "dana@acme.com", builtinProfiles: [] }],
     notInApp: ["jira", "github", "salesforce", "asana"].map((p) => ({ platform: p, name: platformName(p), logoUrl: logoUrl(p) })),
     ...mockEnvelope(),
-    banner: slack ? { level: "warn", text: `Slack asked Search to slow down. Trying again at ${new Date(slack.health.retryAt!).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.`, sourceId: slack.id, action: "retry" } : null,
+    banner: slack ? { level: "warn", text: `Slack asked Searchable to slow down. Trying again at ${new Date(slack.health.retryAt!).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.`, sourceId: slack.id, action: "retry" } : null,
   };
 }
 
@@ -228,10 +228,10 @@ route("POST", "/sources/:id/sync", ({ params }) => {
 route("GET", "/sources/:id/errors", ({ params }) => {
   const s = src(params.id!);
   if (s.def.platform === "teams") return [
-    { externalId: "19:channel-general", stage: "fetch", code: "blocked_by_grant", message: "Search has no access to Teams channel messages. Allow it in One, or leave channel messages off.", attempts: 3, lastAt: new Date(Date.now() - 40 * 60_000).toISOString() },
-    { externalId: "19:channel-sales", stage: "fetch", code: "blocked_by_grant", message: "Search has no access to Teams channel messages.", attempts: 3, lastAt: new Date(Date.now() - 41 * 60_000).toISOString() },
+    { externalId: "19:channel-general", stage: "fetch", code: "blocked_by_grant", message: "Searchable has no access to Teams channel messages. Allow it in One, or leave channel messages off.", attempts: 3, lastAt: new Date(Date.now() - 40 * 60_000).toISOString() },
+    { externalId: "19:channel-sales", stage: "fetch", code: "blocked_by_grant", message: "Searchable has no access to Teams channel messages.", attempts: 3, lastAt: new Date(Date.now() - 41 * 60_000).toISOString() },
   ];
-  if (s.def.platform === "slack") return [{ externalId: "C0DEALS", stage: "fetch", code: "rate_limited", message: "Slack is rate limiting history calls. Search retries on the next window.", attempts: 1, lastAt: new Date(Date.now() - 2 * 60_000).toISOString() }];
+  if (s.def.platform === "slack") return [{ externalId: "C0DEALS", stage: "fetch", code: "rate_limited", message: "Slack is rate limiting history calls. Searchable retries on the next window.", attempts: 1, lastAt: new Date(Date.now() - 2 * 60_000).toISOString() }];
   if (s.def.platform === "notion") return [{ externalId: "page_8c1e", stage: "normalize", code: "invalid_profile", message: "Body over 200,000 characters after decoding. Kept the first 200,000.", attempts: 1, lastAt: new Date(Date.now() - 26 * 3600_000).toISOString() }];
   return [];
 });

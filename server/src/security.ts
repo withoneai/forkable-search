@@ -1,5 +1,5 @@
 // Security headers and request checks for every response (audit C, E-37).
-// Search runs on this computer; nothing it serves is meant to sit inside another page.
+// Searchable runs on this computer; nothing it serves is meant to sit inside another page.
 
 import type { MiddlewareHandler } from "hono";
 import type { AppEnv } from "./deps.js";
@@ -32,13 +32,13 @@ function portOf(u: URL): string {
   return u.port || (u.protocol === "https:" ? "443" : "80");
 }
 
-/** host:port pairs this server answers as: its port and its dev UI's, on loopback names, plus SEARCH_PUBLIC_URL. */
+/** host:port pairs this server answers as: its port and its dev UI's, on loopback names, plus SEARCHABLE_PUBLIC_URL. */
 function allowedHosts(deps: AppEnv["Variables"]["deps"]): { hosts: Set<string>; origins: Set<string> } {
   const ports = new Set([String(deps.env.PORT)]);
   const pub = new URL(deps.env.PUBLIC_URL);
   ports.add(portOf(pub));
   if (deps.env.UI_URL) { try { ports.add(portOf(new URL(deps.env.UI_URL))); } catch { /* ignore a bad UI url */ } }
-  if (process.env.SEARCH_UI_PORT) ports.add(process.env.SEARCH_UI_PORT);
+  if (process.env.SEARCHABLE_UI_PORT) ports.add(process.env.SEARCHABLE_UI_PORT);
   const hosts = new Set<string>();
   const origins = new Set<string>();
   for (const p of ports) for (const h of LOOPBACK) {
@@ -56,7 +56,7 @@ function allowedHosts(deps: AppEnv["Variables"]["deps"]): { hosts: Set<string>; 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * E-35 (DNS rebinding): every request's Host is this computer (or SEARCH_PUBLIC_URL) on the
+ * E-35 (DNS rebinding): every request's Host is this computer (or SEARCHABLE_PUBLIC_URL) on the
  * server's or the dev UI's port. E-09 (CSRF): every other port on localhost is the same site
  * to a browser, so SameSite cookies do not stop it; a change needs the exact Origin of this
  * server or its UI (programs send none), a browser that says same-origin, and a JSON body on
@@ -71,18 +71,18 @@ export const requestGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
   const { hosts, origins } = allowedHosts(deps);
   const host = (c.req.header("host") ?? "").toLowerCase();
   if (host && !hosts.has(host)) {
-    return c.json({ error: { code: "local_only", message: "Search answers only on this computer's own address. Open it at its localhost address." } }, 403);
+    return c.json({ error: { code: "local_only", message: "Searchable answers only on this computer's own address. Open it at its localhost address." } }, 403);
   }
   if (!SAFE.has(c.req.method)) {
     const path = c.req.path;
     const origin = c.req.header("origin");
     const consentForm = path === "/oauth/consent";
     if (origin && !(consentForm && origin === "null") && !origins.has(origin)) {
-      return c.json({ error: { code: "forbidden_origin", message: "This change has to come from Search's own page." } }, 403);
+      return c.json({ error: { code: "forbidden_origin", message: "This change has to come from Searchable's own page." } }, 403);
     }
     const site = c.req.header("sec-fetch-site");
     if (site && site !== "same-origin" && site !== "none" && !consentForm) {
-      return c.json({ error: { code: "forbidden_origin", message: "This change has to come from Search's own page." } }, 403);
+      return c.json({ error: { code: "forbidden_origin", message: "This change has to come from Searchable's own page." } }, 403);
     }
     if (path.startsWith("/api/")) {
       const type = (c.req.header("content-type") ?? "").toLowerCase();

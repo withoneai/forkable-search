@@ -1,6 +1,6 @@
 // Times written for people and agents (audit D, LAUNCH-CONTRACT). Browser-safe, no I/O.
 //
-// The database keeps instants in UTC. Everything that leaves Search is written in the
+// The database keeps instants in UTC. Everything that leaves Searchable is written in the
 // reader's zone: ISO 8601 with that zone's offset ("2026-12-03T02:30:00+03:00"), never Z,
 // and a short human form ("12 hours ago, Thu 3 Dec 02:30 GMT+3"). A date with no time of
 // day (an all-day event, a due or close date) stays that calendar date in every zone.

@@ -20,7 +20,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("smoke-plain.mjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -31,10 +31,10 @@ mkdirSync(FAILS, { recursive: true });
 if (process.env.SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const refuseLive = (url) => {
-  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCH_LIVE_OK !== "1") { console.error(`Refusing ${url}: that is the running Search on ~/.search.`); process.exit(2); }
+  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCHABLE_LIVE_OK !== "1") { console.error(`Refusing ${url}: that is the running Searchable on ~/.search.`); process.exit(2); }
 };
 const base = process.env.SMOKE_URL;
-if (!base) { console.error("Set SMOKE_URL to a UI proxied to a server on the Acme sample (tmp SEARCH_HOME, not 5680)."); process.exit(2); }
+if (!base) { console.error("Set SMOKE_URL to a UI proxied to a server on the Acme sample (tmp SEARCHABLE_HOME, not 5680)."); process.exit(2); }
 refuseLive(base);
 async function up(url) { try { const r = await fetch(url); return r.ok; } catch { return false; } }
 let mockBase = process.env.MOCK_URL;

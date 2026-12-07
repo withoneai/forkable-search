@@ -3,7 +3,7 @@
 //
 // What never reaches a log: query parameters (a failed query's "params:" list held search
 // words, addresses and item text; one line was 1.7 MB), bearer tokens, OAuth codes and
-// secrets, Connect keys. Lines are capped. SEARCH_DEBUG=1 keeps SQL parameters for a person
+// secrets, Connect keys. Lines are capped. SEARCHABLE_DEBUG=1 keeps SQL parameters for a person
 // debugging on their own computer.
 
 import { closeSync, existsSync, fchmodSync, fstatSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from "node:fs";
@@ -15,7 +15,7 @@ const WINDOW_MS = 60_000;
 /** A log line with the private parts taken out. */
 export function scrub(line: string): string {
   let s = line;
-  if (process.env.SEARCH_DEBUG !== "1") {
+  if (process.env.SEARCHABLE_DEBUG !== "1") {
     // drizzle / pg: "Failed query: <sql>\nparams: a,b,c" keeps the statement's start only
     s = s.replace(/(Failed query: )([\s\S]*?)\nparams:[\s\S]*?(?=\n\s*at |\n\S|$)/g, (_m, p: string, q: string) => `${p}${q.replace(/\s+/g, " ").slice(0, 200)} [parameters not logged]`);
     s = s.replace(/\bparams: [^\n]*/g, "params: [not logged]");
@@ -63,7 +63,7 @@ export const LOG_FILE = { maxBytes: 5 * 1024 * 1024, keep: 3 } as const;
  * Appends lines to `path` (0600, its folder 0700). When the next line would pass `maxBytes`, the file
  * moves to `.1` (`.1` to `.2`, and so on) and a new one starts, so at most `keep` files of about
  * `maxBytes` each are ever kept. A write that fails (disk full, the folder removed) is dropped:
- * stdout still has the line, and the log never stops Search.
+ * stdout still has the line, and the log never stops Searchable.
  */
 export function rotatingFile(path: string, o: { maxBytes?: number; keep?: number } = {}): ((line: string) => void) & { close(): void } {
   const maxBytes = o.maxBytes ?? LOG_FILE.maxBytes;

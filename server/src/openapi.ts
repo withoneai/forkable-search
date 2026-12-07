@@ -19,7 +19,7 @@ export function openApi(base: string): Record<string, unknown> {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Search REST API",
+      title: "Searchable REST API",
       version: "1",
       description: "The person's own search over what they connected through One. Read only for programs. Every list carries the time envelope (asOf, tz, timeFilter, sort, freshness, freshnessLine) and one row per thing (sources, members). Errors are { error: { code, message } } and the message says what to do next.",
     },
@@ -28,7 +28,7 @@ export function openApi(base: string): Record<string, unknown> {
       securitySchemes: {
         oauth: {
           type: "oauth2",
-          description: "OAuth 2.1 with PKCE and dynamic client registration; the resource is this server's /api/v1. The CLI does it for you: pnpm run search login.",
+          description: "OAuth 2.1 with PKCE and dynamic client registration; the resource is this server's /api/v1. The CLI does it for you: pnpm run searchable login.",
           flows: { authorizationCode: { authorizationUrl: `${b}/authorize`, tokenUrl: `${b}/token`, refreshUrl: `${b}/token`, scopes: { "search:read": "search and read items", "search:ask": "written answers", "sources:write": "sync, pause and resume sources", "account:read": "who is signed in" } } },
         },
       },
@@ -39,7 +39,7 @@ export function openApi(base: string): Record<string, unknown> {
       "/search/count": { get: { summary: "Count matches", parameters: [p("q", "As /search.", { type: "string" }, true), p("understand", "As /search."), p("tz", "As /search.")], responses: ok("{ count }", "How many match.") } },
       "/items/{id}": { get: { summary: "One item in full", parameters: [id, p("tz", "Zone for times.")], responses: ok("ItemDetail", "The row, its body and parts (thread messages), properties and related items. A thg_ id opens the record the thing shows.") } },
       "/timeline": { get: { summary: "A person's, company's, thread's or search's history", parameters: [p("entity", "A person or company (ent_...)."), p("item", "An item: its thread."), p("q", "A search, in time order."), p("limit", "Past rows, default 50.", { type: "integer" }), p("upcoming", "Rows ahead, default 3.", { type: "integer" }), p("tz", "Zone.")], responses: ok("TimelineResponse", "Coming up (soonest first) and earlier (newest first).") } },
-      "/changes": { get: { summary: "What is new, changed or removed", parameters: [p("since", "An ISO time; default the last 24 hours."), p("cursor", "nextCursor from the previous answer. A cursor Search did not give out answers 400."), p("limit", "Rows.", { type: "integer" }), p("tz", "Zone.")], responses: ok("ChangesResponse", "Changes newest first, with each field's before and after, and nextCursor.") } },
+      "/changes": { get: { summary: "What is new, changed or removed", parameters: [p("since", "An ISO time; default the last 24 hours."), p("cursor", "nextCursor from the previous answer. A cursor Searchable did not give out answers 400."), p("limit", "Rows.", { type: "integer" }), p("tz", "Zone.")], responses: ok("ChangesResponse", "Changes newest first, with each field's before and after, and nextCursor.") } },
       "/entities": { get: { summary: "People and companies", parameters: [p("q", "A name, email or domain.")], responses: ok("EntityChip[]", "Matching people and companies.") } },
       "/entities/{id}": { get: { summary: "A person or company", parameters: [id, p("tz", "Zone.")], responses: ok("EntityDetail", "The card, its timeline and possible duplicates.") } },
       "/sources": { get: { summary: "What is connected", responses: ok("SourcesResponse", "Each source with its health and freshness.") } },

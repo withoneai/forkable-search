@@ -89,7 +89,7 @@ export function SourceDetail() {
             <div className="flex min-w-0 items-center gap-2.5">
               <StatusPill status={status} />
               <SourceLogo platform={s.platform} size={22} />
-              <h1 className="truncate text-xl font-semibold tracking-tight">{s.name} <span className="text-muted-foreground">{modelLabel(s.name, s.profile.title)}</span></h1>
+              <h1 className="truncate text-xl font-display font-normal tracking-[-0.01em]">{s.name} <span className="text-muted-foreground">{modelLabel(s.name, s.profile.title)}</span></h1>
             </div>
             <p className="text-11 text-muted-foreground" data-testid="sync-line">
               {s.connectionLabel} · {healthLine(s.health)} · {everyLabel(s.scheduleEvery)}
@@ -123,7 +123,7 @@ export function SourceDetail() {
               {s.profile.update.changes.map((c) => <li key={c}>{c}</li>)}
             </ul>
             <p className="text-11 text-muted-foreground">
-              {s.profile.update.edited ? "You changed how this source reads, so Search kept yours. The new setup replaces your changes for this source." : "It reads everything again from the tool, so Search waits for you."}
+              {s.profile.update.edited ? "You changed how this source reads, so Searchable kept yours. The new setup replaces your changes for this source." : "It reads everything again from the tool, so Searchable waits for you."}
             </p>
           </section>
         )}
@@ -151,7 +151,7 @@ export function SourceDetail() {
         {errCount > 0 && tab !== "errors" && (
           <div role="status" data-testid="unreadable-note" className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-13">
             <AlertTriangle className="size-4 shrink-0 text-warning-text" />
-            <span className="min-w-0 flex-1">{fmtNum(errCount)} {errCount === 1 ? "item" : "items"} could not be read. Search skipped {errCount === 1 ? "it" : "them"} and kept going.</span>
+            <span className="min-w-0 flex-1">{fmtNum(errCount)} {errCount === 1 ? "item" : "items"} could not be read. Searchable skipped {errCount === 1 ? "it" : "them"} and kept going.</span>
             <Button size="sm" onClick={() => setTab("errors")}>See why</Button>
           </div>
         )}
@@ -172,7 +172,7 @@ export function SourceDetail() {
 
       <Dialog open={confirmRemove} onClose={() => setConfirmRemove(false)} title={`Remove ${sourceLabel(s)}?`} size="sm">
         <div className="flex flex-col gap-4 p-4">
-          <p className="text-13 text-muted-foreground">{fmtNum(s.health.itemCount)} items leave Search. The account stays connected in One. Remove it there to end access.</p>
+          <p className="text-13 text-muted-foreground">{fmtNum(s.health.itemCount)} items leave Searchable. The account stays connected in One. Remove it there to end access.</p>
           <div className="flex justify-end gap-2">
             <Button onClick={() => setConfirmRemove(false)}>Keep it</Button>
             <Button variant="destructive" onClick={() => void remove()}>Remove</Button>
@@ -256,7 +256,7 @@ function Overview({ s, runs, siblings }: { s: ApiSource; runs: ApiRun[] | undefi
           <Detail k="Account" v={s.connectionLabel} />
           <Detail k="Reads from" v={s.mode === "fixture" ? "The sample" : COPY.yourAccess} />
           <Detail k="Type" v={KIND_LABEL[s.profile.kind]} />
-          <Detail k="Set up by" v={s.profile.origin === "builtin" ? "Search" : s.profile.origin === "user" ? "You" : "Imported"} />
+          <Detail k="Set up by" v={s.profile.origin === "builtin" ? "Searchable" : s.profile.origin === "user" ? "You" : "Imported"} />
           <Detail k="Updates" v={<ScheduleSelect s={s} />} />
           {Object.entries(s.settingsSpec).filter(([, spec]) => spec.type === "choice").map(([k, spec]) => {
             const opt = spec.type === "choice" ? spec.options.find((o) => o.value === s.settings[k]) : undefined;
@@ -330,7 +330,7 @@ function Fields({ s }: { s: ApiSource }) {
     try {
       const r = await api.putProfile(ap.id, ap.json, "Edited in source detail");
       await qc.invalidateQueries({ queryKey: keys.profiles });
-      toast({ title: r.effect === "remap" ? `Rereading ${fmtNum(r.affectedItems)} items` : r.effect === "refetch" ? "Reading everything again" : "Saved", detail: r.effect === "remap" ? "From what Search already has. Nothing new is fetched." : undefined });
+      toast({ title: r.effect === "remap" ? `Rereading ${fmtNum(r.affectedItems)} items` : r.effect === "refetch" ? "Reading everything again" : "Saved", detail: r.effect === "remap" ? "From what Searchable already has. Nothing new is fetched." : undefined });
       setConfirm(false);
     } catch (e) { errorToast("Not saved", e); }
     finally { setBusy(false); }
@@ -358,7 +358,7 @@ function Fields({ s }: { s: ApiSource }) {
       <p className="font-mono text-11 text-muted-foreground">list {ap.json?.list.actionId} · results at {ap.json?.list.resultsPath} · {ap.json?.incremental.strategy}{ap.json?.incremental.strategy === "watermark" ? ` on ${ap.json.incremental.field}` : ""}</p>
       <Dialog open={confirm} onClose={() => setConfirm(false)} title={`Read ${fmtNum(s.health.itemCount)} items again?`} size="sm">
         <div className="flex flex-col gap-4 p-4">
-          <p className="text-13 text-muted-foreground">A change to the fields rereads what Search already has, so it calls nothing. A change to what is fetched starts over from the first page.</p>
+          <p className="text-13 text-muted-foreground">A change to the fields rereads what Searchable already has, so it calls nothing. A change to what is fetched starts over from the first page.</p>
           <div className="flex justify-end gap-2">
             <Button onClick={() => setConfirm(false)}>Cancel</Button>
             <Button variant="primary" loading={busy} onClick={() => void reindex()}>Read again</Button>
@@ -409,7 +409,7 @@ function Errors({ id, errors, loading }: { id: string; errors: ApiItemError[] | 
   const [bucket, setBucket] = useState<string | null>(null);
   const qc = useQueryClient();
   if (loading) return <Skeleton className="h-40 w-full rounded-xl" />;
-  if (!errors?.length) return <p className="rounded-xl border border-dashed border-border-strong p-6 text-center text-13 text-muted-foreground">No errors. Everything in the last update made it into Search.</p>;
+  if (!errors?.length) return <p className="rounded-xl border border-dashed border-border-strong p-6 text-center text-13 text-muted-foreground">No errors. Everything in the last update made it into Searchable.</p>;
   const counts = new Map<string, number>();
   for (const e of errors) counts.set(BUCKET[e.code] ?? "Other", (counts.get(BUCKET[e.code] ?? "Other") ?? 0) + 1);
   const shown = errors.filter((e) => !bucket || (BUCKET[e.code] ?? "Other") === bucket);

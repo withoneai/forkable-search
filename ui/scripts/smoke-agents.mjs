@@ -9,8 +9,8 @@
 //
 //   node scripts/smoke-agents.mjs                 its own mock UI (VITE_MOCK=1) on 5781
 //   SMOKE_URL=http://localhost:52391 node scripts/smoke-agents.mjs
-//                                                 a real server (tmp SEARCH_HOME and
-//                                                 SEARCH_AGENT_HOME, never 5680/52289).
+//                                                 a real server (tmp SEARCHABLE_HOME and
+//                                                 SEARCHABLE_AGENT_HOME, never 5680/52289).
 //                                                 Before any click it reads GET /agents
 //                                                 and refuses unless every agent config
 //                                                 path sits in a temp folder.
@@ -22,7 +22,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("smoke-agents.mjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -33,8 +33,8 @@ mkdirSync(OUT, { recursive: true });
 mkdirSync(QA, { recursive: true });
 
 let base = process.env.SMOKE_URL;
-if (base && /:(5680|52289)(\/|$)/.test(base) && process.env.SEARCH_LIVE_OK !== "1") {
-  console.error(`Refusing ${base}: that is the running Search on ~/.search.`);
+if (base && /:(5680|52289)(\/|$)/.test(base) && process.env.SEARCHABLE_LIVE_OK !== "1") {
+  console.error(`Refusing ${base}: that is the running Searchable on ~/.search.`);
   process.exit(2);
 }
 // MOCK_URL: a mock UI that is already running (VITE_MOCK=1), instead of starting one on 5781 (MOCK_PORT changes it)
@@ -89,7 +89,7 @@ for (const theme of ["light", "dark"]) {
     const paths = await page.evaluate(async () => (await (await fetch("/api/v1/agents")).json()).agents?.map((a) => a.configPath) ?? null);
     const temp = /^(\/private)?\/(tmp|var\/folders)\//;
     if (!paths || !paths.length || !paths.every((p) => temp.test(p))) {
-      console.error(`Refusing ${base}: its agent configs are not in a temp folder (${JSON.stringify(paths)}). Start it with SEARCH_AGENT_HOME set to a temp folder.`);
+      console.error(`Refusing ${base}: its agent configs are not in a temp folder (${JSON.stringify(paths)}). Start it with SEARCHABLE_AGENT_HOME set to a temp folder.`);
       await browser.close();
       process.exit(2);
     }
@@ -120,14 +120,14 @@ for (const theme of ["light", "dark"]) {
 
   await step("written for a person: the title, the Claude app first, no paths on the cards", async () => {
     const text = await page.getByTestId("agents-screen").innerText();
-    expect(/Use Search in your AI app/.test(text), "no title");
+    expect(/Use Searchable in your AI app/.test(text), "no title");
     expect(/Ask Claude about your own mail, meetings and deals/.test(text), "no intro");
     const order = await page.getByTestId("agent-cards").locator("[data-testid^='agent-'][data-state]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
     expect(order[0] === "agent-claude-desktop", `first card: ${order[0]}`);
     expect(/^Claude\b/.test(await card("claude-desktop").locator("p").first().innerText()), "the Claude app is not called Claude");
     const cards = await page.getByTestId("agent-cards").innerText();
     expect(!/~\/|\/Users\/|\/Applications\/|\.json|\.toml|pnpm|MCP/.test(cards), `a path or developer word on a card: ${cards.slice(0, 300)}`);
-    expect(!/Set up Search for me with/.test(text), "the developer sentence shows before For developers is opened");
+    expect(!/Set up Searchable for me with/.test(text), "the developer sentence shows before For developers is opened");
     expect((await page.getByTestId("dev-toggle").getAttribute("aria-expanded")) === "false", "For developers is open by default");
   });
 
@@ -146,7 +146,7 @@ for (const theme of ["light", "dark"]) {
       const input = page.getByRole("dialog").locator("input").first();
       await input.waitFor({ timeout: 3000 });
       await input.fill(word);
-      await page.getByRole("dialog").getByText("Use Search in your AI app").first().waitFor({ timeout: 3000 });
+      await page.getByRole("dialog").getByText("Use Searchable in your AI app").first().waitFor({ timeout: 3000 });
       await page.keyboard.press("Escape");
     }
   });
@@ -155,13 +155,13 @@ for (const theme of ["light", "dark"]) {
     await page.getByTestId("dev-toggle").click();
     await page.getByTestId("setup-sentence").waitFor({ timeout: 3000 });
     const dev = await page.getByTestId("for-developers").innerText();
-    expect(/pnpm run search login/.test(dev) && /Signed-in apps/.test(dev), "command line or signed-in apps missing");
+    expect(/pnpm run searchable login/.test(dev) && /Signed-in apps/.test(dev), "command line or signed-in apps missing");
   });
 
   let sentence = "";
   await step("the sentence to paste names start.md, and Copy copies it", async () => {
     sentence = (await page.getByTestId("setup-sentence").locator("code").innerText()).trim();
-    expect(/^Set up Search for me with http:\/\/(localhost|127\.0\.0\.1):\d+\/start\.md$/.test(sentence), `sentence: ${sentence}`);
+    expect(/^Set up Searchable for me with http:\/\/(localhost|127\.0\.0\.1):\d+\/start\.md$/.test(sentence), `sentence: ${sentence}`);
     await page.getByTestId("copy-sentence").click();
     await page.getByTestId("copy-sentence").getByText("Copied").waitFor({ timeout: 2000 });
     const clip = await page.evaluate(() => navigator.clipboard.readText());
@@ -225,7 +225,7 @@ for (const theme of ["light", "dark"]) {
     });
   }
 
-  await step("Remove asks once more, then takes Search out", async () => {
+  await step("Remove asks once more, then takes Searchable out", async () => {
     const btn = card("cursor").getByTestId("agent-remove");
     await btn.click();
     expect(/Remove it/.test(await btn.innerText()), "no confirm label");

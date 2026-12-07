@@ -1,3 +1,3 @@
 #!/usr/bin/env node
-import { tsImport } from "tsx/esm/api";
-await tsImport("../src/index.ts", import.meta.url);
+// `search` is the command's name from before the rename to Searchable; it runs the same CLI.
+await import("./searchable.mjs");

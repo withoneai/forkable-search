@@ -1,18 +1,18 @@
-// `search mcp`: a stdio MCP server that forwards every JSON-RPC message to the
-// running Search's HTTP MCP endpoint (/mcp) with a stored sign-in, for Claude
+// `searchable mcp`: a stdio MCP server that forwards every JSON-RPC message to the
+// running Searchable's HTTP MCP endpoint (/mcp) with a stored sign-in, for Claude
 // Code, Cursor, Claude Desktop and any client that starts local servers.
 //
 // stdout carries protocol only; every human line goes to stderr. Without --as it
-// uses the CLI's sign-in (`search login`) and stops at once, with a clear message,
+// uses the CLI's sign-in (`searchable login`) and stops at once, with a clear message,
 // when there is none. With --as <agent> it uses that agent's own sign-in in
-// SEARCH_HOME/agents/<agent>-token.json (made by the Connect button, bound to
+// SEARCHABLE_HOME/agents/<agent>-token.json (made by the Connect button, bound to
 // /mcp), and when there is none it signs in through the browser the first time
-// Search is reachable. `--home` points at a SEARCH_HOME other than ~/.search.
+// Searchable is reachable. `--home` points at a SEARCHABLE_HOME other than ~/.searchable.
 //
-// Search may not be running when the agent starts the bridge. Then the bridge
+// Searchable may not be running when the agent starts the bridge. Then the bridge
 // answers `initialize` itself, answers tool calls with a plain error, checks again
-// every few seconds, and tells the client its tools changed once Search is up.
-// Search's /mcp is stateless and answers JSON, so each line in is one POST.
+// every few seconds, and tells the client its tools changed once Searchable is up.
+// Searchable's /mcp is stateless and answers JSON, so each line in is one POST.
 
 import { createInterface } from "node:readline";
 import { login } from "./login.js";
@@ -27,12 +27,12 @@ const rpcError = (id: unknown, code: number, message: string): Json => ({ jsonrp
 const rpcResult = (id: unknown, result: unknown): Json => ({ jsonrpc: "2.0", id, result });
 
 export async function bridge(o: BridgeOptions): Promise<number> {
-  if (o.home) process.env.SEARCH_HOME = o.home;
+  if (o.home) process.env.SEARCHABLE_HOME = o.home;
   useAgentToken(o.as);
   const server = o.server.replace(/\/+$/, "");
   let current: TokenFile | null = readToken();
   if (current && current.server !== server) current = null;
-  if (!current && !o.as) throw new CliError(`Not signed in to ${server}. Run \`pnpm run search login\` in the Search folder once, then restart this agent.`, EXIT.notSignedIn);
+  if (!current && !o.as) throw new CliError(`Not signed in to ${server}. Run \`pnpm run searchable login\` in the Searchable folder once, then restart this agent.`, EXIT.notSignedIn);
   /** The sign-in ended (revoked, removed): no browser pops up; each call looks for a new one from Connect. */
   let ended = false;
   /** Whatever another process (or the Connect button) last wrote for this server. */
@@ -42,12 +42,12 @@ export async function bridge(o: BridgeOptions): Promise<number> {
   let answeredInitLocally = false;
   let loggingIn: Promise<void> | null = null;
   let refreshing: Promise<TokenFile> | null = null;
-  const notDown = `Search is not running at ${server}. Start it (pnpm dev in the Search folder), then try again.`;
-  const waitingForBrowser = "Allow Search in the browser window that opened, then try again.";
+  const notDown = `Searchable is not running at ${server}. Start it (pnpm dev in the Searchable folder), then try again.`;
+  const waitingForBrowser = "Allow Searchable in the browser window that opened, then try again.";
 
   async function reachable(): Promise<boolean> {
     // twice: a check that was in flight when the computer slept (or the process was
-    // paused) times out the moment it wakes, though Search is up
+    // paused) times out the moment it wakes, though Searchable is up
     for (let i = 0; i < 2; i++) {
       try {
         const r = await fetch(`${server}/api/health`, { signal: AbortSignal.timeout(2000) });
@@ -58,7 +58,7 @@ export async function bridge(o: BridgeOptions): Promise<number> {
     return false;
   }
 
-  /** Up and signed in. Starts the browser sign-in (agents only) when Search is up and there is none. */
+  /** Up and signed in. Starts the browser sign-in (agents only) when Searchable is up and there is none. */
   async function ready(): Promise<"ready" | "down" | "login" | "ended"> {
     const was = up;
     up = await reachable();
@@ -69,8 +69,8 @@ export async function bridge(o: BridgeOptions): Promise<number> {
     if (ended) return "ended";
     if (!current) {
       loggingIn ??= login({
-        server, open: !process.env.SEARCH_NO_OPEN, log: (l) => err(l), clientName: o.clientName ?? o.as ?? undefined,
-        scopes: ["search:read", "search:ask"], resource: `${server}/mcp`, doneText: "You can close this tab. Search is ready in your agent.",
+        server, open: !process.env.SEARCHABLE_NO_OPEN, log: (l) => err(l), clientName: o.clientName ?? o.as ?? undefined,
+        scopes: ["search:read", "search:ask"], resource: `${server}/mcp`, doneText: "You can close this tab. Searchable is ready in your agent.",
       }).then((t) => { current = t; err("Signed in."); changed(); }, (e: unknown) => { err(`Sign-in did not finish: ${(e as Error).message}`); }).finally(() => { loggingIn = null; });
       return "login";
     }
@@ -92,13 +92,13 @@ export async function bridge(o: BridgeOptions): Promise<number> {
     body,
   });
 
-  /** What to answer while Search cannot: initialize as a stand-in, tool calls as a plain tool error. */
+  /** What to answer while Searchable cannot: initialize as a stand-in, tool calls as a plain tool error. */
   function standIn(msg: Json, why: string): void {
     if (msg.id === undefined) return; // a notification: nothing to answer
     if (msg.method === "initialize") {
       answeredInitLocally = true;
       const params = (msg.params ?? {}) as { protocolVersion?: string };
-      out(rpcResult(msg.id, { protocolVersion: params.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: true } }, serverInfo: { name: "search", title: "Search", version: "0" }, instructions: `Search is the person's own search over their mail, calendar, deals, people and docs. ${why}` }));
+      out(rpcResult(msg.id, { protocolVersion: params.protocolVersion ?? "2025-06-18", capabilities: { tools: { listChanged: true } }, serverInfo: { name: "search", title: "Searchable", version: "0" }, instructions: `Searchable is the person's own search over their mail, calendar, deals, people and docs. ${why}` }));
     } else if (msg.method === "ping") out(rpcResult(msg.id, {}));
     else if (msg.method === "tools/list") out(rpcResult(msg.id, { tools: [] }));
     else if (msg.method === "tools/call") out(rpcResult(msg.id, { content: [{ type: "text", text: why }], isError: true }));
@@ -118,12 +118,12 @@ export async function bridge(o: BridgeOptions): Promise<number> {
       if (res.status === 401) { current = null; ended = true; for (const m of list) standIn(m, signInEndedText()); return; }
       if (res.status === 202 || res.status === 204) return;
       const text = await res.text();
-      if (!text.trim()) { if (!res.ok) for (const m of list) if (m.id !== undefined) out(rpcError(m.id, -32603, `Search answered ${res.status}.`)); return; }
+      if (!text.trim()) { if (!res.ok) for (const m of list) if (m.id !== undefined) out(rpcError(m.id, -32603, `Searchable answered ${res.status}.`)); return; }
       if ((res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         for (const l of text.split(/\r?\n/)) if (l.startsWith("data:")) { const d = l.slice(5).trim(); if (d) process.stdout.write(`${d}\n`); }
         return;
       }
-      try { out(JSON.parse(text)); } catch { for (const m of list) if (m.id !== undefined) out(rpcError(m.id, -32603, `Search answered ${res.status} with something that is not JSON.`)); }
+      try { out(JSON.parse(text)); } catch { for (const m of list) if (m.id !== undefined) out(rpcError(m.id, -32603, `Searchable answered ${res.status} with something that is not JSON.`)); }
     } catch (e) {
       if (e instanceof SignInEnded) { current = null; ended = true; }
       if (e instanceof CliError) { for (const m of list) standIn(m, e.message); return; }
@@ -132,7 +132,7 @@ export async function bridge(o: BridgeOptions): Promise<number> {
     }
   }
 
-  // While Search is down, look again every few seconds so the tools come back on their own.
+  // While Searchable is down, look again every few seconds so the tools come back on their own.
   const watch = setInterval(() => { if (!up && answeredInitLocally) void ready(); }, 3000);
   watch.unref();
 

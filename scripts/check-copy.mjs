@@ -31,7 +31,7 @@ const SRC = join(root, "ui/src");
 const BUILDER = [
   { re: /\bprofiles?\b/i, say: "source" },
   { re: /\bgrant(s|ed)?\b/i, say: "access, connected" },
-  { re: /\bConnect app'?s? ask\b|\bthe ask\b/i, say: "the tools Search can ask for" },
+  { re: /\bConnect app'?s? ask\b|\bthe ask\b/i, say: "the tools Searchable can ask for" },
   { re: /\boperators?\b/i, say: "filters" },
   { re: /\bsemantic(ally)?\b|\bhybrid\b|\bkeyword[- ]only\b|\bembedd(ing|ings|er|ers)\b|\bvectors?\b/i, say: "search by meaning, on or off" },
   { re: /\bsync(s|ing|ed)?\b|\bresync\b/i, say: "update, updating" },

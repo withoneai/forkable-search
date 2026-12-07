@@ -16,7 +16,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("run.mjs");
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -31,8 +31,8 @@ const ok = (cond, name, detail = "") => { if (cond) { passed++; console.log(`  o
 
 function startServer(home, clockFile) {
   const env = {
-    ...process.env, NODE_ENV: "development", SEARCH_HOME: home, SEARCH_PORT: String(PORT), SEARCH_PG_PORT: String(PG),
-    SEARCH_UI_URL: `http://localhost:${UI}`, SEARCH_AGENT_HOME: resolve(home, "agents"), SEARCH_FAKE_CLOCK_FILE: clockFile,
+    ...process.env, NODE_ENV: "development", SEARCHABLE_HOME: home, SEARCHABLE_PORT: String(PORT), SEARCHABLE_PG_PORT: String(PG),
+    SEARCHABLE_UI_URL: `http://localhost:${UI}`, SEARCHABLE_AGENT_HOME: resolve(home, "agents"), SEARCHABLE_FAKE_CLOCK_FILE: clockFile,
     NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${resolve(ROOT, "scripts/aged/fake-clock.mjs")}`.trim(),
   };
   const p = spawn("npx", ["tsx", "src/node.ts"], { cwd: resolve(ROOT, "server"), env, stdio: ["ignore", "pipe", "pipe"], detached: true });
@@ -114,7 +114,7 @@ async function waitCurrent() {
 
 async function uiSmokes(label) {
   const names = process.env.AGED_UI === "1" ? ["consol"] : process.env.AGED_UI.split(",");
-  const ui = spawn("npx", ["vite", "--port", String(UI), "--strictPort"], { cwd: resolve(ROOT, "ui"), env: { ...process.env, SEARCH_PORT: String(PORT), SEARCH_UI_PORT: String(UI) }, stdio: "ignore", detached: true });
+  const ui = spawn("npx", ["vite", "--port", String(UI), "--strictPort"], { cwd: resolve(ROOT, "ui"), env: { ...process.env, SEARCHABLE_PORT: String(PORT), SEARCHABLE_UI_PORT: String(UI) }, stdio: "ignore", detached: true });
   try {
     for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://localhost:${UI}/`)).ok) break; } catch { /* starting */ } await sleep(200); }
     for (const n of names) {

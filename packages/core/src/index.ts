@@ -1,3 +1,5 @@
+import "./legacy-env.js";
+export { adoptLegacyEnv } from "./legacy-env.js";
 export * from "./contract.js";
 export * from "./api-types.js";
 export { profileSchema, packSchema, profileJsonSchema, exprSchema, zodIssues, PROFILE_SCHEMA_ID, PACK_SCHEMA_ID, DECODERS, KINDS } from "./profile/schema.js";

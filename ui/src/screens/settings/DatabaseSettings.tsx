@@ -26,11 +26,11 @@ export function DatabaseSettings() {
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
         <SectionTitle title="Where your data lives" hint={embedded
-          ? "Your index stays on this computer. To read for meaning and sort by priority, Search sends the text of what it reads, and your search words, through One to the AI helpers you allowed. To answer a question, it sends the results it uses to the AI you picked in Assistant. Calls through One show in Access. The full list is in docs/privacy.md in the Search folder."
-          : "Your index stays in the database you set up. To read for meaning and sort by priority, Search sends the text of what it reads, and your search words, through One to the AI helpers you allowed. To answer a question, it sends the results it uses to the AI you picked in Assistant. Calls through One show in Access. The full list is in docs/privacy.md in the Search folder."} />
+          ? "Your index stays on this computer. To read for meaning and sort by priority, Searchable sends the text of what it reads, and your search words, through One to the AI helpers you allowed. To answer a question, it sends the results it uses to the AI you picked in Assistant. Calls through One show in Access. The full list is in docs/privacy.md in the Searchable folder."
+          : "Your index stays in the database you set up. To read for meaning and sort by priority, Searchable sends the text of what it reads, and your search words, through One to the AI helpers you allowed. To answer a question, it sends the results it uses to the AI you picked in Assistant. Calls through One show in Access. The full list is in docs/privacy.md in the Searchable folder."} />
         <MeaningNote me={me.data} />
         <SettingsCard>
-          <SettingRow label="Where" hint={embedded ? "Search keeps its own database and starts it with the app." : "A database someone set up for Search."}>
+          <SettingRow label="Where" hint={embedded ? "Searchable keeps its own database and starts it with the app." : "A database someone set up for Searchable."}>
             <span className="text-xs font-medium" data-testid="data-where">{embedded ? COPY.onThisComputer : "Your own database"}</span>
           </SettingRow>
           <SettingRow label={COPY.meaning}>
@@ -46,7 +46,7 @@ export function DatabaseSettings() {
         <div className="mt-3 flex flex-col gap-6">
           <SettingsCard>
             <SettingRow label="Database" hint={db?.version ? `Postgres ${db.version}` : undefined}>
-              <span className="text-xs text-muted-foreground">{embedded ? "Embedded, started with Search" : "External"}</span>
+              <span className="text-xs text-muted-foreground">{embedded ? "Embedded, started with Searchable" : "External"}</span>
             </SettingRow>
             {db?.dataDir && (
               <SettingRow label="Data folder"><span className="font-mono text-xs text-muted-foreground" data-testid="data-dir">{db.dataDir}</span></SettingRow>
@@ -62,8 +62,8 @@ export function DatabaseSettings() {
             )}
           </SettingsCard>
           <section className="flex flex-col gap-3">
-            <SectionTitle title="Use your own Postgres" hint="Set SEARCH_DATABASE_URL in .env and restart. Supabase works; use the session pooler on 5432, not the transaction pooler on 6543." />
-            <pre className="overflow-x-auto rounded-md border border-border bg-faint p-3 font-mono text-xs">SEARCH_DATABASE_URL=postgres://user:password@host:5432/search</pre>
+            <SectionTitle title="Use your own Postgres" hint="Set SEARCHABLE_DATABASE_URL in .env and restart. Supabase works; use the session pooler on 5432, not the transaction pooler on 6543." />
+            <pre className="overflow-x-auto rounded-md border border-border bg-faint p-3 font-mono text-xs">SEARCHABLE_DATABASE_URL=postgres://user:password@host:5432/search</pre>
           </section>
         </div>
       </details>
@@ -73,7 +73,7 @@ export function DatabaseSettings() {
 
 const CONFIRM = "delete everything";
 
-/** Take it with you, or delete it all (E-16). Both work only on the computer Search runs on. */
+/** Take it with you, or delete it all (E-16). Both work only on the computer Searchable runs on. */
 /** "1.4 GB" */
 function bytes(n: number | null | undefined): string {
   if (n === null || n === undefined) return "";
@@ -99,19 +99,19 @@ function YourData({ sample }: { sample: boolean }) {
   };
   return (
     <section className="flex flex-col gap-3" data-testid="your-data">
-      <SectionTitle title="Your data" hint="Take a copy of everything Search keeps, or delete it all. Your accounts stay connected in One either way." />
+      <SectionTitle title="Your data" hint="Take a copy of everything Searchable keeps, or delete it all. Your accounts stay connected in One either way." />
       <SettingsCard>
         <SettingRow label="Space used" hint="Old update history and copies nothing uses any more are tidied up every hour.">
           <span className="text-xs tnum" data-testid="space-used">{usage.data ? bytes(usage.data.folder ?? usage.data.database) : "..."}</span>
         </SettingRow>
-        <SettingRow label="Export" hint={kept ? KEPT_OUT : "One file with everything Search read, your sources, settings, people and chats. It holds your mail and messages in plain text, so keep it somewhere private."}>
+        <SettingRow label="Export" hint={kept ? KEPT_OUT : "One file with everything Searchable read, your sources, settings, people and chats. It holds your mail and messages in plain text, so keep it somewhere private."}>
           <Button size="sm" icon={<Download />} disabled={kept} onClick={() => window.location.assign(api.exportDataUrl())} data-testid="export-data">Export</Button>
         </SettingRow>
-        <SettingRow label="Delete everything" hint={kept ? KEPT_OUT : sample ? "Removes the sample and everything else Search keeps on this computer." : "Stops updates and removes everything Search read and keeps on this computer, then signs you out. Your accounts stay in One; remove them there to end access."}>
+        <SettingRow label="Delete everything" hint={kept ? KEPT_OUT : sample ? "Removes the sample and everything else Searchable keeps on this computer." : "Stops updates and removes everything Searchable read and keeps on this computer, then signs you out. Your accounts stay in One; remove them there to end access."}>
           <Button size="sm" variant="destructive" icon={<Trash2 />} disabled={kept} onClick={() => { setTyped(""); setOpen(true); }} data-testid="delete-everything">Delete everything</Button>
         </SettingRow>
       </SettingsCard>
-      <Dialog open={open} onClose={() => !busy && setOpen(false)} title="Delete everything Search keeps?" size="sm">
+      <Dialog open={open} onClose={() => !busy && setOpen(false)} title="Delete everything Searchable keeps?" size="sm">
         <div className="flex flex-col gap-4 p-4">
           <p className="text-13 text-muted-foreground">Every item, source, person, chat and setting goes, and you are signed out. This cannot be undone. Export first if you want a copy.</p>
           <label className="flex flex-col gap-1.5 text-xs">

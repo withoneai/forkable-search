@@ -56,7 +56,7 @@ export function IntegrationsSettings() {
     void refresh();
   };
   const remove = async (ids: string[], name: string) => {
-    try { await Promise.all(ids.map((id) => api.deleteSource(id))); toast({ title: `Removed ${name}`, detail: "Its items are gone from Search. The account stays connected in One." }); }
+    try { await Promise.all(ids.map((id) => api.deleteSource(id))); toast({ title: `Removed ${name}`, detail: "Its items are gone from Searchable. The account stays connected in One." }); }
     catch (e) { errorToast("Could not remove it", e); }
     void refresh();
   };
@@ -113,7 +113,7 @@ export function IntegrationsSettings() {
         <ListSkeleton rows={6} />
       ) : groups.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border-strong p-6 text-center text-13 text-muted-foreground">
-          Search reads the tools you connect. Add one to start.
+          Searchable reads the tools you connect. Add one to start.
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-border bg-card" role="table" aria-label="Sources">
@@ -209,7 +209,7 @@ export function IntegrationsSettings() {
       {data && data.available.length > 0 && (
         <section className="flex flex-col gap-2">
           <h3 className="text-13 font-semibold">Connected, not searched yet</h3>
-          <p className="-mt-1 text-xs text-muted-foreground">These accounts are connected in One. Add one and Search starts reading it.</p>
+          <p className="-mt-1 text-xs text-muted-foreground">These accounts are connected in One. Add one and Searchable starts reading it.</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {data.available.map((a) => (
               <div key={a.connectionKey} className="flex h-12 items-center gap-2.5 rounded-lg border border-border bg-card px-3">

@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertHomeAllowed } from "@search/core/home";
+import { adoptLegacyEnv, adoptOldHome, assertHomeAllowed, defaultSearchHome, followMovedHome } from "@searchable/core/home";
 import { CONNECT_NAMES, type ConnectName, type ConnectStore } from "./connect-store.js";
 
 /** The repo root: server/src/config.ts -> ../.. */
@@ -35,11 +35,19 @@ export interface ServerEnv {
   /** Tests: never touch the Keychain. */
   SECRETS?: "keychain" | "file";
   /**
-   * Where .env and .env.local live (SEARCH_ENV_DIR). Unset: the repo root plus
+   * Where .env and .env.local live (SEARCHABLE_ENV_DIR). Unset: the repo root plus
    * the shell's ONE_* values. Set: that directory's files only, shell ignored,
    * so a test sees its own Connect ids and never the developer's.
    */
   ENV_DIR?: string;
+  /** Pod mode (SEARCHABLE_POD=1, server/src/pod.ts): a One cloud agent with one owner and its Connect values in /secrets. */
+  POD?: boolean;
+  /** One's API origin (ONE_API_URL). Unset: production. A pod on a dev backend gets it from its entry script. */
+  ONE_API_URL?: string;
+  /** The pod's internal token (ONE_INTERNAL_TOKEN): One's own calls through its proxy act as the owner. */
+  INTERNAL_TOKEN?: string;
+  /** The pod's gate token (ONE_GATE_TOKEN): the gate sends it as x-one-gate on requests that passed the password. */
+  GATE_TOKEN?: string;
 }
 
 function expandHome(value: string): string {
@@ -60,16 +68,21 @@ const SHELL_CONNECT: Partial<Record<ConnectName, string>> = Object.fromEntries(
   CONNECT_NAMES.map((n) => [n, process.env[n]?.trim()]).filter(([, v]) => v),
 );
 
+/** What the rename did with ~/.search on this start (adoptOldHome), for the server log. */
+export let homeMoveNote: string | null = null;
+
 export function loadEnv(overrides: Partial<ServerEnv> = {}): ServerEnv {
-  const envDir = overrides.ENV_DIR ?? str("SEARCH_ENV_DIR");
+  const envDir = overrides.ENV_DIR ?? str("SEARCHABLE_ENV_DIR");
   if (!loaded) {
     loadDotenv({ path: resolve(envDir ? expandHome(envDir) : ROOT, ".env"), quiet: true } as Parameters<typeof loadDotenv>[0]);
+    adoptLegacyEnv();
     loaded = true;
   }
-  const port = Number(overrides.PORT ?? str("SEARCH_PORT") ?? DEFAULT_PORT);
-  const pgPort = Number(overrides.PG_PORT ?? str("SEARCH_PG_PORT") ?? DEFAULT_PG_PORT);
+  if (overrides.HOME === undefined && str("SEARCHABLE_HOME") === undefined) homeMoveNote = adoptOldHome() ?? homeMoveNote;
+  const port = Number(overrides.PORT ?? str("SEARCHABLE_PORT") ?? DEFAULT_PORT);
+  const pgPort = Number(overrides.PG_PORT ?? str("SEARCHABLE_PG_PORT") ?? DEFAULT_PG_PORT);
   const p = Number.isFinite(port) && port > 0 ? port : DEFAULT_PORT;
-  const secrets = str("SEARCH_SECRETS");
+  const secrets = str("SEARCHABLE_SECRETS");
   const cfg: ServerEnv = {
     ONE_CLIENT_ID: str("ONE_CLIENT_ID"),
     ONE_CLIENT_SECRET: undefined,
@@ -78,18 +91,21 @@ export function loadEnv(overrides: Partial<ServerEnv> = {}): ServerEnv {
     ONE_PERMISSION_SET: str("ONE_PERMISSION_SET"),
     ROOT,
     PORT: p,
-    HOME: resolve(expandHome(str("SEARCH_HOME") ?? "~/.search")),
+    HOME: followMovedHome(expandHome(str("SEARCHABLE_HOME") ?? defaultSearchHome())),
     PG_PORT: Number.isFinite(pgPort) && pgPort > 0 ? pgPort : DEFAULT_PG_PORT,
-    DATABASE_URL: str("SEARCH_DATABASE_URL"),
-    PUBLIC_URL: (str("SEARCH_PUBLIC_URL") ?? `http://localhost:${p}`).replace(/\/$/, ""),
-    UI_URL: str("SEARCH_UI_URL")?.replace(/\/$/, ""),
-    FORCE_KEYWORD: str("SEARCH_FORCE_KEYWORD") === "1",
-    SYNC_CONCURRENCY: Math.max(1, Number(str("SEARCH_SYNC_CONCURRENCY") ?? 4) || 4),
+    DATABASE_URL: str("SEARCHABLE_DATABASE_URL"),
+    PUBLIC_URL: (str("SEARCHABLE_PUBLIC_URL") ?? `http://localhost:${p}`).replace(/\/$/, ""),
+    UI_URL: str("SEARCHABLE_UI_URL")?.replace(/\/$/, ""),
+    FORCE_KEYWORD: str("SEARCHABLE_FORCE_KEYWORD") === "1",
+    SYNC_CONCURRENCY: Math.max(1, Number(str("SEARCHABLE_SYNC_CONCURRENCY") ?? 4) || 4),
     SECRETS: secrets === "file" || secrets === "keychain" ? secrets : undefined,
+    ONE_API_URL: str("ONE_API_URL")?.replace(/\/$/, ""),
+    INTERNAL_TOKEN: str("ONE_INTERNAL_TOKEN"),
+    GATE_TOKEN: str("ONE_GATE_TOKEN"),
     ...overrides,
     ENV_DIR: envDir ? resolve(expandHome(envDir)) : undefined,
   };
-  // a test (SEARCH_SMOKE=1) never runs a server on the person's real ~/.search
+  // a test (SEARCHABLE_SMOKE=1) never runs a server on the person's real ~/.searchable
   assertHomeAllowed(cfg.HOME);
   return cfg;
 }
@@ -120,13 +136,13 @@ export function readConnectEnv(root: string = ROOT, shell: ConnectValues = SHELL
 
 /** The Connect ids this server's environment names (ENV_DIR when set, else repo root + shell). */
 /**
- * Tests set SEARCH_SMOKE=1. Under it, the repo's own ask and env files are off limits,
+ * Tests set SEARCHABLE_SMOKE=1. Under it, the repo's own ask and env files are off limits,
  * so a smoke can never change the Connect app a real user approves.
  */
 export function assertNotRepoFileUnderTest(file: string): void {
-  if (process.env.SEARCH_SMOKE !== "1") return;
+  if (process.env.SEARCHABLE_SMOKE !== "1") return;
   const guarded = ["connect.extra.json", "connect.manifest.json", ".env", ".env.local"].map((f) => resolve(ROOT, f));
-  if (guarded.includes(resolve(file))) throw new Error(`A test tried to use the repo's ${file}. Set SEARCH_ENV_DIR to a temp folder.`);
+  if (guarded.includes(resolve(file))) throw new Error(`A test tried to use the repo's ${file}. Set SEARCHABLE_ENV_DIR to a temp folder.`);
 }
 
 export function connectEnvOf(env: Pick<ServerEnv, "ROOT" | "ENV_DIR">): ConnectValues {

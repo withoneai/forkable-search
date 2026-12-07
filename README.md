@@ -1,8 +1,8 @@
-# Search
+# Searchable
 
 > [!NOTE]
-> This repo is a mirror of the `search` template in
-> [withoneai/forkable](https://github.com/withoneai/forkable/tree/main/create-forkable/templates/search).
+> This repo is a mirror of the `searchable` template in
+> [withoneai/forkable](https://github.com/withoneai/forkable/tree/main/create-forkable/templates/searchable).
 > It exists so Replit, Bolt and `gh repo create --template` can start from
 > a whole repo. It is rewritten on every sync, so send changes to the
 > source repo, not here.
@@ -12,7 +12,7 @@ in `local/profile.md` with who it is for and where, and starts a fresh git
 history:
 
 ```
-npm create forkable@latest search
+npm create forkable@latest searchable
 ```
 
 Starting from this repo instead (Use this template, or a builder import):
@@ -28,17 +28,17 @@ project in `package.json` and `forkable.json`.
 - **Replit**: the `.replit` here installs with pnpm and starts `pnpm dev`,
   the UI on port 5680 (mapped to 80). Click Try the Acme sample. If the
   embedded Postgres will not start, add Replit's PostgreSQL database and
-  set `SEARCH_DATABASE_URL` (it needs the pgvector extension for
-  semantic search; without it Search runs keyword-only). Sign in with One
+  set `SEARCHABLE_DATABASE_URL` (it needs the pgvector extension for
+  semantic search; without it Searchable runs keyword-only). Sign in with One
   does not work there yet (the callback is pinned to localhost).
 - **Bolt** runs in a browser sandbox that cannot start Postgres or open a
-  raw database connection, so Search does not run there today.
+  raw database connection, so Searchable does not run there today.
 - **Lovable** builds from a prompt, not a repo import. Point the prompt at
   this repo.
 
 ---
 
-Fork Search and run a search business of your own. One search box over your CRM, mail, calendars, docs, issues, chat and meeting notes, with an AI that answers from what it finds and links each claim to the result it came from.
+Fork Searchable and run a search business of your own. One search box over your CRM, mail, calendars, docs, issues, chat and meeting notes, with an AI that answers from what it finds and links each claim to the result it came from.
 
 It comes with its integrations and Sign in with One. HubSpot, Attio, Gmail, Outlook Mail, Google Calendar, Outlook Calendar, Notion, Linear, Slack, Teams, Granola and Intercom are built in. For any other tool One connects to, you add a JSON profile.
 
@@ -47,7 +47,7 @@ Secured by One. Each person connects their own accounts and can revoke them at a
 ## What it does
 
 - Postgres full text plus pgvector, fused and reranked. When pgvector is missing it falls back to keyword search.
-- Type it the way you would say it. "emails from Priya last week", "open deals" or "meetings with Lena this month" turn into filters you can see and remove with one click. When in doubt Search asks instead of guessing: a name two people share, a last name on its own, a word that is also a tool ("notes on linear algebra"), "not from Priya". "Search the exact words instead" is always one click away, and every chip works from the keyboard.
+- Type it the way you would say it. "emails from Priya last week", "open deals" or "meetings with Lena this month" turn into filters you can see and remove with one click. When in doubt Searchable asks instead of guessing: a name two people share, a last name on its own, a word that is also a tool ("notes on linear algebra"), "not from Priya". "Search the exact words instead" is always one click away, and every chip works from the keyboard.
 - Typed filters for exact control, such as `from:priya after:30d type:mail`, `with:globex.com`, `lane:needs-you`, `amount:>=50000`. They always win over a sentence, and the Cheatsheet (`?`) lists them. The filter chips and the search box stay in sync.
 - While your tools come in for the first time, home shows each one with a bar, and you can search right away.
 - Priya in HubSpot, Gmail, Slack and a Granola note is one person with one page.
@@ -60,19 +60,19 @@ Secured by One. Each person connects their own accounts and can revoke them at a
 Fork it with Forkable:
 
 ```
-npm create forkable@latest search
+npm create forkable@latest searchable
 ```
 
 Or clone it:
 
 ```
-git clone https://github.com/withoneai/forkable-search my-search && cd my-search
+git clone https://github.com/withoneai/forkable-searchable my-searchable && cd my-searchable
 pnpm install
 ```
 
 You'll need Node 22.23.4 or later on Node 22, 24.22.1 or later on Node 24, or 26.12.1 or later, and pnpm 10. Nothing else to install: Postgres and pgvector come with it. That Node range is the One CLI's, which `pnpm connect` needs, and `pnpm connect` checks it before it starts. The demo and the app alone run on Node 22.12 or later.
 
-Search runs on macOS (Apple silicon and Intel) and Linux (x64 and arm64, glibc). Windows is untested: Postgres should start, search by meaning is off there (no pgvector build), and the Connect secrets go to a plain file instead of a keychain.
+Searchable runs on macOS (Apple silicon and Intel) and Linux (x64 and arm64, glibc). Windows is untested: Postgres should start, search by meaning is off there (no pgvector build), and the Connect secrets go to a plain file instead of a keychain.
 
 ### Try it with no keys
 
@@ -96,22 +96,22 @@ Then open http://localhost:5680 and click **Try the Acme sample**. You get the f
 pnpm connect
 ```
 
-Forkable is made by One (withone.ai), and Search signs people in with One Connect. `pnpm connect` walks you through making Search's Connect app in four steps:
+Forkable is made by One (withone.ai), and Searchable signs people in with One Connect. `pnpm connect` walks you through making Searchable's Connect app in four steps:
 
 1. It checks for the One CLI. If this project does not have it, it asks, then installs it into this project as a dev dependency. Nothing global.
 2. It logs you in to One in your browser.
-3. It opens the approval page for the app described in `one.connect.ts`. You check it and press Approve. The CLI writes the app's ids to `.env`. The app asks for everything: each person sees every tool they have connected in One, picks what Search may use and can narrow it, so adding a source never means updating the app. Search itself only reads.
-4. The approval page shows a client secret and a Connect key, one time only. With `pnpm dev` running, paste them at http://localhost:5680/setup/connect (it opens there for you). They go into your macOS Keychain (anywhere else, into `~/.search/connect.env` with mode 0600), and sign-in turns on without a restart. Keep them out of `.env`, git and chat.
+3. It opens the approval page for the app described in `one.connect.ts`. You check it and press Approve. The CLI writes the app's ids to `.env`. The app asks for everything: each person sees every tool they have connected in One, picks what Searchable may use and can narrow it, so adding a source never means updating the app. Searchable itself only reads.
+4. The approval page shows a client secret and a Connect key, one time only. With `pnpm dev` running, paste them at http://localhost:5680/setup/connect (it opens there for you). They go into your macOS Keychain (anywhere else, into `~/.searchable/connect.env` with mode 0600), and sign-in turns on without a restart. Keep them out of `.env`, git and chat.
 
 `pnpm connect --no-open` prints the approval link instead of opening it. Run `pnpm connect` again whenever the manifest changes, and it updates the same app.
 
 Redirect URI: `http://localhost:52289/api/one/callback`. The server stays on 52289 so the redirect never changes.
 
-Sign in with One, connect your tools in the three-step consent, and indexing starts. Embeddings, Jev and the AI run on your grant too, so connect an embeddings provider (OpenAI, Gemini, Cohere or Mistral), TypeSafe and Anthropic in One and grant them to Search. Without an embeddings grant it runs keyword-only and Settings says so. Without TypeSafe, lanes come from rules.
+Sign in with One, connect your tools in the three-step consent, and indexing starts. Embeddings, Jev and the AI run on your grant too, so connect an embeddings provider (OpenAI, Gemini, Cohere or Mistral), TypeSafe and Anthropic in One and grant them to Searchable. Without an embeddings grant it runs keyword-only and Settings says so. Without TypeSafe, lanes come from rules.
 
 ### Update your fork
 
-When a new version of Search ships, take it into your fork with one command, run inside the fork's folder:
+When a new version of Searchable ships, take it into your fork with one command, run inside the fork's folder:
 
 ```
 npm create forkable@latest update
@@ -123,11 +123,11 @@ What changed in each release, and whether you need to run `pnpm connect` again a
 
 ## Your data and what leaves this computer
 
-The index lives only in your Postgres (`~/.search`, or the database you set). Search has no telemetry. To rank by meaning, sort by priority and answer questions, it sends text out, always on the signed-in person's own access:
+The index lives only in your Postgres (`~/.searchable`, or the database you set). Searchable has no telemetry. To rank by meaning, sort by priority and answer questions, it sends text out, always on the signed-in person's own access:
 
 - **One** passes every call below and sees each request and answer.
 - **Your tools**, through One: read requests only.
-- **The embedding model** you connected (OpenAI by default): the text of each new or changed item, and your search words. Without one, Search matches words only.
+- **The embedding model** you connected (OpenAI by default): the text of each new or changed item, and your search words. Without one, Searchable matches words only.
 - **Jev (TypeSafe)**, through One: an item's title, source, date and up to 2,000 characters of its text to sort it by priority; your search words and a short excerpt of the top results to rank them; two names and emails to check whether they are one person.
 - **The AI that answers**: your question and the results it answers from, to Claude Code or Codex on this computer (which send them to Anthropic or OpenAI under your own account), or to Claude through One.
 - **AI apps you connect** (Claude Code, Codex, Cursor, Claude Desktop) get the results they ask for.
@@ -137,76 +137,75 @@ The full list, with when each happens and how to turn it off, is in [docs/privac
 
 ### Back up, move or delete it
 
-- **Where it is.** `~/.search` (or `SEARCH_HOME`): `db/` is the database, `connect.env` the app's Connect setup when there is no Keychain, `agents/` the sign-ins of AI apps you connected.
-- **Export.** Settings, Database, Your data, Export; or `pnpm run search export [file]`. One `.jsonl.gz` file with every table (items, sources, people, chats, settings; `--no-vectors` leaves the meaning data out, and Search reads it again after an import). It holds your mail and messages in plain text: keep it private.
-- **Restore or move.** Point `SEARCH_HOME` at a new, empty folder and run `pnpm run search import <file>`, then start Search there. Import refuses a folder that already holds data.
+- **Where it is.** `~/.searchable` (or `SEARCHABLE_HOME`): `db/` is the database, `connect.env` the app's Connect setup when there is no Keychain, `agents/` the sign-ins of AI apps you connected. An existing `~/.search` from before the rename moves to `~/.searchable` once, on the first start when nothing is using it. AI apps connected before keep working.
+- **Export.** Settings, Database, Your data, Export; or `pnpm searchable export [file]`. One `.jsonl.gz` file with every table (items, sources, people, chats, settings; `--no-vectors` leaves the meaning data out, and Searchable reads it again after an import). It holds your mail and messages in plain text: keep it private.
+- **Restore or move.** Point `SEARCHABLE_HOME` at a new, empty folder and run `pnpm searchable import <file>`, then start Searchable there. Import refuses a folder that already holds data.
 - **Delete everything.** Settings, Database, Your data, Delete everything (type the words to confirm). Updates stop, every table is emptied, AI app sign-ins and the CLI token are removed, and you are signed out. Your accounts stay connected in One; remove them there to end access. Removing one source also removes the people and companies only it knew, the addresses it taught and the cached meaning data of its text.
-- **A newer Postgres.** Search ships Postgres 18 (embedded-postgres, whose releases are all labelled beta on npm; the version is pinned exactly). If an update ever moves to another Postgres major, Search refuses the old folder with a plain message: export with the old version first, or move the folder aside and let Search read everything again from your tools.
+- **A newer Postgres.** Searchable ships Postgres 18 (embedded-postgres, whose releases are all labelled beta on npm; the version is pinned exactly). If an update ever moves to another Postgres major, Searchable refuses the old folder with a plain message: export with the old version first, or move the folder aside and let Searchable read everything again from your tools.
 
 ## Connect your agent
 
 **From a clean computer, on the sample, with no clicks.** Paste this into Claude Code, Codex or any coding agent:
 
 ```
-Set up Search for me on its Acme sample. Run: npm create forkable@latest search -- --json --yes
-Then in the search folder start the server in the background: SEARCH_NO_OPEN=1 pnpm dev:server
-Wait until curl -sf http://localhost:52289/api/health answers (a few seconds), then add Search to yourself:
-pnpm run search install <claude-code | codex | cursor | claude-desktop> --sample
+Set up Searchable for me on its Acme sample. Run: npm create forkable@latest searchable -- --json --yes
+Then in the searchable folder start the server in the background: SEARCHABLE_NO_OPEN=1 pnpm dev:server
+Wait until curl -sf http://localhost:52289/api/health answers (a few seconds), then add Searchable to yourself:
+pnpm searchable install <claude-code | codex | cursor | claude-desktop> --sample
 Then tell me to open a new session, call list_sources, and try "Where are we with Globex?".
 ```
 
 `--sample` signs the agent in to the Acme sample (made-up data) with no browser. Your own
-account comes later, from Search itself:
+account comes later, from Searchable itself:
 
-Open Search, then Agents in the sidebar (the screen is "Use Search in your AI app"; Cmd+K finds
+Open Searchable, then Agents in the sidebar (the screen is "Use Searchable in your AI app"; Cmd+K finds
 it too). Each AI app on your computer (Claude Code, Codex, Cursor, Claude Desktop) has a Connect
-button: it adds Search to the app's own settings, keeps a backup of the old file, signs the app
+button: it adds Searchable to the app's own settings, keeps a backup of the old file, signs the app
 in, and then checks it the way the app will: Claude Code and Codex are asked with their own
 `mcp get`, Cursor and Claude Desktop have their settings file read back and the entry started
 with a desktop app's PATH. The card says Connected only when that check passes. If the agent
-already has something called search, Search leaves it alone and adds itself as search-local.
-From the Search folder, `pnpm run search install <agent>` does the same.
+already has something called search, Searchable leaves it alone and adds itself as search-local.
+From the Searchable folder, `pnpm searchable install <agent>` does the same.
 
-Search also serves `/start.md` (setup steps for an agent that is already pointed at a running
-Search: "Set up Search for me with http://localhost:52289/start.md"), the usage skill at
+Searchable also serves `/start.md` (setup steps for an agent that is already pointed at a running
+Searchable: "Set up Searchable for me with http://localhost:52289/start.md"), the usage skill at
 `/skill.md` (Connect installs it for Claude Code) and `/llms.txt`. No token ever goes into an
-agent's config: the sign-in stays in Search's own folder.
+agent's config: the sign-in stays in Searchable's own folder.
 
 ## CLI
 
-Run it from the Search folder (`pnpm search` is npm's own command, so it is
-`pnpm run search`):
+Run it from the Searchable folder with `pnpm searchable`. The old name `search` still works.
 
 ```
-pnpm run search --help
+pnpm searchable --help
 ```
 
 ```
-search                         start the app and open it
-search demo                    the keyless Acme demo
-search login                   sign in (your browser, Sign in with One)
-search "globex renewal"        query, with the same filters as the app
-search "emails from priya last week"   plain sentences read as filters (--exact: as typed)
-search fetch <itemId>          the full text of one item (--json, --offset, --max-chars)
-search ask "Where are we with Globex?"
-search sources                 list, sync, pause, resume
-search profiles validate ./pack.json
-search install cursor          add Search to an agent (same as Connect)
-search mcp                     stdio MCP bridge for clients that only run local servers
-search mcp-config --client claude-code|codex|cursor|vscode|claude-desktop|json
-search doctor                  check this install and say what to fix (also pnpm doctor, --json)
-search export [file]           everything Search keeps, as one file
-search import <file>           load an export into a new, empty SEARCH_HOME
+searchable                         start the app and open it
+searchable demo                    the keyless Acme demo
+searchable login                   sign in (your browser, Sign in with One)
+searchable "globex renewal"        query, with the same filters as the app
+searchable "emails from priya last week"  plain sentences read as filters (--exact: as typed)
+searchable fetch <itemId>          the full text of one item (--json, --offset, --max-chars)
+searchable ask "Where are we with Globex?"
+searchable sources                 list, sync, pause, resume
+searchable profiles validate ./pack.json
+searchable install cursor          add Searchable to an agent (same as Connect)
+searchable mcp                     stdio MCP bridge for clients that only run local servers
+searchable mcp-config --client claude-code|codex|cursor|vscode|claude-desktop|json
+searchable doctor                  check this install and say what to fix (also pnpm doctor, --json)
+searchable export [file]           everything Searchable keeps, as one file
+searchable import <file>           load an export into a new, empty SEARCHABLE_HOME
 ```
 
-When something is off (search by meaning off, a source stuck, Postgres will not start), run `pnpm doctor` first. With Search running it also reads `GET /api/health?deep=1`, which answers only on this computer.
+When something is off (search by meaning off, a source stuck, Postgres will not start), run `pnpm doctor` first. With Searchable running it also reads `GET /api/health?deep=1`, which answers only on this computer.
 
-`search login` uses OAuth with PKCE against your own Search server, and the token is stored in `~/.search/cli-token.json` (mode 0600). One sign-in works for the REST API and for `search mcp`; an agent's own sign-in works only on MCP. Every process shares the token file and refreshes under a lock, and an agent's sign-in ends when you sign out or switch accounts in the app. Exit codes: 0 ok, 1 error, 2 usage, 3 not signed in, 4 server not running.
+`searchable login` uses OAuth with PKCE against your own Searchable server, and the token is stored in `~/.searchable/cli-token.json` (mode 0600). One sign-in works for the REST API and for `searchable mcp`; an agent's own sign-in works only on MCP. Every process shares the token file and refreshes under a lock, and an agent's sign-in ends when you sign out or switch accounts in the app. Exit codes: 0 ok, 1 error, 2 usage, 3 not signed in, 4 server not running.
 
 ## MCP
 
-Search serves MCP at `http://localhost:52289/mcp` (agents added from the Agents screen run the
-stdio bridge `cli/bin/search-mcp`, which finds Node 22 or newer each time it starts). Nine
+Searchable serves MCP at `http://localhost:52289/mcp` (agents added from the Agents screen run the
+stdio bridge `cli/bin/searchable-mcp`, which finds Node 22 or newer each time it starts). Nine
 read-only tools, each result starting with when it was true (As of) and how current each
 source is:
 
@@ -241,19 +240,21 @@ app does.
 
 Everything lives in Postgres through Drizzle: sources, raw records, items, chunks, vectors, entities, chat and the ledger. Migrations run on every start.
 
-- **Local (default).** Search starts its own embedded Postgres 18 with its data in `~/.search/db` on port 55441 (or the first free port after it). pgvector 0.8.7 ships prebuilt for macOS (universal) and Linux (x64, arm64) in `packages/pgvector`. On any other platform Search runs keyword-only and says so.
-- **Your own Postgres.** Set `SEARCH_DATABASE_URL` in `.env`. Search then uses `vector` if the extension is there or can be created, and keyword-only search if not.
-- **Supabase.** Use the session pooler or the direct connection (port 5432). The transaction pooler on 6543 gets refused at boot, since Search needs session settings. pgvector is available there; Search creates it in the `extensions` schema and puts that on its search path.
+- **Local (default).** Searchable starts its own embedded Postgres 18 with its data in `~/.searchable/db` on port 55441 (or the first free port after it). pgvector 0.8.7 ships prebuilt for macOS (universal) and Linux (x64, arm64) in `packages/pgvector`. On any other platform Searchable runs keyword-only and says so.
+- **Your own Postgres.** Set `SEARCHABLE_DATABASE_URL` in `.env`. Searchable then uses `vector` if the extension is there or can be created, and keyword-only search if not.
+- **Supabase.** Use the session pooler or the direct connection (port 5432). The transaction pooler on 6543 gets refused at boot, since Searchable needs session settings. pgvector is available there; Searchable creates it in the `extensions` schema and puts that on its search path.
 
-`SEARCH_FORCE_KEYWORD=1` turns semantic search off, which is handy for testing the fallback. Settings, Database shows which database is in use and whether search by meaning is on (hybrid) or off (keyword-only).
+`SEARCHABLE_FORCE_KEYWORD=1` turns semantic search off, which is handy for testing the fallback. Settings, Database shows which database is in use and whether search by meaning is on (hybrid) or off (keyword-only).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `SEARCH_HOME` | `~/.search` | data directory |
-| `SEARCH_PG_PORT` | `55441` | embedded Postgres port |
-| `SEARCH_DATABASE_URL` | unset | use this Postgres instead of the embedded one |
-| `SEARCH_PORT` | `52289` | server port (the Connect redirect must match) |
-| `SEARCH_FORCE_KEYWORD` | unset | `1` skips pgvector |
+| `SEARCHABLE_HOME` | `~/.searchable` | data directory |
+| `SEARCHABLE_PG_PORT` | `55441` | embedded Postgres port |
+| `SEARCHABLE_DATABASE_URL` | unset | use this Postgres instead of the embedded one |
+| `SEARCHABLE_PORT` | `52289` | server port (the Connect redirect must match) |
+| `SEARCHABLE_FORCE_KEYWORD` | unset | `1` skips pgvector |
+
+The old `SEARCH_*` names from before the rename still work.
 
 ## Ports
 
@@ -270,7 +271,7 @@ A source is a profile: JSON that says which One action lists the records, how pa
 
 - In the app, Settings, Sources, Add a source (the New profile flow in code) proposes a profile for any platform in One's catalog. You check it, and it indexes.
 - As a built-in, follow `.claude/skills/add-search-profile/SKILL.md`. A coding agent can run it from start to finish, and the pack ships with fixtures and a test.
-- To share one, export it from a source's page or with `search profiles export`. Import a file or an https URL with `search profiles import`.
+- To share one, export it from a source's page or with `searchable profiles export`. Import a file or an https URL with `searchable profiles import`.
 
 The format, the strategies and how to contribute are in [docs/profiles.md](docs/profiles.md).
 
@@ -283,14 +284,14 @@ packages/core      engine, search, entities, Jev, chat, demo
 packages/pgvector  pgvector builds for the embedded Postgres
 server             Hono: Sign in with One, REST, OAuth, MCP, scheduler
 ui                 Vite + React
-cli                the search command
+cli                the searchable command
 agents/            the indexer's and the assistant's job and limits
 gtm/               draft-only go-to-market skills
 ```
 
 ## Help, issues and security
 
-- Questions and bugs: https://github.com/withoneai/forkable/issues (say it is about Search, and paste what `pnpm start` prints).
+- Questions and bugs: https://github.com/withoneai/forkable/issues (say it is about Searchable, and paste what `pnpm start` prints).
 - Security problems: do not open a public issue. See [SECURITY.md](SECURITY.md).
 - Never paste a client secret, Connect key, token or `.env` into an issue.
 

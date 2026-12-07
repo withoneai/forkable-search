@@ -1,13 +1,13 @@
-// The person's real Search home (~/.search) must come out of every test run as it went in.
+// The person's real Searchable home (~/.searchable) must come out of every test run as it went in.
 // Plain Node, no dependencies, so the TypeScript test guard (test-guard.ts) and the UI's .mjs
-// smokes share it. watchRealHome() sets SEARCH_SMOKE=1 (children inherit it, and core's
-// assertHomeAllowed then refuses the real home), notes what is in ~/.search, and on exit fails
+// smokes share it. watchRealHome() sets SEARCHABLE_SMOKE=1 (children inherit it, and core's
+// assertHomeAllowed then refuses the real home), notes what is in ~/.searchable, and on exit fails
 // the run loudly, naming each path that appeared or changed. It never deletes anything there:
 // that folder holds the person's own data, so a person decides.
 //
-// Watched: every top-level name, and the files Search's own runs write outside the database
+// Watched: every top-level name, and the files Searchable's own runs write outside the database
 // (agents.json, agents/, cli-token.json, backups/, connect.*). The database (db/), its logs and
-// the running server's server.json change on their own while the person's Search runs, so only
+// the running server's server.json change on their own while the person's Searchable runs, so only
 // their presence is compared.
 
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -18,7 +18,9 @@ import { join, resolve } from "node:path";
 export function realSearchHome() {
   let h;
   try { h = userInfo().homedir; } catch { h = ""; }
-  return resolve(h || homedir(), ".search");
+  const base = h || homedir();
+  const next = resolve(base, ".searchable"), old = resolve(base, ".search");
+  return !existsSync(next) && existsSync(old) ? old : next;
 }
 
 const LIVE = new Set(["db", "logs", "pg-ext", "server.json"]);
@@ -55,7 +57,7 @@ let watching = false;
 
 /** Start watching for this process. Safe to call twice. Returns a check() that lists what changed so far. */
 export function watchRealHome(label = "this run") {
-  process.env.SEARCH_SMOKE = "1";
+  process.env.SEARCHABLE_SMOKE = "1";
   const home = realSearchHome();
   const before = snapshotRealHome(home);
   const check = () => diffRealHome(before, snapshotRealHome(home));
@@ -67,9 +69,9 @@ export function watchRealHome(label = "this run") {
     const changed = check();
     if (!changed.length) return false;
     reported = true;
-    console.log(`FAIL ${label} touched the real Search home ${home} (left as is for a person to check):`);
+    console.log(`FAIL ${label} touched the real Searchable home ${home} (left as is for a person to check):`);
     for (const c of changed) console.log(`     ${c}`);
-    console.log("     Tests set SEARCH_HOME and SEARCH_AGENT_HOME to temp folders. If you were using your own Search during the run, these may be yours.");
+    console.log("     Tests set SEARCHABLE_HOME and SEARCHABLE_AGENT_HOME to temp folders. If you were using your own Searchable during the run, these may be yours.");
     return true;
   };
   const realExit = process.exit.bind(process);

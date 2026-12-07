@@ -7,8 +7,8 @@ import {
   acceptImport, connectionsFor, createDraft, pickModels, dbSchema, discardDraft, dryRun, exportPack, fetchPackUrl, getDraft, hashProfile, importPack,
   listPlatforms, patchDraft, previewDraft, reproposeDraft, saveDraft, upsertProfileVersion, validateDraft, validateProfile, draftEstimate,
   profileWriteIssues, type SearchProfile,
-} from "@search/core";
-import { assistDraft, type AssistInput } from "@search/core/mapper/assist";
+} from "@searchable/core";
+import { assistDraft, type AssistInput } from "@searchable/core/mapper/assist";
 import type { AppEnv } from "../deps.js";
 import { ApiError, badRequest, notFound } from "../errors.js";
 import { requireUser } from "../session.js";
@@ -49,7 +49,7 @@ function guardFor(c: Parameters<typeof requireUser>[0], u: { id: string; isSampl
   return { db: deps.db, oneConnect: deps.oneConnect, userId: u.id, mode: (u.isSample ? "fixture" : "connect") as "fixture" | "connect" };
 }
 
-/** Search reads only: a source that names a change is refused before it is saved. */
+/** Searchable reads only: a source that names a change is refused before it is saved. */
 async function refuseWrites(c: Parameters<typeof requireUser>[0], u: { id: string; isSample: boolean }, p: SearchProfile): Promise<void> {
   const writes = await profileWriteIssues(guardFor(c, u), p);
   if (writes.length) throw new ApiError(403, "not_read_only", writes[0]!.message, { report: { ok: false, issues: writes.map((w) => ({ check: "actions", level: "error", message: w.message, profileId: p.id })) } });

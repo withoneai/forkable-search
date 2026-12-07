@@ -46,6 +46,6 @@ export async function retireEmbeddingCache(db: Db, o: { log?: (l: string) => voi
   }
   await db.execute(sql`drop table if exists embedding_cache`);
   const ms = Date.now() - t0;
-  o.log?.(`Search now keeps each vector once: ${moved} waiting chunks took a vector it already had, ${Math.round(freedBytes / 1_048_576)} MB freed (${ms} ms)`);
+  o.log?.(`Searchable now keeps each vector once: ${moved} waiting chunks took a vector it already had, ${Math.round(freedBytes / 1_048_576)} MB freed (${ms} ms)`);
   return { present: true, moved, freedBytes, ms };
 }

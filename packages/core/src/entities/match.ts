@@ -12,7 +12,7 @@ import { consolidationLinks, entities, entityKeys, entityLinks, entityMatches, u
 import { newId } from "../ids.js";
 import { one } from "../one.js";
 import { JEV_ACTION } from "../classify/jev.js";
-import { mergeInto, normName, recountEntities } from "./resolve.js";
+import { lockEntityWrites, mergeInto, normName, recountEntities } from "./resolve.js";
 import { activeApartSameMonth, coOccur, isRoleAddress, movedSignal, strongSignal } from "../consolidate/people.js";
 import { addPersonVeto, decideEntityLinks, recordLink, strongKeys, vetoedKeys } from "../consolidate/links.js";
 import { companyCandidates } from "../consolidate/companies.js";
@@ -86,6 +86,8 @@ async function sampleTitles(db: Db, id: string): Promise<string[]> {
 
 export async function mergeEntities(db: Db, userId: string, keepId: string, mergeId: string, by: "jev" | "user" | "fixture", p: number | null = null, o: { recount?: boolean } = {}): Promise<void> {
   await db.transaction(async (tx) => {
+    // a merge rewrites entity rows a run's page also writes: one writer at a time, or they deadlock
+    await lockEntityWrites(tx, userId);
     await mergeInto(tx, userId, keepId, mergeId);
     await tx.update(entityMatches).set({ status: "merged", decidedBy: by, decidedAt: new Date() })
       .where(and(eq(entityMatches.userId, userId), sql`((${entityMatches.aId} = ${keepId} and ${entityMatches.bId} = ${mergeId}) or (${entityMatches.aId} = ${mergeId} and ${entityMatches.bId} = ${keepId}))`));
@@ -94,7 +96,7 @@ export async function mergeEntities(db: Db, userId: string, keepId: string, merg
       await decideEntityLinks(tx, userId, keepId, mergeId, "accepted", "user");
       await recordLink(tx, { userId, subject: "entity", a: keepId, b: mergeId, rule: "user", detail: "You merged them", confidence: 1, status: "accepted", decidedBy: "user", extra: { merged: mergeId, kept: keepId } });
     } else {
-      await recordLink(tx, { userId, subject: "entity", a: keepId, b: mergeId, rule: "name", detail: `Same name, and Search is ${Math.round((p ?? 0) * 100)}% sure they are one person`, confidence: p ?? 0.9, status: "auto", decidedBy: by, extra: { merged: mergeId, kept: keepId } });
+      await recordLink(tx, { userId, subject: "entity", a: keepId, b: mergeId, rule: "name", detail: `Same name, and Searchable is ${Math.round((p ?? 0) * 100)}% sure they are one person`, confidence: p ?? 0.9, status: "auto", decidedBy: by, extra: { merged: mergeId, kept: keepId } });
     }
   });
   if (o.recount !== false) await recountEntities(db, userId);
@@ -118,6 +120,7 @@ async function rootOf(tx: Tx, id: string): Promise<string> {
  */
 export async function unmergeEntity(db: Db, userId: string, entityId: string, o: { undo?: boolean; recount?: boolean } = {}): Promise<void> {
   await db.transaction(async (tx) => {
+    await lockEntityWrites(tx, userId);
     const [e] = await tx.select().from(entities).where(and(eq(entities.id, entityId), eq(entities.userId, userId)));
     if (!e?.mergedIntoId) return;
     const keep = e.mergedIntoId;
@@ -179,7 +182,7 @@ export async function runEntityMatch(ctx: EngineCtx, userId: string): Promise<{ 
   if (!u) return { merged: 0, pending: 0, rejected: 0 };
   const mode: "fixture" | "connect" = u.isSample ? "fixture" : "connect";
   const callCtx: CallCtx = { db: ctx.db, userId, actor: "classifier", mode, oneConnect: ctx.oneConnect, transport: ctx.transport };
-  // same-name companies with different web addresses: to the review queue, never merged by Search
+  // same-name companies with different web addresses: to the review queue, never merged by Searchable
   const companyPairs = await companyCandidates(ctx.db, userId).catch((e) => { ctx.log(`company check failed: ${(e as Error).message}`); return 0; });
   const settings = await ctx.settingsFor(userId);
   // the first check in a process looks at everyone; later ones only at people new since the last
@@ -202,7 +205,7 @@ export async function runEntityMatch(ctx: EngineCtx, userId: string): Promise<{ 
     await ctx.db.insert(entityMatches).values({ id: newId("mat"), userId, aId: c.a.id, bId: c.b.id, reason: c.reason, probability: p, status: status === "merged" ? "pending" : status, decidedBy: status === "pending" ? null : by, decidedAt: status === "pending" ? null : ctx.now() }).onConflictDoNothing();
     if (status === "merged") { await mergeEntities(ctx.db, userId, c.a.id, c.b.id, by, p); merged++; ctx.emit(userId, { type: "entity", entityId: c.a.id, change: "merged" }); return; }
     await recordLink(ctx.db, { userId, subject: "entity", a: c.a.id, b: c.b.id, rule: "name",
-      detail: status === "pending" ? `Same name, and Search is ${Math.round(p * 100)}% sure${held ? `. Held for you: ${held.toLowerCase()}` : ""}` : `Same name, but Search thinks they are different people`,
+      detail: status === "pending" ? `Same name, and Searchable is ${Math.round(p * 100)}% sure${held ? `. Held for you: ${held.toLowerCase()}` : ""}` : `Same name, but Searchable thinks they are different people`,
       confidence: p, status: status === "pending" ? "pending" : "rejected", decidedBy: status === "pending" ? null : by, extra: { reason: c.reason, ...(held ? { held } : {}) } });
     if (status === "pending") { pending++; ctx.emit(userId, { type: "entity", entityId: c.a.id, change: "match_pending" }); }
     else rejected++;

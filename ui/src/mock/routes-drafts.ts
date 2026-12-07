@@ -1,7 +1,7 @@
 // Mock routes for the New profile flow and profile sharing (CONTRACT 6.2):
 // catalog, connections, the /profile-drafts lifecycle on the Zendesk sample,
 // profile import, export, fork, PUT and validate, and POST /sources.
-import { timeOf } from "@search/core/time/when";
+import { timeOf } from "@searchable/core/time/when";
 import { mockZone } from "./search";
 import type {
   ApiProfile, CatalogModel, DraftPreview, Expr, GrantedConnection, ImportPreview, ItemFacets, NormalizedItem, ProfileDraft, ResultRow,

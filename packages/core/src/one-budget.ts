@@ -1,7 +1,7 @@
-// Keeps Search inside the One plan's limits (D-one-limits).
+// Keeps Searchable inside the One plan's limits (D-one-limits).
 //
 // One counts calls per connect user per minute, sized by the plan of the One
-// account that owns this Search's Connect app (Free 20, Starter 100, Pro 500 a
+// account that owns this Searchable's Connect app (Free 20, Starter 100, Pro 500 a
 // minute; Enterprise custom), and caps Free at 1M requests a month with a 402.
 // Every call through one.ts takes a token here first, so the indexer, the
 // embedder, Jev and the person's own searches share one budget instead of each
@@ -40,7 +40,7 @@ export const FOREGROUND_MAX_WAIT_MS = 10_000;
 
 /** Thrown to a call a person waits on when its turn would come after its deadline (One said slow down). */
 export class OneBudgetDeadline extends Error {
-  constructor(public until: Date) { super("One asked Search to slow down; this call would wait too long"); }
+  constructor(public until: Date) { super("One asked Searchable to slow down; this call would wait too long"); }
 }
 
 /** Thrown to background callers while the month's requests are used up. */
@@ -77,7 +77,7 @@ export class Budget {
     this.tokens = this.capacity();
   }
 
-  /** The plan's per-minute limit as Search understands it. */
+  /** The plan's per-minute limit as Searchable understands it. */
   limit(): number {
     const s = this.setting;
     const chosen = s.plan === "custom" ? Math.max(1, Math.floor(s.rpm ?? ONE_PLAN_RPM.free)) : s.plan === "auto" ? null : ONE_PLAN_RPM[s.plan];

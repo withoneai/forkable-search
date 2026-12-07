@@ -1,7 +1,7 @@
 // What every route and background job can reach.
 
 import type { HttpBindings } from "@hono/node-server";
-import type { Capability, Db, EngineCtx, FixtureTransport, OneConnectKeyClient, SampleWorld, dbSchema } from "@search/core";
+import type { Capability, Db, EngineCtx, FixtureTransport, OneConnectKeyClient, SampleWorld, dbSchema } from "@searchable/core";
 import type { ConnectResolution, ServerEnv } from "./config.js";
 import type { ConnectCreator } from "./connect-create.js";
 import type { ConnectStore } from "./connect-store.js";

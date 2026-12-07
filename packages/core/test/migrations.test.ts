@@ -33,7 +33,7 @@ describe("fork-safe migrations (E-15)", () => {
 
   before(async () => {
     b = await testDb("migr");
-    dir = mkdtempSync(join(process.env.SEARCH_TEST_HOME ?? tmpdir(), "migr-"));
+    dir = mkdtempSync(join(process.env.SEARCHABLE_TEST_HOME ?? tmpdir(), "migr-"));
     core = join(dir, "core");
     local = join(dir, "local");
     cpSync(migrationsFolder, core, { recursive: true });

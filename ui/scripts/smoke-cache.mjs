@@ -4,7 +4,7 @@
 // Usage: SHOOT_URL=http://localhost:5695 node ui/scripts/smoke-cache.mjs [shotsDir]
 import { chromium } from "playwright";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("smoke-cache.mjs");
 
 const base = process.env.SMOKE_URL ?? process.env.SHOOT_URL ?? "http://localhost:5695";

@@ -1,4 +1,4 @@
-// The assistant (SPEC 14): grounded only in items Search returned, every claim cited [n],
+// The assistant (SPEC 14): grounded only in items Searchable returned, every claim cited [n],
 // refinements as chips. Live on the user's computer: the local Claude Code or Codex,
 // tool-less, searching by JSON turns (local-agent.ts). Hosted, or with no local CLI:
 // Anthropic messages with tools through One on the grant.
@@ -195,7 +195,7 @@ export async function* runChatTurn(ctx: EngineCtx, userId: string, input: ChatTu
       followups = c.followups ?? [];
     }
   } catch (e) {
-    const err = e instanceof NotConnected || e instanceof BlockedByGrant ? { code: "model_unavailable" as const, message: localFailed ? `${localFailed}. Search has no access to Anthropic, so there was nothing to fall back on.` : NEEDS_MODEL(settings.engine) } : e instanceof SearchError ? { code: e.code, message: e.message } : { code: "internal" as const, message: String((e as Error).message ?? e) };
+    const err = e instanceof NotConnected || e instanceof BlockedByGrant ? { code: "model_unavailable" as const, message: localFailed ? `${localFailed}. Searchable has no access to Anthropic, so there was nothing to fall back on.` : NEEDS_MODEL(settings.engine) } : e instanceof SearchError ? { code: e.code, message: e.message } : { code: "internal" as const, message: String((e as Error).message ?? e) };
     yield { type: "error", error: err };
     yield { type: "done" };
     return;
@@ -219,8 +219,8 @@ export const NOT_SET_UP = "The assistant is not set up on this computer yet. It 
 /** What the assistant is missing: hosted it is Anthropic in the grant; locally a coding agent would do. */
 export const NEEDS_MODEL = (engine?: string): string => isHosted()
   ? "The assistant needs access to Anthropic. Connect it in One, then ask again."
-  : engine === "one" && !process.env.SEARCH_LOCAL_ENGINE
-    ? "Search has no access to Anthropic. Pick Claude Code or Codex in Settings, Assistant, or sign in again and allow Anthropic."
+  : engine === "one" && !process.env.SEARCHABLE_LOCAL_ENGINE
+    ? "Searchable has no access to Anthropic. Pick Claude Code or Codex in Settings, Assistant, or sign in again and allow Anthropic."
     : "The assistant needs Claude Code or Codex on this computer, or access to Anthropic through One.";
 
 // ---------- local (Claude Code or Codex on this computer, tool-less) ----------

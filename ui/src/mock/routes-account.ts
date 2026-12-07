@@ -46,7 +46,7 @@ route("POST", "/access/receipt-demo", () => {
   const row: LedgerRow = ledgerRow({
     platform: "gmail", action: "Delete a message", actionId: "conn_mod_def::GJ3ocgKltKQ::s8UCfiDLSaO9w9oPU32TYA", actor: "user", method: "DELETE",
     path: "/gmail/v1/users/me/messages/{id}", level: "write", status: 403, ok: false, blockedByGrant: true, refusal: "grant", ms: 9,
-    summary: "Search was never allowed to delete. Gmail was never asked.", sentence: "Search tried to delete a Gmail message and One declined it", note: "Receipt demo from the Access page",
+    summary: "Searchable was never allowed to delete. Gmail was never asked.", sentence: "Searchable tried to delete a Gmail message and One declined it", note: "Receipt demo from the Access page",
   });
   ledger.unshift(row);
   emit({ type: "ledger", row });
@@ -121,7 +121,7 @@ route("GET", "/setup/connect/create", () => setupResponse());
 // ---- OAuth clients -----------------------------------------------------------------
 const H = 3_600_000;
 const clients: OAuthClientRow[] = [
-  { clientId: "cli_search_cli", name: "Search CLI", createdAt: new Date(Date.now() - 50 * H).toISOString(), lastUsedAt: new Date(Date.now() - 2 * H).toISOString(), scopes: ["search:read", "search:ask", "sources:write", "account:read"], activeTokens: 1 },
+  { clientId: "cli_search_cli", name: "Searchable CLI", createdAt: new Date(Date.now() - 50 * H).toISOString(), lastUsedAt: new Date(Date.now() - 2 * H).toISOString(), scopes: ["search:read", "search:ask", "sources:write", "account:read"], activeTokens: 1 },
   { clientId: "cli_claude_code", name: "Claude Code", createdAt: new Date(Date.now() - 26 * H).toISOString(), lastUsedAt: new Date(Date.now() - 0.3 * H).toISOString(), scopes: ["search:read", "search:ask"], activeTokens: 2 },
 ];
 route("GET", "/oauth-clients", () => clients);
@@ -136,7 +136,7 @@ const MOCK_BASE = "http://localhost:52289";
 const AGENT_NAMES: Record<AgentId, string> = { "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", "claude-desktop": "Claude Desktop" };
 const NEXT: Record<AgentId, string> = {
   "claude-code": "Open Claude Code, type /mcp, pick search and choose Authenticate. Your browser asks you to allow it.",
-  codex: "Press Connect to sign Codex in to Search.",
+  codex: "Press Connect to sign Codex in to Searchable.",
   cursor: "Open Cursor Settings, then MCP, and click Connect next to search. Your browser asks you to allow it.",
   "claude-desktop": "Quit Claude and open it again. Your browser opens once to ask you to allow it.",
 };
@@ -164,7 +164,7 @@ function agentRowMock(id: AgentId): AgentRow {
   };
 }
 route("GET", "/agents", (): AgentsResponse => ({
-  local: true, mcpUrl: `${MOCK_BASE}/mcp`, startUrl: `${MOCK_BASE}/start.md`, setupSentence: `Set up Search for me with ${MOCK_BASE}/start.md`,
+  local: true, mcpUrl: `${MOCK_BASE}/mcp`, startUrl: `${MOCK_BASE}/start.md`, setupSentence: `Set up Searchable for me with ${MOCK_BASE}/start.md`,
   genericJson: JSON.stringify({ mcpServers: { search: { type: "http", url: `${MOCK_BASE}/mcp` } } }, null, 2),
   agents: (Object.keys(agentMock) as AgentId[]).map(agentRowMock),
 }));
@@ -177,14 +177,14 @@ route("POST", "/agents/:id/connect", ({ params }) => {
   a.added = true;
   // like the server: Connect signs every app in at once (Codex runs the bridge too)
   if (changed) a.signedInAt = new Date().toISOString();
-  return json({ agent: agentRowMock(id), changed, backup: null, message: changed ? `Added Search to ${AGENT_NAMES[id]}. ${NEXT[id]}` : `${AGENT_NAMES[id]} already has Search.` });
+  return json({ agent: agentRowMock(id), changed, backup: null, message: changed ? `Added Searchable to ${AGENT_NAMES[id]}. ${NEXT[id]}` : `${AGENT_NAMES[id]} already has Searchable.` });
 });
 route("GET", "/agents/prompt", () => {
   const rows = (Object.keys(agentMock) as AgentId[]).map(agentRowMock);
   const connected = rows.filter((r) => r.state === "connected").map((r) => r.id);
   const waiting = rows.find((r) => r.state === "added");
   if (connected.length) return { show: false, connected, suggest: null, reason: "connected", text: null };
-  if (waiting) return { show: true, connected, suggest: waiting.id, reason: "one_step_left", text: `${waiting.name} has one step left before it can use Search.` };
+  if (waiting) return { show: true, connected, suggest: waiting.id, reason: "one_step_left", text: `${waiting.name} has one step left before it can use Searchable.` };
   const s = (["claude-desktop", "claude-code", "cursor", "codex"] as AgentId[]).find((id) => agentMock[id].found) ?? null;
   return s ? { show: true, connected, suggest: s, reason: "not_connected", text: `Ask ${AGENT_NAMES[s]} about your mail, meetings and deals. Connect it in one click.` } : { show: false, connected, suggest: null, reason: "no_app", text: null };
 });
@@ -192,7 +192,7 @@ route("POST", "/agents/:id/check", ({ params }) => {
   const id = params.id as AgentId;
   const a = agentMock[id];
   if (!a) return fail(404, "not_found", "No such agent.");
-  return json({ check: { at: new Date().toISOString(), seen: a.added, detail: a.added ? `${AGENT_NAMES[id]} lists search.` : `Search is not in ${a.config}.`, configPath: a.config }, agent: agentRowMock(id) });
+  return json({ check: { at: new Date().toISOString(), seen: a.added, detail: a.added ? `${AGENT_NAMES[id]} lists search.` : `Searchable is not in ${a.config}.`, configPath: a.config }, agent: agentRowMock(id) });
 });
 route("DELETE", "/agents/:id", ({ params }) => {
   const id = params.id as AgentId;
@@ -200,5 +200,5 @@ route("DELETE", "/agents/:id", ({ params }) => {
   if (!a) return fail(404, "not_found", "No such agent.");
   const changed = a.added;
   a.added = false; a.signedInAt = null; a.usedAt = null;
-  return json({ agent: agentRowMock(id), changed, backup: null, message: changed ? `Removed Search from ${AGENT_NAMES[id]}.` : `${AGENT_NAMES[id]} did not have Search.` });
+  return json({ agent: agentRowMock(id), changed, backup: null, message: changed ? `Removed Searchable from ${AGENT_NAMES[id]}.` : `${AGENT_NAMES[id]} did not have Searchable.` });
 });

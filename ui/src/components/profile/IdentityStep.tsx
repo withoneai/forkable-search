@@ -61,7 +61,7 @@ export function AdvancedFields({ pid, identity, onChange, samples, paths, report
   const linkIssue = issueFor(report, "link", pid);
   return (
     <div className="flex flex-col gap-5" data-copy="advanced">
-      <Row label="Record id" hint={`How Search tells ${noun}s apart. Leave it as is.`}>
+      <Row label="Record id" hint={`How Searchable tells ${noun}s apart. Leave it as is.`}>
         <div className="flex items-center gap-3">
           <Menu open={idMenu} onClose={() => setIdMenu(false)} className="max-h-[260px] w-[280px] overflow-y-auto"
             items={paths.map((p) => ({ key: p, label: <span className="text-xs">{fieldName(p)} <span className="font-mono text-11 text-muted-foreground">{p}</span></span>, hint: showValue(getPath(samples[0], p), 18), onSelect: () => onChange({ idPath: p }) }))}

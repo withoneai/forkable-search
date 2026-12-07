@@ -159,7 +159,7 @@ export function normalize(profile: SearchProfile, raw: RawRecord, env: Normalize
     externalId, kind: profile.kind, title, body, snippet: snippet ?? null, occurredAt, updatedAt: updatedAt ?? null, url,
     container, groupKey, status: statusRead, labels, facets: facets as ItemFacets, refs, is, deleted,
     ...namedTimes(profile, ctx, facets as Record<string, unknown>, sane),
-    // no date on the record at all: occurredAt is when Search first saw it, and the row says so (audit D-16)
+    // no date on the record at all: occurredAt is when Searchable first saw it, and the row says so (audit D-16)
     ...(known ? {} : { occurredAtGuessed: true, dateKind: "first_seen" }),
   };
 }

@@ -1,6 +1,6 @@
 // An agent's sign-in belongs to the account that pressed Connect (SPEC 16.5). When
 // that person signs out, disconnects from One, or a different REAL account finishes
-// Sign in with One on this Search, every agent sign-in of the old account ends at
+// Sign in with One on this Searchable, every agent sign-in of the old account ends at
 // once, so an agent never keeps reading an account nobody is signed in to (the Acme
 // sample after a switch to a real account, for one). The cards then ask for Connect
 // again. Opening the Acme sample (in the app or on an agent's consent page) never
@@ -9,7 +9,7 @@
 // browser shows the sample, says so instead of listing it as the sample's.
 
 import { and, eq, inArray, isNull, ne } from "drizzle-orm";
-import { dbSchema, type Db } from "@search/core";
+import { dbSchema, type Db } from "@searchable/core";
 import { AGENT_IDS, clientBelongsTo } from "./agents.js";
 
 const { oauthClients, oauthTokens } = dbSchema;

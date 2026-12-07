@@ -11,7 +11,7 @@ import net from "node:net";
 import { dirname, relative, resolve } from "node:path";
 import { sql } from "drizzle-orm";
 import pg from "pg";
-import { postgresFlags, resolvePgvector } from "@search/pgvector";
+import { postgresFlags, resolvePgvector } from "@searchable/pgvector";
 import type { Capability } from "../contract.js";
 import { retireEmbeddingCache } from "../embed/retire.js";
 import { createDb, detectCapability, ensureDatabase, ensureVectorSchema, runMigrations, vectorSchemaOf, type Db } from "./client.js";
@@ -24,10 +24,10 @@ type EmbeddedPostgresCtor = new (opts: {
 }) => EmbeddedPostgresInstance;
 
 export interface BootOptions {
-  home: string;                 // ~/.search
+  home: string;                 // ~/.searchable
   pgPort?: number;              // 55441
-  databaseUrl?: string | null;  // SEARCH_DATABASE_URL
-  forceKeyword?: boolean;       // SEARCH_FORCE_KEYWORD=1
+  databaseUrl?: string | null;  // SEARCHABLE_DATABASE_URL
+  forceKeyword?: boolean;       // SEARCHABLE_FORCE_KEYWORD=1
   /** Run inside this scratch schema (demo, tests); created if missing. */
   schema?: string;
   dbName?: string;              // "search"
@@ -121,7 +121,7 @@ export class PostgresStartError extends Error {
   }
 }
 
-/** Settings for the embedded Postgres scaled to this computer's memory (E-22). Only for the instance Search starts. */
+/** Settings for the embedded Postgres scaled to this computer's memory (E-22). Only for the instance Searchable starts. */
 export function tunedFlags(ramBytes = totalmem()): string[] {
   const mb = Math.floor(ramBytes / 1024 / 1024);
   const shared = Math.max(128, Math.min(1024, Math.floor(mb / 8)));
@@ -133,14 +133,14 @@ export function tunedFlags(ramBytes = totalmem()): string[] {
 function explainStartFailure(lines: string[], dataDir: string, port: number): string {
   const all = lines.join("\n");
   if (/lock file .* already exists|another server might be running/i.test(all)) {
-    return `Another Postgres is already using ${dataDir}. Is a second copy of Search running on this folder? Stop it (or restart the computer), then start Search again.`;
+    return `Another Postgres is already using ${dataDir}. Is a second copy of Searchable running on this folder? Stop it (or restart the computer), then start Searchable again.`;
   }
   if (/database files are incompatible with server|was initialized by PG_VERSION/i.test(all)) {
-    return `The data folder ${dataDir} was made by a different Postgres version than this Search ships. See "Your data" in the README to export it or move it aside.`;
+    return `The data folder ${dataDir} was made by a different Postgres version than this Searchable ships. See "Your data" in the README to export it or move it aside.`;
   }
-  if (/could not bind|Address already in use/i.test(all)) return `Port ${port} is taken by another program. Set SEARCH_PG_PORT to a free port, or stop that program.`;
-  if (/No space left on device/i.test(all)) return `The disk is full. Free some space, then start Search again.`;
-  if (/Permission denied/i.test(all)) return `Search cannot write to ${dataDir}. Check that the folder belongs to you.`;
+  if (/could not bind|Address already in use/i.test(all)) return `Port ${port} is taken by another program. Set SEARCHABLE_PG_PORT to a free port, or stop that program.`;
+  if (/No space left on device/i.test(all)) return `The disk is full. Free some space, then start Searchable again.`;
+  if (/Permission denied/i.test(all)) return `Searchable cannot write to ${dataDir}. Check that the folder belongs to you.`;
   return `The embedded Postgres in ${dataDir} did not start.`;
 }
 
@@ -193,7 +193,7 @@ export async function bootDatabase(o: BootOptions): Promise<BootedDatabase> {
 
   if (o.databaseUrl) {
     const u = new URL(o.databaseUrl);
-    if (u.port === "6543") throw new Error("SEARCH_DATABASE_URL points at a transaction pooler (port 6543). Use the session pooler or a direct connection (port 5432): Search needs session settings and advisory locks.");
+    if (u.port === "6543") throw new Error("SEARCHABLE_DATABASE_URL points at a transaction pooler (port 6543). Use the session pooler or a direct connection (port 5432): Searchable needs session settings and advisory locks.");
     let db = createDb(o.databaseUrl, { schema: o.schema });
     await runMigrations(db, { schema: o.schema });
     const capability = await detectCapability(db, { embedded: false, extDir: null, force: o.forceKeyword ? "keyword" : undefined });
@@ -226,16 +226,16 @@ export async function bootDatabase(o: BootOptions): Promise<BootedDatabase> {
   const have = initialised ? dataDirPgMajor(dataDir) : null;
   if (want && have && want !== have) {
     throw new PostgresStartError(
-      `The data folder ${dataDir} was made by Postgres ${have}, and this Search ships Postgres ${want}. It cannot open that folder.\n` +
+      `The data folder ${dataDir} was made by Postgres ${have}, and this Searchable ships Postgres ${want}. It cannot open that folder.\n` +
       `Two ways forward:\n` +
-      `  1. Keep it: start the Search version that made it, run "search export" (your sources, settings and people), then come back and import.\n` +
-      `  2. Start over: move the folder aside (mv "${dataDir}" "${dataDir}-pg${have}") and start Search again. It reads everything again from your connected tools.\n` +
+      `  1. Keep it: start the Searchable version that made it, run "searchable export" (your sources, settings and people), then come back and import.\n` +
+      `  2. Start over: move the folder aside (mv "${dataDir}" "${dataDir}-pg${have}") and start Searchable again. It reads everything again from your connected tools.\n` +
       `See "Your data" in the README.`);
   }
 
   let port = basePort;
   let instance: EmbeddedPostgresInstance | null = null;
-  // a Postgres a crashed Search left running, ours by its data folder: this process stops it on a clean exit (E-46)
+  // a Postgres a crashed Searchable left running, ours by its data folder: this process stops it on a clean exit (E-46)
   let adoptedPid: number | null = null;
   let live = liveEmbedded(dataDir, log);
   if (live && extDir) {
@@ -249,8 +249,8 @@ export async function bootDatabase(o: BootOptions): Promise<BootedDatabase> {
     await probe.$client.end().catch(() => {});
     if (!ok && !live.verified) {
       // ps could not tell, and the server did not answer as ours: never signal a process we cannot vouch for
-      log(`The embedded Postgres lock file names pid ${live.pid}, which does not answer as Search's Postgres. Leaving it alone.`);
-      throw new PostgresStartError(`The data folder ${dataDir} is locked by process ${live.pid}, and Search cannot tell whether it is its own Postgres. Stop that process if it is an old Search, or delete ${resolve(dataDir, "postmaster.pid")} if it is not, then start Search again.`);
+      log(`The embedded Postgres lock file names pid ${live.pid}, which does not answer as Searchable's Postgres. Leaving it alone.`);
+      throw new PostgresStartError(`The data folder ${dataDir} is locked by process ${live.pid}, and Searchable cannot tell whether it is its own Postgres. Stop that process if it is an old Searchable, or delete ${resolve(dataDir, "postmaster.pid")} if it is not, then start Searchable again.`);
     }
     if (ok || live.verified) adoptedPid = live.pid;
     if (!ok) {
@@ -279,7 +279,7 @@ export async function bootDatabase(o: BootOptions): Promise<BootedDatabase> {
     instance = new EmbeddedPostgres({
       databaseDir: dataDir, user: PG_USER, password: PG_PASSWORD, port, persistent: true,
       initdbFlags: ["--encoding=UTF8", "--locale=C"],
-      postgresFlags: [...flags, ...(process.env.SEARCH_PG_TUNE === "0" ? [] : tunedFlags())],
+      postgresFlags: [...flags, ...(process.env.SEARCHABLE_PG_TUNE === "0" ? [] : tunedFlags())],
       onLog: keep,
       onError: (m) => { keep(m); const t = String(m); if (/FATAL|PANIC/.test(t)) log(`embedded postgres: ${t.trim()}`); },
     });
@@ -314,7 +314,7 @@ export async function bootDatabase(o: BootOptions): Promise<BootedDatabase> {
   await ensureVectorSchema(db, capability);
   if (capability.mode === "hybrid") await retireEmbeddingCache(db, { log });
   const presence = await holdPresence(url);
-  if (adoptedPid) log(`Search will stop that Postgres (pid ${adoptedPid}) when it shuts down`);
+  if (adoptedPid) log(`Searchable will stop that Postgres (pid ${adoptedPid}) when it shuts down`);
 
   return {
     db, url, kind: "embedded", dataDir, port, capability, extDir, serverVersion: await serverVersion(db),
@@ -323,8 +323,8 @@ export async function bootDatabase(o: BootOptions): Promise<BootedDatabase> {
       await db.$client.end().catch(() => {});
       await presence?.end().catch(() => {});
       if (!instance && !adoptedPid) return;
-      // E-45/E-46: another Search on this data still holds its presence lock: leave Postgres running for it
-      if (await otherSearchLive(url)) { log("Another Search process still uses the embedded Postgres; leaving it running."); return; }
+      // E-45/E-46: another Searchable on this data still holds its presence lock: leave Postgres running for it
+      if (await otherSearchLive(url)) { log("Another Searchable process still uses the embedded Postgres; leaving it running."); return; }
       if (instance) { await instance.stop().catch((err) => log(`Could not stop the embedded Postgres: ${String(err)}`)); return; }
       const still = liveEmbedded(dataDir);
       if (!still || still.pid !== adoptedPid) return;
@@ -336,7 +336,7 @@ export async function bootDatabase(o: BootOptions): Promise<BootedDatabase> {
 
 const PRESENCE_KEY = "search_server_presence";
 
-/** Each Search process on an embedded Postgres holds a shared lock for its lifetime, so a stop can tell whether another is still live. */
+/** Each Searchable process on an embedded Postgres holds a shared lock for its lifetime, so a stop can tell whether another is still live. */
 async function holdPresence(url: string): Promise<pg.Client | null> {
   const c = new pg.Client({ connectionString: url });
   c.on("error", () => { /* Postgres stopped under us */ });

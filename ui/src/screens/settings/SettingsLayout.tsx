@@ -18,7 +18,7 @@ export function SettingsLayout() {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className={cn("mx-auto flex w-full flex-col gap-6 px-4 pb-12 pt-5 sm:px-6 sm:pt-7", "max-w-[960px]")}>
         <header className="flex flex-col gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+          <h1 className="text-xl font-display font-normal tracking-[-0.01em]">Settings</h1>
           <nav className="flex flex-wrap items-center gap-0.5 border-b border-border" aria-label="Settings sections">
             {TABS.map((t) => (
               <NavLink

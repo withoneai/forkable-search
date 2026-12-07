@@ -1,10 +1,10 @@
 // Log smoke (E-41): timestamps, repeats folded once a minute with a count, a failed query's
 // parameters never logged, and no token, query or item text in a real server's log after a
-// sign-in, searches, an OAuth sign-in and a failing request. Tmp SEARCH_HOME, own ports.
+// sign-in, searches, an OAuth sign-in and a failing request. Tmp SEARCHABLE_HOME, own ports.
 //
-//   SMOKE_PORT=52462 SMOKE_PG_PORT=55604 pnpm --filter @search/server exec tsx scripts/smoke-log.ts
+//   SMOKE_PORT=52462 SMOKE_PG_PORT=55604 pnpm --filter @searchable/server exec tsx scripts/smoke-log.ts
 
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { sql } from "drizzle-orm";
@@ -35,7 +35,7 @@ const check = (name: string, ok: boolean, detail?: unknown) => {
   const last = readFileSync(path, "utf8").trim().split("\n").at(-1) ?? "";
   check("the newest line is in server.log", last.startsWith("999 "), last.slice(0, 20));
   check("the default cap is 5 MB x 3", LOG_FILE.maxBytes === 5 * 1024 * 1024 && LOG_FILE.keep === 3);
-  // an existing file with loose permissions is tightened when Search opens it
+  // an existing file with loose permissions is tightened when Searchable opens it
   const g = rotatingFile(join(dir, "loose.log"));
   g("one"); g.close(); chmodSync(join(dir, "loose.log"), 0o644);
   const h = rotatingFile(join(dir, "loose.log")); h("two"); h.close();
@@ -68,7 +68,7 @@ const check = (name: string, ok: boolean, detail?: unknown) => {
 // 2. a real server's log after real use
 const PORT = Number(process.env.SMOKE_PORT ?? 52381);
 const home = mkdtempSync(join(tmpdir(), "search-smoke-log-"));
-chmodSync(home, 0o755); // as an older Search left it
+chmodSync(home, 0o755); // as an older Searchable left it
 const lines: string[] = [];
 const sink = makeLogger((l) => lines.push(l));
 const server = await startServer({ env: { HOME: home, PORT, PG_PORT: Number(process.env.SMOKE_PG_PORT ?? 55455), SECRETS: "file", ENV_DIR: home, UI_URL: undefined, ONE_CLIENT_ID: undefined }, serveUi: false, startScheduler: false, log: sink });
@@ -99,7 +99,7 @@ try {
   await fetch(`${base}/api/v1/search?q=${encodeURIComponent(SECRET_QUERY)}`, { headers: { authorization: `Bearer ${tok.access_token}` } });
   await fetch(`${base}/api/v1/search?q=x`, { headers: { authorization: "Bearer sat_notarealtokenatall" } });
   // E-53, E-54: the data folder is the person's alone, Postgres only on 127.0.0.1
-  check("SEARCH_HOME and its db folder are 0700", (statSync(home).mode & 0o777) === 0o700 && (statSync(join(home, "db")).mode & 0o777) === 0o700, ((statSync(home).mode & 0o777).toString(8)));
+  check("SEARCHABLE_HOME and its db folder are 0700", (statSync(home).mode & 0o777) === 0o700 && (statSync(join(home, "db")).mode & 0o777) === 0o700, ((statSync(home).mode & 0o777).toString(8)));
   const la = await server.deps.db.execute(sql`show listen_addresses`);
   check("the embedded Postgres listens on 127.0.0.1 only", (la.rows[0] as { listen_addresses: string }).listen_addresses === "127.0.0.1", la.rows);
   sink.flush();
@@ -116,7 +116,7 @@ try {
   await server.stop();
   rmSync(home, { recursive: true, force: true });
 }
-// 3. a server started the way pnpm dev and `search start` start it (no log option) keeps <home>/logs/server.log
+// 3. a server started the way pnpm dev and `searchable start` start it (no log option) keeps <home>/logs/server.log
 {
   const home3 = mkdtempSync(join(tmpdir(), "search-smoke-logfile-home-"));
   try {

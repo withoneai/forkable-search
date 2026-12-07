@@ -277,7 +277,7 @@ export interface NormalizedItem {
   refs: ResolvedRef[];
   is: ResolvedIs | null;
   deleted: boolean;
-  /** No date on the record at all: occurredAt is when Search first saw it, kept from run to run (D45). Never hashed. */
+  /** No date on the record at all: occurredAt is when Searchable first saw it, kept from run to run (D45). Never hashed. */
   occurredAtGuessed?: boolean;
 }
 
@@ -360,7 +360,7 @@ export type ErrorCode =
 export interface SettingsData {
   embedding: { provider: "local" | "openai" | "gemini" | "cohere" | "mistral-ai"; model: string; dims: 1536 };
   rerank: boolean;
-  /** Who writes (chat, answers, profile proposals): auto (Claude Code, else Codex, else One), a local CLI, or models through One. SEARCH_LOCAL_ENGINE wins; SEARCH_HOSTED=1 forces one. */
+  /** Who writes (chat, answers, profile proposals): auto (Claude Code, else Codex, else One), a local CLI, or models through One. SEARCHABLE_LOCAL_ENGINE wins; SEARCHABLE_HOSTED=1 forces one. */
   engine: "auto" | "claude-code" | "codex" | "one";
   /** Anthropic models through One (and the fallback when the local CLI fails). */
   chatModel: string;
@@ -374,7 +374,7 @@ export interface SettingsData {
   vipEntityIds: string[];
   lanesOn: boolean;
   paused: boolean;
-  /** The One plan whose per-minute limit Search keeps to: auto reads it off One's answers (Free until one arrives). */
+  /** The One plan whose per-minute limit Searchable keeps to: auto reads it off One's answers (Free until one arrives). */
   onePlan: OnePlan;
   /** Calls a minute when onePlan is "custom" (an Enterprise limit). */
   oneRpm: number | null;
@@ -384,13 +384,13 @@ export interface SettingsData {
 
 export type OnePlan = "auto" | "free" | "starter" | "pro" | "custom";
 
-/** GET /api/v1/one-plan: how Search is keeping to the plan right now. */
+/** GET /api/v1/one-plan: how Searchable is keeping to the plan right now. */
 export interface OnePlanStatus {
   plan: OnePlan;
   customRpm: number | null;
-  /** One's per-minute limit as Search understands it. */
+  /** One's per-minute limit as Searchable understands it. */
   limit: number;
-  /** What Search actually spends a minute (a share under the limit). */
+  /** What Searchable actually spends a minute (a share under the limit). */
   pace: number;
   /** Kept free for calls a person is waiting on. */
   reserved: number;

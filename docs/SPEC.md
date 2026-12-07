@@ -1,4 +1,4 @@
-# Search: build spec
+# Searchable: build spec
 
 Status: Phase 0 (2026-10-29). This file is authoritative. Where it differs
 from the research in `docs/research/`, from `AGENTS.md` notes, or from any
@@ -21,7 +21,7 @@ Conventions in this file:
 
 ## 1. Product
 
-Search is a personal search app. It indexes whatever the user connects through
+Searchable is a personal search app. It indexes whatever the user connects through
 One, keeps a hybrid keyword and semantic index in Postgres, and docks an AI on
 the right that reasons over the results, cites them and proposes better
 queries. It is a Forkable business: fork it, run it, own it.
@@ -33,7 +33,7 @@ queries. It is a Forkable business: fork it, run it, own it.
 | Built-in sources | HubSpot, Attio, Gmail, Outlook Mail, Google Calendar, Outlook Calendar, Notion, Linear, Slack, Teams, Granola (11). |
 | Any other source | Settings, Integrations, New profile: pick a platform from One's catalog, an LLM on the grant proposes a mapping profile, the user confirms, indexing starts. A new integration is a profile, never code. |
 | Search | Postgres full text plus pgvector, fused with Reciprocal Rank Fusion, filtered by operators, reranked by Jev. Keyword-only when pgvector is not available, with a clear note. |
-| AI | Chat dock on the right. Grounded only in items Search returned, every claim cited, proposes query refinements as chips. Runs on the grant (Anthropic through One). |
+| AI | Chat dock on the right. Grounded only in items Searchable returned, every claim cited, proposes query refinements as chips. Runs on the grant (Anthropic through One). |
 | Surfaces | Web UI, CLI (`search`), REST API with OAuth, MCP server with OAuth. Sign in with One behind every login. |
 | Sample | Acme Inc, keyless. `pnpm start` indexes an Acme world across all 11 sources and exits 0. |
 | License | MIT. |
@@ -61,7 +61,7 @@ reversed in this file.
 |---|---|---|
 | D1 | Built like Rill: `packages/core` + Hono `server` + Vite React `ui` + `cli`, pnpm workspace, Node 22, ESM, TypeScript strict. Keyboard-first, Cmd+K, light and dark, Access and Settings, write-only `/setup/connect`. | brief |
 | D2 | Personal index. Every platform call runs on the signed-in user's Connect grant: sync, Jev, LLMs and embeddings. No `ONE_SECRET`, no connection keys, no provider keys in `.env`. | brief, AGENTS.md |
-| D3 | Drizzle over Postgres. Embedded Postgres locally (data dir `~/.search/db`, port 55441), or any connection string in `SEARCH_DATABASE_URL`. Supabase must work. | brief |
+| D3 | Drizzle over Postgres. Embedded Postgres locally (data dir `~/.searchable/db`, port 55441), or any connection string in `SEARCHABLE_DATABASE_URL`. Supabase must work. | brief |
 | D4 | pgvector: we ship our own build. Darwin universal dylib built against PG 18.4 headers, committed in `packages/pgvector/` with a reproducible build script. Linux from PGDG prebuilt `.deb`s (extracted by script, checksummed) or the build script. Loaded with `extension_control_path` + `dynamic_library_path` on every boot. Capability check at boot. Keyword-only fallback with a Settings note. | brief, pgvector-embedded.md |
 | D5 | Embeddings through One on the grant. Default OpenAI `text-embedding-3-small`; Gemini, Cohere, Mistral selectable. One model per index, recorded on every vector. Sample mode uses a local deterministic embedder, labelled as such everywhere it shows. | brief |
 | D6 | 11 built-in profiles in `profiles/` using the action ids in `one-actions.md`. | brief |
@@ -70,11 +70,11 @@ reversed in this file.
 | D9 | New profile flow (the most important feature): catalog from public `/v1/available-connectors`, actions and docs via the grant (`listActions`, `getActionKnowledge` with `ioSchema`), an LLM proposes the map, the user confirms models, schedule, id field, included data and link template, save, indexing starts automatically. | brief |
 | D10 | Profiles live in Postgres with versions and the three-hash scheme from `cli-sync-study.md` §4.5. One declarative format, one engine. Incremental cursors, retries, rate-limit backoff, deletes and tombstones, per-source health, re-index on map change, Jev classification and reranking. | brief |
 | D11 | Profiles are shareable: built-ins in the repo, user profiles export and import as a file and by URL, contributable by PR. A skill `.claude/skills/add-search-profile/` lets a coding agent add a built-in profile end to end. | brief |
-| D12 | Search UX per `search-ux-mobbin.md` Part 2: source logos from `https://assets.withone.ai/connectors/<platform>.svg`, rich rows and preview per type, filters by source, type, person and date with operators, instant results, keyboard, AI chat docked right. | brief |
+| D12 | Searchable UX per `search-ux-mobbin.md` Part 2: source logos from `https://assets.withone.ai/connectors/<platform>.svg`, rich rows and preview per type, filters by source, type, person and date with operators, instant results, keyboard, AI chat docked right. | brief |
 | D13 | Surfaces: web UI, CLI, REST API with OAuth, MCP with OAuth. The MCP is the local Node and Hono equivalent of the blocks MCP: `@hono/mcp` + `@modelcontextprotocol/sdk`, DCR + PKCE, Postgres token tables. | brief |
 | D14 | Logo: an S in the Forkable letter system, made in the Forkable brand system (`design/brand/search/` in the Forkable repo). A placeholder S until then. | brief |
-| D15 | Ports: UI 5680, server 52289 (Connect redirect `http://localhost:52289/api/one/callback`), embedded Postgres 55441, landing site 5690. Data dir `~/.search`. Env prefix `SEARCH_`. | brief |
-| D16 | Packages `@search/core`, `@search/server`, `@search/ui`; CLI `@withone/search` with bin `search`. MIT. | brief |
+| D15 | Ports: UI 5680, server 52289 (Connect redirect `http://localhost:52289/api/one/callback`), embedded Postgres 55441, landing site 5690. Data dir `~/.searchable`, env prefix `SEARCHABLE_` (renamed 2026-12-07 from `~/.search` and `SEARCH_`; an existing `~/.search` moves there once and the old names are still read). | brief |
+| D16 | Packages `@searchable/core`, `@searchable/server`, `@searchable/ui`; CLI `@withone/searchable` with bin `search`. MIT. | brief |
 | D17 | Slack's 2025 non-Marketplace limit is designed in (§7.6). | brief |
 | D18 | Everything not run on a real grant is labelled fixture-verified. | brief |
 | D19 | Forkable contract files plus `one.connect.ts` and `pnpm connect`. | brief |
@@ -91,7 +91,7 @@ reversed in this file.
 | D30 | **Rerank is a second request.** `GET /search` answers from RRF at once; the UI then calls `POST /search/rerank`, and applies the new order only when the user has not moved the selection. | spec |
 | D31 | **Lanes** (Jev): `vip`, `needs_you`, `waiting`, `fyi`, `low`, shown as VIPs, Needs you, Waiting, FYI, Low. Filter with `lane:`. | spec |
 | D32 | **Sample new-profile flow** uses a fixture catalog entry for `zendesk` (real catalog slug, fixture actions). Fixture action ids are prefixed `sample::` and the engine refuses them outside sample mode, so they can never reach a live grant or an export. | spec |
-| D33 | **CLI talks to the REST API with OAuth** (`search login`: DCR as a public client, PKCE, loopback redirect on a random 127.0.0.1 port per RFC 8252). `search demo` alone runs in process with no server. | spec |
+| D33 | **CLI talks to the REST API with OAuth** (`searchable login`: DCR as a public client, PKCE, loopback redirect on a random 127.0.0.1 port per RFC 8252). `searchable demo` alone runs in process with no server. | spec |
 | D34 | **MCP tool names `search` and `fetch`** match what chat hosts expect for retrieval connectors, plus `get_entity`, `list_sources`, `ask`. Read-only. | spec |
 | D35 | **Forkable brand palette**, not Rill's blue: lime `#CCED73` as fill with black ink, never on white; light `#fbfdfc` with `#809d08` as the free-standing green; dark near black (`#0a0a0a`, cards `#161616`). | spec, AGENTS.md brand |
 | D36 | **Acme world characters follow the landing page** (`site/src/lib/sample.ts`): the user is Dana Oyelaran, Head of Sales at Acme Inc; Priya Shah at Globex; Mia Park and Theo Lund on Acme's team. | spec |
@@ -103,12 +103,12 @@ reversed in this file.
 | D42 | **Exact matches go first.** A query that is an email, a domain, an external id or a whole entity name puts that record ahead of RRF (`ResultRow.exact`). An exact title, or the query as a phrase in a title, adds one rank-1 hit to the RRF sum. | real-data review, 2026-10-30 |
 | D43 | **One row per human.** On text queries, records linked `is` to one entity fold into the best one, the other platforms in `alsoIn`. A person or company record nothing else mentions weighs 0.6. A profile's `is.allEmails` makes each of a record's 2 to 5 addresses a merge key (Attio people). When every word together finds nothing, a 1 to 3 word text gets the closest entity name by trigram (`didYouMean`). | real-data review, 2026-10-30 |
 | D44 | **Zero results fall back to any word**, said in `fallback: "or"`, when no semantic arm can stand in. Plain dates in the text ("last month", "in October", "this week") come back as `dateProposals`, chips that rewrite the query into `after:`/`before:`. Since D48 they are applied as understood filters instead; `dateProposals` is filled only when understanding is off (`understand=0`). | real-data review, 2026-10-30 |
-| D45 | **Dates are when things happened.** occurredAt falls back to the profile's updatedAt, then the record's own modified/updated/created keys, then the day Search first saw it (kept, never the fetch time, never hashed). Nothing more than two years out; an event that far out is not indexed. Google Calendar expands a year ahead (`timeMax`, filter `plus:`). Normalize version 2 re-maps every source once from raw payloads. | real-data review, 2026-10-30 |
+| D45 | **Dates are when things happened.** occurredAt falls back to the profile's updatedAt, then the record's own modified/updated/created keys, then the day Searchable first saw it (kept, never the fetch time, never hashed). Nothing more than two years out; an event that far out is not indexed. Google Calendar expands a year ahead (`timeMax`, filter `plus:`). Normalize version 2 re-maps every source once from raw payloads. | real-data review, 2026-10-30 |
 | D46 | **One source per account, named by its address.** An account call that learns an address relabels its connection's sources when One titled them with the platform name. The scheduler attaches connections that joined a grant every 10 minutes, and never adds a built-in where the user's own profile already calls the same list action. | real-data review, 2026-10-30 |
 | D47 | **Never pay twice for one search.** The browser keeps the last 20 result pages (results, Jev order, answer) per user for 30 minutes and renders them with no call, says so ("Saved results from 4 min ago", Refresh `⇧ R`), and quietly reruns only the cheap search to offer "N new results" without moving the list. The server keeps Jev rerank scores in Postgres per user, query and item until the item changes, keeps a late Jev answer, and runs one call per missing set. Refresh skips every cache. AI answers are not stored on the server. | real-data review, 2026-10-30 |
 | D48 | **The box reads plain sentences.** "emails from Priya last week" becomes `type:mail from:priya@globex.com after:... before:...` by hand-written rules in `packages/core/src/query/understand.ts` (`understandQuery`, pure, no I/O, browser-safe, about 0.1 ms a sentence against 5,000 people), checked against the user's own people, companies and connected platforms (`search/vocab.ts`, cached 30 s while the counts hold). Patterns: a connector and a name or tool (from, sent by, by, with, to, sent to, assigned to, cc, at a company, in/on/via a tool), possessives ("Priya's notes"), "me" and "I sent", a tool before a type ("slack messages"), type words (emails, meetings, events, deals, docs, notes, tickets, issues, tasks, messages, people, companies; a plural opens a sentence before a linking word, a singular only before a phrase that was read), states (unread, upcoming, open and my before deals or issues, past before meetings, "needs me" and "waiting on me" as `lane:needs-you`, "waiting for a reply" as `lane:waiting`, "with an attachment", VIPs) and the D44 dates. **Apply only when unambiguous; when in doubt, no filter** (a wrong filter empties the page with nothing on screen saying why, which is worse than no understanding): one match in a recognized pattern. These come back as `suggestions` with choices, never picked: two people with the name; a word that is a name and a connected tool of the same length ("from Notion" with a company Notion Labs); "from May" with a person May; a last name alone (offered only when it reads as a name: a capital, or nothing after it that makes a phrase, so "emails with price changes" stays words); a first name that is also a word or month ("grace", "will", "mark") unless it has a capital right after a connector with nothing after it; a tool name that is also a word ("slack", "linear", "teams", "notion") unless it has a capital or follows a type word ("messages in teams"), and any tool followed by a word that makes it an everyday phrase ("notes on linear algebra"); "with A and B" or "to A, B" (one filter with several values matches any of them, so "with A or B" is offered); a month still ahead this year ("in December" in November: December of last year or of this year, the year in the label). **Negation** ("not", "except", "without", "excluding", "other than", "isn't" and other n't words) turns the rest of its run around: nothing after it is ever applied, and a clear target right after the cue is offered as the exclusion ("Not from Priya Shah", `-from:...`). **Lists**: "from A and B", "from A, B and C" and "A or B" with any connector apply as one filter of several values; a list with a word that matches nobody is left as words. **One human, one chip**: records with the same name where at most one address is known (a chat account and a mail contact) collapse to one, filtered by the name; two addresses under a name are two people, and a record with no address then stays apart. **Names compare** with every combining mark removed on both sides (accents, Arabic hamza, Japanese voicing marks, full-width forms), and invisible marks between words count as space. Past the busiest 20,000 people and companies in memory, an exact full name or address in the sentence is looked up in the database. The list is dropped when sources, entities or merges change and is built once per user at a time. Never read: quoted text, filters, `#channel`, `@handle`, stop words ("from scratch", "with regards", "in progress", "notes from the meeting" keeps "from meeting" as words), a connector before a name that matches nobody. **A read sentence never loses what its words found**: once a filter is read, question and filler words leave the searched words ("what happened last week" lists that week, "anything from last week" too), the any-word fallback still runs with filters, a person or company read from words also reaches items with someone who works there (company) and items that name them but link no person (a note), and meaning reads the whole sentence. **Typed filters win:** a key typed in the box (`from:`, `in:`, `type:`, any date key, `is:`, `lane:`, `has:`) is never inferred again. **The box text never changes on its own**: the response says what was read (`understood`, with `phrase`, offsets, `filter`, `label`) and what was searched (`searchedAs`, `parsed`). Removing a chip quotes its phrase, "Search the exact words instead" quotes every phrase (quotes are always words), a choice writes its filter in place of the phrase, and editing a chip of a read key writes that phrase as its filter first. Recent searches keep the sentence as typed. When what is left of the sentence is only small words ("where are we" of "where are we with Globex", an empty English tsquery), the filters list on their own. When the leftover words match nothing under the filters, the filters list on their own too, and the page says so in a line naming the words (`fallback: "filters"`, `unmatched`); when only a few items have the words they come first. Each filter that hides items with the words says how many (`hiddenBy`, "X hides N" with Drop). Jev rerank reads the whole sentence, not what is left of it. **Defaults per surface:** on for the web app (a browser session on `GET /search`, `/search/count` and `POST /answer`); off for a bearer token (a script, an agent, the CLI), which sends exactly what it means and asks with `understand=1` (the CLI sends it so it agrees with the app); `understand=0` turns it off for anyone; off in core (`SearchRequest.understand` unset: count helpers, MCP) until a caller asks; MCP `search` stays off by default because agents write their own filters, and has an `understand` input (false by default) for the person's own words. **The list, the answer and the counts agree**: the answer strip reads the page the person sees (even an empty one) and never reruns the search another way, and the chat's proposal counts read the query the way the list does. **No LLM fallback**: the rules answer in the same request; a model would add seconds or a second round trip for a gain the choices already cover. **Dates in the browser's zone**: every search sends `tz` (IANA); date words and `after:2026-11-02` resolve in that zone, else the server's. | owner, 2026-11-12 |
 | D49 | **The first index is shown plainly.** While any source is on its first read (`status: "new"`, or `syncing` with no `lastSuccessAt`), home shows one panel: each tool with a bar and a count ("114 of about 1,080", "54 so far" without an estimate) and one sentence, "You can search now. Gmail is 40% in." (the tool furthest behind, then "and N more tools are on the way"). Home polls `GET /sources` every 2 s while it shows. A tool that stops before its first good read (`error`, `degraded`, `rate_limited`, `auth_needed`, `grant_blocked` with no `lastSuccessAt`) stays in the panel with its status word, why in plain words and what to do ("Needs sign-in · Slack asked for a new sign-in. Reconnect Slack in One, then update it here.", with a link to the tool), and the sentence says it stopped. "Everything is in" never shows while one has stopped. When the last tool is in, the panel goes and one notice says "Everything is in" with the item and tool counts. The mock plays it with `localStorage["search.mock.firstIndex"] = <start ms>`, and `localStorage["search.mock.firstIndexStop"] = "slack:auth_needed"` makes a tool stop. Saved results in the browser (D47) belong to the local day they were saved on. | owner, 2026-11-12 |
-| D50 | **The Connect app asks for everything** (supersedes D26). `one.connect.ts` is `ask: "everything"` (One CLI 2.14, `@withone/connect` 0.23): each person sees every tool they have, picks what Search may use and can narrow it; the CLI writes no `ONE_PERMISSION_SET`. A new source for a tool the person has not connected saves `awaiting_grant` on `pending:<platform>` and the New source sheet asks them to connect it in One; the app never changes, so `connect.extra.json` and `POST /profile-drafts/:id/widen-ask` are gone. Reading only is the code's job: every profile action stays `access: "read"`. The Gmail delete receipt runs on the Acme sample only, since a real grant may now allow it. `/setup/connect` asks once to update an app that still has a permission set. | owner, 2026-11-13 |
+| D50 | **The Connect app asks for everything** (supersedes D26). `one.connect.ts` is `ask: "everything"` (One CLI 2.14, `@withone/connect` 0.23): each person sees every tool they have, picks what Searchable may use and can narrow it; the CLI writes no `ONE_PERMISSION_SET`. A new source for a tool the person has not connected saves `awaiting_grant` on `pending:<platform>` and the New source sheet asks them to connect it in One; the app never changes, so `connect.extra.json` and `POST /profile-drafts/:id/widen-ask` are gone. Reading only is the code's job: every profile action stays `access: "read"`. The Gmail delete receipt runs on the Acme sample only, since a real grant may now allow it. `/setup/connect` asks once to update an app that still has a permission set. | owner, 2026-11-13 |
 | D51 | **Keep to the One plan.** One budget per user in `one.ts` (CONTRACT 19): 90% of the plan's per-minute limit, the person first, a quarter kept for them, 429 and 402 handled, a One plan card in Settings, General. | owner, 2026-11-13 |
 
 ---
@@ -138,11 +138,11 @@ search/
     judgments.json  matches.json  chat.json  rerank.json
     catalog/platforms.json  catalog/actions/<platform>.json  catalog/knowledge/<id>.json
     proposals/zendesk.tickets.json
-  packages/core/                 @search/core
-  packages/pgvector/             @search/pgvector (committed binaries + build scripts)
-  server/                        @search/server
-  ui/                            @search/ui
-  cli/                           @withone/search (bin search)
+  packages/core/                 @searchable/core
+  packages/pgvector/             @searchable/pgvector (committed binaries + build scripts)
+  server/                        @searchable/server
+  ui/                            @searchable/ui
+  cli/                           @withone/searchable (bin search)
   site/                          landing page (exists, port 5690, not deployed)
   docs/SPEC.md  docs/CONTRACT.md  docs/research/  docs/qa/  docs/profiles.md
   .claude/skills/add-search-profile/SKILL.md
@@ -163,9 +163,9 @@ search/
 Runtime picture (local):
 
 ```
-browser (5680 dev / 52289 prod) ──REST + SSE──> server :52289 ──> Postgres :55441 (embedded) or SEARCH_DATABASE_URL
+browser (5680 dev / 52289 prod) ──REST + SSE──> server :52289 ──> Postgres :55441 (embedded) or SEARCHABLE_DATABASE_URL
 CLI ──OAuth bearer──> server :52289                              │
-MCP host ──OAuth bearer──> server :52289/mcp                      └─ pgvector from ~/.search/pg-ext/vector-0.8.7-pg18
+MCP host ──OAuth bearer──> server :52289/mcp                      └─ pgvector from ~/.searchable/pg-ext/vector-0.8.7-pg18
 server scheduler (in process) ──one.call──> @withone/connect runAction (user's grant) ──> One ──> provider
 ```
 
@@ -595,7 +595,7 @@ answer that carries the user's own address feeds `self_addresses`.
 | Embed (sample) | none | none | `local:hash-v1`: deterministic feature hashing (word unigrams and bigrams, char trigrams, signed hash into 1536 dims, L2 normalized). Not semantic. Every place it shows says "Sample embedder (local, not semantic)". |
 | Chat, answer strip | `anthropic` | `conn_mod_def::GJfJ6hmtpYo::zy68VQHpRFmqayjAzxkjDA` POST `/messages` | `claude-sonnet-5-5`, header `anthropic-version: 2023-06-01`, `tools` for search and propose |
 | Profile proposal | `anthropic` | same | `claude-haiku-5-5` |
-| Jev | `typesafe` | `conn_mod_def::GNh4bXcHPaU::V2ndvy5CQJmYHvkElwVM_w` POST `/v1/systemone` | `jev-latest` (`SEARCH_JEV_MODEL` overrides) |
+| Jev | `typesafe` | `conn_mod_def::GNh4bXcHPaU::V2ndvy5CQJmYHvkElwVM_w` POST `/v1/systemone` | `jev-latest` (`SEARCHABLE_JEV_MODEL` overrides) |
 
 The model id string stored on every vector is `<provider>:<model>@<dims>`
 (e.g. `openai:text-embedding-3-small@1536`). Changing the model in Settings
@@ -660,7 +660,7 @@ After any 429 the bucket is drained to zero (shared backoff).
 Source-level backoff: `next_run_at = now + min(every * 2^consecutive_failures, 6h)`
 with jitter 10%. Success resets the counter. Schedules are jittered by up to
 10% of `every`. The scheduler tick runs every 30 s and starts at most 4 runs
-at once per process (`SEARCH_SYNC_CONCURRENCY`).
+at once per process (`SEARCHABLE_SYNC_CONCURRENCY`).
 
 ### 7.3 Incremental strategies
 
@@ -722,7 +722,7 @@ One's Slack app is Marketplace-listed is unknown (open question Q1). Design:
 | Backfill | `settings.backfill` default 30d (limited) / 365d (marketplace). |
 | Replies | only when `reply_count > 0` and the thread was updated since the watermark; they share the 1/min bucket. |
 | Expected speed (limited) | about 900 messages an hour; the first-run estimate line says so ("Slack indexes slowly on this plan: about 900 messages an hour"). |
-| Detection | if a history call returns 429 with `Retry-After` near 60 s while tier is `marketplace`, Search switches the source to `limited` and records why. |
+| Detection | if a history call returns 429 with `Retry-After` near 60 s while tier is `marketplace`, Searchable switches the source to `limited` and records why. |
 | Fallback idea (not v1) | Search Messages `GJ7IAjr_Sns::-NYvPOrhQ_qbz8B8XmsJRg` as a live fallback for unindexed channels (find only, not loaded). |
 
 ---
@@ -917,7 +917,7 @@ in core; the UI chips are a view over `ParsedQuery` (two-way binding).
 | Step | Screen | Server calls |
 |---|---|---|
 | 1 Source | Palette picker (search, rows with logo, name, the connection it would use; groups "In your grant", "Not in this app yet", D26), then on the same step the platform's models grouped from One's catalog with no AI (`mapper/models.ts`; suggested first, built-ins marked). "Map N models" runs docs, one dry run and the proposal for the picked models only (2026-10-29). | `GET /catalog/platforms?q=`, `POST /profile-drafts`, `POST /profile-drafts/:id/models` |
-| 2 Check | Merged Fields, Identity and Review (2026-10-30, after a design-critic review): three sample records as result rows with Open in the platform, anything to fix in plain words with "Fix in fields" / "Fix in Advanced" and "Ask AI to fix", then Name, Refresh, Start from and Searchable text. "Edit fields" opens the map table (source field by name and path, samples, Search field, format; Skip pinned first). "Advanced" holds record id, the Open link (an API address warns) and the title when empty. The primary only ever says what it does (`Save and start indexing`, Cmd+Enter); a "N things to fix" link beside it jumps to the problems. The assistant is closed until asked; its starters are the open problems. | `PATCH /profile-drafts/:id` then `POST /profile-drafts/:id/validate` on every edit, `POST /profile-drafts/:id/preview`, `POST /profile-drafts/:id/save` |
+| 2 Check | Merged Fields, Identity and Review (2026-10-30, after a design-critic review): three sample records as result rows with Open in the platform, anything to fix in plain words with "Fix in fields" / "Fix in Advanced" and "Ask AI to fix", then Name, Refresh, Start from and Searchable text. "Edit fields" opens the map table (source field by name and path, samples, Searchable field, format; Skip pinned first). "Advanced" holds record id, the Open link (an API address warns) and the title when empty. The primary only ever says what it does (`Save and start indexing`, Cmd+Enter); a "N things to fix" link beside it jumps to the problems. The assistant is closed until asked; its starters are the open problems. | `PATCH /profile-drafts/:id` then `POST /profile-drafts/:id/validate` on every edit, `POST /profile-drafts/:id/preview`, `POST /profile-drafts/:id/save` |
 
 Disabled primary buttons say what is missing ("Pick at least one model",
 "Title needs a field", "Link template does not resolve on 2 of 5 samples").
@@ -949,7 +949,7 @@ Model: `claude-haiku-5-5` through One (D24). `max_tokens` 4,000,
 `packages/core/src/mapper/prompt.ts`):
 
 ```
-You map one platform's list actions into Search profiles. Output JSON only,
+You map one platform's list actions into Searchable profiles. Output JSON only,
 matching the ProposalOutput schema you are given. Rules:
 - Use only action ids from the candidates. Never invent ids, paths or fields.
 - Every path must exist in the sample responses (path grammar: a.b, a[0], a[-1], a[], a[name=X]).
@@ -1017,7 +1017,7 @@ drive the source detail screen.
 | Export | `GET /profiles/:id/export` -> `SearchProfilePack` JSON file (no `author` user id, no connection, no account vars) |
 | Import file or paste | `POST /profiles/import` `{ pack }` -> validation report and a diff against any installed copy; confirm with `POST /profiles/import/:importId/accept` |
 | Import URL | `POST /profiles/import` `{ url }`; https only, fetched server-side, 256 KB cap, 5 s timeout, no redirects to private addresses |
-| Contribute | copy the pack into `profiles/<platform>/pack.json`, set `author: "community"`, run `pnpm --filter @search/core test:profiles`, open a PR. `docs/profiles.md` explains it. |
+| Contribute | copy the pack into `profiles/<platform>/pack.json`, set `author: "community"`, run `pnpm --filter @searchable/core test:profiles`, open a PR. `docs/profiles.md` explains it. |
 | Agent | `.claude/skills/add-search-profile/SKILL.md` (Phase 5): find actions with the One CLI, load docs, write the pack, write fixtures shaped from the documented response, run the profile test, add the manifest lines, update the docs table. |
 
 ---
@@ -1133,27 +1133,27 @@ mailbox to source. Exact signature in `CONTRACT.md` §5.
 | Concern | Rule |
 |---|---|
 | Entry | `server/src/node.ts` `startServer({ env?, log?, startScheduler? })`, ported from Rill: load env, refuse to start if 52289 is busy (redirect is registered once), boot database (§13.1), Connect store, deps, `createApp`, serve on 127.0.0.1, start scheduler and workers. |
-| Dev | `SEARCH_UI_URL` (set by `pnpm dev`) makes every non-`/api`, non-OAuth, non-`/mcp` path 302 to Vite on 5680. Prod serves `ui/dist` with SPA fallback. |
+| Dev | `SEARCHABLE_UI_URL` (set by `pnpm dev`) makes every non-`/api`, non-OAuth, non-`/mcp` path 302 to Vite on 5680. Prod serves `ui/dist` with SPA fallback. |
 | Session | cookie `search_sid` (httpOnly, SameSite=Lax, Secure on https, 400 days). Lazy user creation. |
 | Bearer | `Authorization: Bearer` on `/api/v1/*` and `/mcp` resolves the user from `oauth_tokens`; the cookie path is the browser's. A request never takes a user id from its body. |
 | Connect | `createOneConnect` key mode with `userStore` over `connect_users`; sign-in through `startAuthorization` / `completeAuthorization` in Hono directly (the blocks MCP pattern), which also serves the OAuth flows. `onConnected`: forget grant cache, whoami + `/users/me`, account merge (cu_, then One user id, then email), then `ensureSources(user)` (one source per indexable connection per enabled built-in profile) and kick first runs off the request path. |
-| Setup | `/api/v1/setup/connect` write-only, Keychain service `search.connect` else `~/.search/connect.env` 0600; localhost-only. Reconcile with `.env` written by `pnpm connect` as on Rill's Connect-from-code branch (`.env` client id wins for ids; secrets from the store when its client id matches). |
+| Setup | `/api/v1/setup/connect` write-only, Keychain service `search.connect` else `~/.searchable/connect.env` 0600; localhost-only. Reconcile with `.env` written by `pnpm connect` as on Rill's Connect-from-code branch (`.env` client id wins for ids; secrets from the store when its client id matches). |
 | Scheduler | 30 s tick: due sources (`next_run_at <= now`, not paused, not auth_needed/grant_blocked), at most 4 concurrent runs; workers: embed (batch 128, every 5 s while pending), classify (batch 8), entity match (every 60 s), remap (when `map_hash` differs), cleanup (expired OAuth rows hourly, ledger older than 90 days daily). |
 | SSE | `GET /api/v1/events` per user: `source`, `run`, `index`, `entity`, `health`, `ledger`. Chat streams on its own endpoint. |
 | Errors | `{ error: { code, message, data? } }`; codes in `CONTRACT.md` §8. |
 
 ### 13.1 Database boot
 
-1. `SEARCH_DATABASE_URL` set: connect (`pg` Pool, `max 5`), detect where
+1. `SEARCHABLE_DATABASE_URL` set: connect (`pg` Pool, `max 5`), detect where
    `vector` lives and set `search_path` per connection when needed, migrate,
    capability check (§4.13 / pgvector-embedded.md "Capability detection").
    Supabase: use the session pooler or direct connection (port 5432); the
    transaction pooler (6543) is refused at boot with a clear message because
    `pg` advisory locks and session settings need a session.
-2. Else embedded: `resolvePgvector(home)` copies `@search/pgvector` for this
-   platform into `~/.search/pg-ext/vector-0.8.7-pg18/` (atomic rename), then
+2. Else embedded: `resolvePgvector(home)` copies `@searchable/pgvector` for this
+   platform into `~/.searchable/pg-ext/vector-0.8.7-pg18/` (atomic rename), then
    `EmbeddedPostgres` with `postgresFlags: ["-c", "extension_control_path=$system:<ext>/share", "-c", "dynamic_library_path=$libdir:<ext>/lib"]`,
-   data dir `~/.search/db`, port 55441 (first free at or after), initdb only
+   data dir `~/.searchable/db`, port 55441 (first free at or after), initdb only
    when `PG_VERSION` is missing, `hydrateEmbeddedSymlinks` from Rill. A live
    server found through `postmaster.pid` is reused only when
    `show dynamic_library_path` includes the ext dir; otherwise it is
@@ -1167,11 +1167,11 @@ mailbox to source. Exact signature in `CONTRACT.md` §5.
 
 | Part | Rule |
 |---|---|
-| Grounding | The assistant sees only items Search returned: the current query's top results plus anything it searches for itself. Context per item: number, kind, source, title, date, people, url, best chunks (1,200 chars total). Max 12 items in context per round. |
+| Grounding | The assistant sees only items Searchable returned: the current query's top results plus anything it searches for itself. Context per item: number, kind, source, title, date, people, url, best chunks (1,200 chars total). Max 12 items in context per round. |
 | Tools (Anthropic `tools`) | `search({ query })` runs `hybridSearch` for the user and appends new numbered items (max 3 calls per answer); `propose_query({ query, reason })` returns a refinement for the UI; `answer({ text, citations, followups })` ends the turn. |
 | Citations | Markers `[n]` in text. Server checks every `n` exists in the context, drops unknown ones, maps each to `{ n, itemId, chunkId?, quote }` (quote = the sentence span from the chunk that best matches the claim by trigram similarity). |
 | Groundedness | An answer with zero citations while context is non-empty is retried once with "cite or say you could not find it". Still none: shown with "Not grounded in your results" and `grounded: false`. "I could not find that in your sources" is a valid answer. |
-| Refinement chips | `propose_query` becomes a `QueryProposal { query, diff: [{ op: "+"|"-", clause }], count, reason }`; `count` is computed by the server with a filters-only count. Apply rewrites the box (Cmd+Enter); "Search in chat only" runs it inside the chat. The page never changes without a keypress. |
+| Refinement chips | `propose_query` becomes a `QueryProposal { query, diff: [{ op: "+"|"-", clause }], count, reason }`; `count` is computed by the server with a filters-only count. Apply rewrites the box (Cmd+Enter); "Searchable in chat only" runs it inside the chat. The page never changes without a keypress. |
 | Follow-ups | 2 or 3 short questions, shown as rows above the composer. |
 | On the grant | `anthropic` connection required; missing shows "The assistant needs Anthropic in your grant" with Add in One. Every call is a ledger row with actor `assistant`. |
 | Answer strip | Question-shaped queries (`?`, who/what/when/where/why/how/did/does) on the results page call `POST /answer` (same pipeline, one round, no tools) and render above the list without blocking it. |
@@ -1247,19 +1247,19 @@ The `?` sheet and the palette render from one `keymap.ts` table.
 
 | Where | Copy |
 |---|---|
-| Nothing connected | "Search reads the tools you connect. Add one to start." plus connector tiles and "Try the Acme sample" |
+| Nothing connected | "Searchable reads the tools you connect. Add one to start." plus connector tiles and "Try the Acme sample" |
 | First index | Home panel (D49): "You can search now. Gmail is 40% in." with a bar and "1,240 of about 3,000" per tool; one "Everything is in" notice at the end |
 | Empty results | "Nothing matched `<query>` in N sources." plus fix buttons |
 | Keyword-only | Settings and a one-time banner: "Semantic search is off. <reason>." with the one SQL line for external databases |
-| Sample embedder | "Sample embedder (local, not semantic)" in Settings, Search and in the demo output |
+| Sample embedder | "Sample embedder (local, not semantic)" in Settings, Searchable and in the demo output |
 | Needs sign-in | "Slack needs you to sign in again. Indexing stopped 2h ago." Reconnect |
-| Not in grant | "Search was not granted <action> on <platform>." Manage in One |
-| Rate limited | "Slack is rate limiting Search. Trying again at 10:42." |
+| Not in grant | "Searchable was not granted <action> on <platform>." Manage in One |
+| Rate limited | "Slack is rate limiting Searchable. Trying again at 10:42." |
 | Load failed | Rill's `LoadError` with Retry, never an empty list |
 
 ### 15.7 Logo
 
-The Search mark is the S from the Forkable letter system (kit in
+The Searchable mark is the S from the Forkable letter system (kit in
 the Forkable repo's `design/brand/search/`, shipped 2026-10-29).
 `node scripts/sync-brand.mjs` copies it into `ui/` and `site/` (marks into
 `src/assets/brand/`, favicons, icons and the OG card into `public/`).
@@ -1296,7 +1296,7 @@ OAuth scopes:
 `/.well-known/oauth-authorization-server`,
 `/.well-known/oauth-protected-resource` (resources `<origin>/mcp` and
 `<origin>/api/v1`). PKCE S256 only. Public clients
-(`token_endpoint_auth_method: none`) allowed. Issuer `SEARCH_PUBLIC_URL`
+(`token_endpoint_auth_method: none`) allowed. Issuer `SEARCHABLE_PUBLIC_URL`
 (default `http://localhost:52289`). Flow: `/authorize` stores
 `oauth_pending`, sets `search_oauth_pending` cookie, renders `/oauth/consent`;
 Continue runs `startAuthorization` to One's three-step consent;
@@ -1304,25 +1304,25 @@ Continue runs `startAuthorization` to One's three-step consent;
 `onConnected`, mints the code, redirects to the client. A browser that already
 has a signed-in `search_sid` skips One and goes straight from consent to code.
 
-### 16.3 CLI (`@withone/search`, bin `search`)
+### 16.3 CLI (`@withone/searchable`, bin `search`)
 
 | Command | Does |
 |---|---|
 | `search` / `search start` | start the server and open the browser |
-| `search demo` | keyless Acme demo in process, exits 0 (`pnpm start` runs this) |
-| `search login [--server URL]` | OAuth (DCR public client, PKCE, loopback redirect); token in `~/.search/cli-token.json` 0600 |
-| `search logout`, `search whoami` | |
+| `searchable demo` | keyless Acme demo in process, exits 0 (`pnpm start` runs this) |
+| `searchable login [--server URL]` | OAuth (DCR public client, PKCE, loopback redirect); token in `~/.searchable/cli-token.json` 0600 |
+| `searchable logout`, `searchable whoami` | |
 | `search "<query or sentence>" [--json] [--limit N] [--source s] [--type t] [--exact]` | query; prints rows (source, type, title, date, url), `--json` prints `SearchResponse`. Sends `understand=1` and `tz`: plain phrases are read as filters in this computer's time zone, with one line saying what was understood and any choices offered; `--exact` sends `understand=0` |
-| `search ask "<question>" [--json]` | one chat turn, prints answer with numbered sources |
-| `search open <itemId>` | opens the item's url |
-| `search sources [list\|sync <id>\|pause <id>\|resume <id>]` | |
-| `search profiles [list\|export <id> [file]\|import <file\|url>\|validate <file>]` | `validate` runs offline schema checks plus fixture checks when fixtures exist |
-| `search fetch <id> [--json]` | the full text of one item |
-| `search install [<agent>] [--remove]` | adds Search to Claude Code, Codex, Cursor or Claude Desktop (the Agents screen's code); no agent lists them |
-| `search mcp [--server URL] [--as <agent>] [--home DIR]` | stdio MCP bridge to `/mcp` with the CLI's sign-in, or with the agent's own (from Connect, else through the browser on first start); answers while Search is down and recovers when it is up |
-| `search mcp-config [--client claude-code\|codex\|cursor\|vscode\|claude-desktop\|json]` | prints the config snippet for `http://localhost:52289/mcp` |
+| `searchable ask "<question>" [--json]` | one chat turn, prints answer with numbered sources |
+| `searchable open <itemId>` | opens the item's url |
+| `searchable sources [list\|sync <id>\|pause <id>\|resume <id>]` | |
+| `searchable profiles [list\|export <id> [file]\|import <file\|url>\|validate <file>]` | `validate` runs offline schema checks plus fixture checks when fixtures exist |
+| `searchable fetch <id> [--json]` | the full text of one item |
+| `searchable install [<agent>] [--remove]` | adds Searchable to Claude Code, Codex, Cursor or Claude Desktop (the Agents screen's code); no agent lists them |
+| `searchable mcp [--server URL] [--as <agent>] [--home DIR]` | stdio MCP bridge to `/mcp` with the CLI's sign-in, or with the agent's own (from Connect, else through the browser on first start); answers while Searchable is down and recovers when it is up |
+| `searchable mcp-config [--client claude-code\|codex\|cursor\|vscode\|claude-desktop\|json]` | prints the config snippet for `http://localhost:52289/mcp` |
 
-In a fork the bin runs as `pnpm run search <args>` from the repo root.
+In a fork the bin runs as `pnpm searchable <args>` from the repo root.
 
 Exit codes: 0 ok, 1 error, 2 usage, 3 not signed in, 4 server not running.
 
@@ -1343,28 +1343,28 @@ the operator grammar in five lines. Tools:
 
 Hosts drop `structuredContent` when `isError` is set, so errors return text
 only. Every description has a "Use this when" line; `instructions` say when to
-reach for Search and how to page.
+reach for Searchable and how to page.
 
 ### 16.5 Agents
 
 Connecting a coding agent is one click on Settings, Agents (also in the
-sidebar) or one pasted sentence, `Set up Search for me with
+sidebar) or one pasted sentence, `Set up Searchable for me with
 http://localhost:52289/start.md`. The server serves `/start.md` (the steps an
-agent follows to add Search to itself and check it with `list_sources`),
+agent follows to add Searchable to itself and check it with `list_sources`),
 `/skill.md` and `/.well-known/agent-skills/search/SKILL.md` (when to reach for
-Search and how to use each tool), the skills index and `/llms.txt`. Cards for
+Searchable and how to use each tool), the skills index and `/llms.txt`. Cards for
 Claude Code, Codex, Cursor and Claude Desktop show found or not, Connect, the
 one step left, Connected with the last use, and Remove; "Any other agent" shows
 the MCP address and generic JSON. Connect never writes a token; each agent
-signs in with Search's OAuth. For Claude Code, Cursor and Claude Desktop the
+signs in with Searchable's OAuth. For Claude Code, Cursor and Claude Desktop the
 Connect click also signs the agent in (an OAuth client per agent, bound to
 `/mcp`), so there is nothing to type; Codex signs itself in through a browser
-tab. Search only ever changes its own entries and its own skill. Details, safety
+tab. Searchable only ever changes its own entries and its own skill. Details, safety
 rules and tests in CONTRACT 18. Windows paths are written from reading only and
 are not verified. Remote chat apps cannot reach `127.0.0.1`. Codex and any agent added by hand
 use `http://localhost:52289/mcp` directly; Claude Code, Cursor and Claude
-Desktop added from the Agents screen or `search install` run the stdio bridge
-(`search mcp` through `cli/bin/search-mcp`). Every bridge and CLI process shares one token
+Desktop added from the Agents screen or `searchable install` run the stdio bridge
+(`searchable mcp` through `cli/bin/searchable-mcp`). Every bridge and CLI process shares one token
 file per server: a refresh runs under a file lock and re-reads the file first,
 and the server's 30 s refresh grace covers a process that died after the
 rotation and before the write. An agent sign-in belongs to the account that
@@ -1379,7 +1379,7 @@ hosted build (not in this spec).
 |---|---|
 | `forkable.json` | `{ "starter": "0.1.1", "forkedFrom": null, "name": "search", "tagline": "One search box for everything you connect", "sample": "Acme Inc", "welcome": "forkable/welcome.mjs" }` |
 | `connect.manifest.json` | every action `one.call` can make: all built-in profile actions (`access: read`, `usedBy` the pack path, one-line `reason`), the four embedding actions, Anthropic messages, TypeSafe systemone, account actions, One's `user:profile:read` (`platform: "one"`), and one `grant: false` write (`gmail` delete message `conn_mod_def::GJ3ocgKltKQ::s8UCfiDLSaO9w9oPU32TYA`) for the Access receipt. A test fails when a profile or core file names an action missing from the manifest. |
-| `one.connect.ts` | Rill's Connect-from-code shape: reads the manifest, skips `platform: "one"` and `grant: false`, merges `connect.extra.json` action ids into the custom ask, older read-only platform entries as `read-only` (D26), `name: "Search"`, `redirectUris: ["http://localhost:52289/api/one/callback"]`, `reason` (under 200 chars), placeholder logo URL until the S mark exists. |
+| `one.connect.ts` | Rill's Connect-from-code shape: reads the manifest, skips `platform: "one"` and `grant: false`, merges `connect.extra.json` action ids into the custom ask, older read-only platform entries as `read-only` (D26), `name: "Searchable"`, `redirectUris: ["http://localhost:52289/api/one/callback"]`, `reason` (under 200 chars), placeholder logo URL until the S mark exists. |
 | `connect.extra.json` | `{ "platforms": {} }`; written by the New profile flow |
 | `scripts/connect.mjs` + `"connect"` script | `pnpm connect` runs `one --agent connect create` |
 | `agents/indexer.md` | Job: keep the index fresh. Trigger: scheduler. Judgment: Jev classification and entity match. Actions: the manifest's read actions. Never: write to any platform, read outside the grant, store secrets. |
@@ -1388,7 +1388,7 @@ hosted build (not in this spec).
 | `local/profile.md` | frontmatter `for: "{{FOR}}"`, `in: "{{IN}}"`; body: who searches, which tools matter locally |
 | `gtm/positioning.md`, `gtm/skills/` | positioning, launch-post, landing-copy, demo-video, creator-outreach, seo-geo, pricing, launch-checklist; drafts to `gtm/out/`, never posted |
 | `forkable/welcome.mjs` | dependency-free, `--dir`, `--pm`, prints the S mark (placeholder glyph), source logos as text chips, three steps: open the sample (`pnpm dev`, http://localhost:5680), `/setup/connect` then sign in, files to edit (`profiles/`, `connect.manifest.json`); 80 columns, honours `NO_COLOR`/`CI` |
-| `.env.example` | `ONE_CLIENT_ID=`, `ONE_PERMISSION_SET=`, `ONE_REDIRECT_URI=http://localhost:52289/api/one/callback`, commented `SEARCH_DATABASE_URL=`; no secrets |
+| `.env.example` | `ONE_CLIENT_ID=`, `ONE_PERMISSION_SET=`, `ONE_REDIRECT_URI=http://localhost:52289/api/one/callback`, commented `SEARCHABLE_DATABASE_URL=`; no secrets |
 | `LICENSE` | MIT |
 
 Writing order in README and welcome: fork a working search business, its
@@ -1401,7 +1401,7 @@ integrations and Sign in with One come built in, Secured by One in one line.
 Target shape (numbers come from the fixtures; times relative):
 
 ```
-Search · keyless demo · Acme Inc sample
+Searchable · keyless demo · Acme Inc sample
 Database   embedded Postgres 18.4 on 55441 · hybrid (pgvector 0.8.7)
 Embedder   Sample embedder (local, not semantic) · local:hash-v1@1536
 
@@ -1442,7 +1442,7 @@ Ask "Where are we with Globex?"
   [3] Granola · Globex contract review
   Refine: + with:globex.com + after:14d   (7 results)
 
-Access   Search reads only. Gmail · delete   declined, 403
+Access   Searchable reads only. Gmail · delete   declined, 403
 Next: pnpm dev, then open http://localhost:5680
 ```
 
@@ -1462,9 +1462,9 @@ branch. No push, no deploy, no publish without the owner's approval.
 | Phase | Scope | Done when |
 |---|---|---|
 | 0 | Research (5 docs), SPEC, CONTRACT | This commit. |
-| 1 Core | Workspace skeleton; `@search/core` schema + migrations + vector schema; `@search/pgvector` with the darwin universal dylib at 0.8.7 (build script, `SHA256SUMS`), Linux `.so` from PGDG via `scripts/fetch-pgdg.mjs` (or documented as keyword-only until done); boot with capability check; `one.call` with fixture mode; path, template, predicate and expression engine; decoders; profile zod schema + JSON Schema generation + three hashes; engine stages with retries, backoff, cursors, partitions, tombstones, health; entity resolution (deterministic); chunker; embedders (local hash, OpenAI, Gemini, Cohere, Mistral request builders); hybrid search + query parser; all 11 built-in packs with D40's account ids found; Acme fixtures for all 11 sources; `search demo`. | `pnpm start` exits 0 with the §18 shape on embedded Postgres with pgvector, and again with `SEARCH_FORCE_KEYWORD=1` (keyword-only); `pnpm --filter @search/core test` covers: path grammar (CLI cases ported), templates and filters, predicates, each decoder, each strategy (asc and desc watermark, delta with 410 reset, full with reconcile guards), retry table rows (429 Retry-After, 5xx, 401, 403 grant, 404 tombstone), token bucket sharing, hashes (map change re-maps with zero calls, fetch change resets cursors), entity fan-out guard and free-mail rule, RRF ordering, every operator in §9.3; each built-in pack passes `test:profiles` on its fixtures; an external-database run against a scratch Postgres URL passes. |
+| 1 Core | Workspace skeleton; `@searchable/core` schema + migrations + vector schema; `@searchable/pgvector` with the darwin universal dylib at 0.8.7 (build script, `SHA256SUMS`), Linux `.so` from PGDG via `scripts/fetch-pgdg.mjs` (or documented as keyword-only until done); boot with capability check; `one.call` with fixture mode; path, template, predicate and expression engine; decoders; profile zod schema + JSON Schema generation + three hashes; engine stages with retries, backoff, cursors, partitions, tombstones, health; entity resolution (deterministic); chunker; embedders (local hash, OpenAI, Gemini, Cohere, Mistral request builders); hybrid search + query parser; all 11 built-in packs with D40's account ids found; Acme fixtures for all 11 sources; `searchable demo`. | `pnpm start` exits 0 with the §18 shape on embedded Postgres with pgvector, and again with `SEARCHABLE_FORCE_KEYWORD=1` (keyword-only); `pnpm --filter @searchable/core test` covers: path grammar (CLI cases ported), templates and filters, predicates, each decoder, each strategy (asc and desc watermark, delta with 410 reset, full with reconcile guards), retry table rows (429 Retry-After, 5xx, 401, 403 grant, 404 tombstone), token bucket sharing, hashes (map change re-maps with zero calls, fetch change resets cursors), entity fan-out guard and free-mail rule, RRF ordering, every operator in §9.3; each built-in pack passes `test:profiles` on its fixtures; an external-database run against a scratch Postgres URL passes. |
 | 2 Server + UI | Server (boot, sessions, Connect sign-in, setup store and screen, scheduler and workers, all REST routes for search, items, entities, chat, sources, profiles, drafts, catalog, settings, access, SSE); UI (home, results, preview, filters and chips with two-way binding, palette, chat dock with citations and proposals, Settings with Integrations table, source detail, New profile sheet end to end on the sample Zendesk catalog, Access, setup/connect, start). | `pnpm dev` serves 5680 and 52289; a Playwright smoke (`scripts/smoke-ui.mjs`) runs: sample sign-in, search with an operator, chip toggles rewrite the box, preview opens, chat answer with 3 citations, Apply a proposal, New profile for Zendesk to saved source with a first run, Access lists the grant; `server/scripts/smoke-api.ts` hits every route on the sample; a stubbed-grant smoke (Rill's `smoke-whoami` pattern) covers `onConnected`, account merge and source creation. |
-| 3 CLI, API OAuth, MCP OAuth | OAuth server on Postgres, bearer on REST and `/mcp`, MCP tools, CLI commands, Settings, API (clients, revoke). | `server/scripts/smoke-oauth.ts`: DCR, authorize with pending cookie, stubbed Connect callback, code, token, refresh rotation, reuse revokes family, revoked token 401; `search login` then `search "globex"` and `search ask` against a running server on the sample; MCP Inspector (or the SDK client in a script) lists the 5 tools and runs each on the sample; `search mcp-config --client claude-code` output works in Claude Code locally. |
+| 3 CLI, API OAuth, MCP OAuth | OAuth server on Postgres, bearer on REST and `/mcp`, MCP tools, CLI commands, Settings, API (clients, revoke). | `server/scripts/smoke-oauth.ts`: DCR, authorize with pending cookie, stubbed Connect callback, code, token, refresh rotation, reuse revokes family, revoked token 401; `searchable login` then `search "globex"` and `searchable ask` against a running server on the sample; MCP Inspector (or the SDK client in a script) lists the 5 tools and runs each on the sample; `searchable mcp-config --client claude-code` output works in Claude Code locally. |
 | 4 Jev, entities, quality | Classification worker and lanes, entity match worker and the possible-match UI, Jev rerank, answer strip, empty and error states, keyboard sheet, light and dark polish, 1024/1280/1536 layouts. | Sample judgments drive lanes (`lane:` filters return the fixture's expected counts); match fixture merges Priya and leaves one pending pair visible; rerank changes the order of at least one demo query; QA screenshots in `docs/qa/` (home, results, preview per type, chat with citations and a proposal, palette, Integrations, source detail, each New profile step, Access, setup, light and dark, 1024/1280/1536) via `node scripts/shoot.mjs`; a design-critic pass with fixes. |
 | 5 Skill and docs | `.claude/skills/add-search-profile/SKILL.md`, `docs/profiles.md` (format reference, contribute by PR), README, AGENTS.md, gtm drafts, welcome. | A fresh coding agent following only the skill adds one new built-in profile (for example `intercom.conversations`) with fixtures and passes `test:profiles`; the README quickstart works from a clean clone; `humanize` pass on README and welcome. |
 | Later | Real-grant pass per source (flip `verified` to `real` per profile), Gmail history delta, Worker hosting, push subscriptions. | Out of scope. |
@@ -1481,13 +1481,13 @@ branch. No push, no deploy, no publish without the owner's approval.
 | Q4 | Can a Connect app's ask be widened by `one connect create` (update) and the user grant the new platform with one more sign-in? (D26) | Untested; first real run in Phase 2. |
 | Q5 | Account var actions for HubSpot (`portalId`) and Slack (team domain). (D40) | Phase 1 finds them with `one actions find`. |
 | Q6 | Gemini batch embed limit (100) and OpenAI limits are I. | Batch sizes are settings; the embedder splits on 400 "too many inputs". |
-| Q7 | One's own rate limit on a single user's grant under a full backfill of 11 sources. | Global per-user cap `SEARCH_ONE_RPM` (default 300) on top of per-connection buckets. |
+| Q7 | One's own rate limit on a single user's grant under a full backfill of 11 sources. | Global per-user cap `SEARCHABLE_ONE_RPM` (default 300) on top of per-connection buckets. |
 | Q8 | Teams channel messages need admin consent in most tenants. (D38) | Off by default; Settings explains. |
 | Q9 | Supabase: `extensions` schema on `search_path`, transaction pooler. | Boot detects and sets `search_path`; refuses the 6543 pooler with a message. |
 | Q10 | Linux pgvector is not verified live (Docker was off in the spike). | Phase 1 runs the spike SQL against linux-x64 and linux-arm64 embedded bundles in CI or a container; until then Linux may run keyword-only. |
 | Q11 | Index size: a long Gmail history at 1536 dims is large (about 6 KB per chunk). | Backfill defaults (365d Gmail, 30d Slack limited); Settings shows database size. |
 | Q12 | Running Jev on every item costs calls. | Only items from the last 90 days, only on `body_hash` change, batches of 8. |
-| Q13 | `create-forkable` catalog entry and sync line for Search are changes to another repo. | The owner's call; not in this spec's phases. |
+| Q13 | `create-forkable` catalog entry and sync line for Searchable are changes to another repo. | The owner's call; not in this spec's phases. |
 | Q14 | The landing page's sample data (`site/src/lib/sample.ts`) contains dash characters in titles. | Fix in the landing chat; not this spec. |
 | Q15 | Remote chat apps cannot reach a local MCP. | Hosted build is a later phase; register a second redirect URI then. |
 </content>
@@ -1499,7 +1499,7 @@ branch. No push, no deploy, no publish without the owner's approval.
 
 1. **Every row names its time.** `when` is one time with its kind (sent, received, starts, due,
    closes, created, edited, happened), written in the reader's zone with its offset and a short
-   human form. `times` lists every other time Search knows. A record with no date of its own says
+   human form. `times` lists every other time Searchable knows. A record with no date of its own says
    "date unknown, first seen ...".
 2. **Primary time per kind.** Threads: the last message (the first is `created`). Events: start.
    Meeting notes: when held. Tasks and deals: when made, with `due`/`closes` shown first while open.
@@ -1562,7 +1562,7 @@ Where the Phase 1 core differs from or adds to this spec. CONTRACT.md section 13
 
 ## 23. One thing, many records (consolidation, 2026-12-03, audit C)
 
-Search shows one row for one real-world thing kept in several places. Items stay exactly as
+Searchable shows one row for one real-world thing kept in several places. Items stay exactly as
 synced; a layer above them groups items into **things**, and every grouping has a reason a
 person can read and undo. Precision first: a wrong merge is worse than a missed one, and the
 gate (`fixtures/sample/consolidation-pairs.json`, `test/consolidate-gate.test.ts`) fails on any

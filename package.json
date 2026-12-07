@@ -1,6 +1,6 @@
 {
-  "name": "search",
-  "version": "0.2.0",
+  "name": "searchable",
+  "version": "0.3.0",
   "private": true,
   "description": "Search, one search box for everything you connect. Every user connects through One Connect.",
   "license": "MIT",
@@ -8,20 +8,21 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:server": "node scripts/dev.mjs server",
-    "dev:ui": "pnpm --filter @search/ui dev",
-    "start": "pnpm --filter @withone/search demo",
-    "search": "node cli/bin/search.mjs",
+    "dev:ui": "pnpm --filter @searchable/ui dev",
+    "start": "pnpm --filter @withone/searchable demo",
+    "searchable": "node cli/bin/searchable.mjs",
+    "search": "node cli/bin/searchable.mjs",
     "typecheck": "node scripts/check-copy.mjs && pnpm -r typecheck",
     "check:copy": "node scripts/check-copy.mjs",
-    "check:perf": "pnpm --filter @search/core check:plans",
+    "check:perf": "pnpm --filter @searchable/core check:plans",
     "check:aged": "node scripts/aged/run.mjs",
     "test": "pnpm -r test && pnpm check:perf",
     "build": "pnpm -r build",
-    "db:generate": "pnpm --filter @search/core generate",
+    "db:generate": "pnpm --filter @searchable/core generate",
     "connect": "node scripts/connect.mjs",
     "welcome": "node forkable/welcome.mjs",
-    "db:generate:local": "pnpm --filter @search/core generate:local",
-    "doctor": "node cli/bin/search.mjs doctor"
+    "db:generate:local": "pnpm --filter @searchable/core generate:local",
+    "doctor": "node cli/bin/searchable.mjs doctor"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

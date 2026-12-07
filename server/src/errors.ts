@@ -3,7 +3,7 @@
 
 import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
-import { BlockedByGrant, SearchError } from "@search/core";
+import { BlockedByGrant, SearchError } from "@searchable/core";
 import { OneConnectError } from "@withone/connect/server";
 import { serverLog } from "./log.js";
 
@@ -37,14 +37,14 @@ export function errorBody(err: unknown): { status: ContentfulStatusCode; body: {
   if (err instanceof BlockedByGrant) return { status: 403, body: { error: { code: "blocked_by_grant", message: err.message, data: { actionId: err.actionId, ledger: err.row } } } };
   if (err instanceof SearchError) return { status: statusFor(err.code), body: { error: { code: err.code, message: err.message, ...(err.data !== undefined ? { data: err.data } : {}) } } };
   if (err instanceof OneConnectError) {
-    if (err.code === "reconnect_required") return { status: 409, body: { error: { code: "reconnect_required", message: "Search lost its access in One. Sign in with One again to keep going." } } };
+    if (err.code === "reconnect_required") return { status: 409, body: { error: { code: "reconnect_required", message: "Searchable lost its access in One. Sign in with One again to keep going." } } };
     if (err.code === "not_connected") return { status: 409, body: { error: { code: "not_connected", message: "Sign in with One first." } } };
     return { status: 502, body: { error: { code: "upstream_error", message: "One did not answer. Try again in a moment." } } };
   }
   if (err instanceof SyntaxError) return { status: 400, body: { error: { code: "bad_request", message: "The request body is not valid JSON." } } };
   const message = err instanceof Error ? err.message : String(err);
-  // E-41: name and message (scrubbed), the stack only with SEARCH_DEBUG=1; no SQL parameters
-  serverLog(`[search] unhandled error: ${err instanceof Error ? (process.env.SEARCH_DEBUG === "1" ? err.stack ?? message : `${err.name}: ${message.split("\n")[0]}`) : message}`);
+  // E-41: name and message (scrubbed), the stack only with SEARCHABLE_DEBUG=1; no SQL parameters
+  serverLog(`[search] unhandled error: ${err instanceof Error ? (process.env.SEARCHABLE_DEBUG === "1" ? err.stack ?? message : `${err.name}: ${message.split("\n")[0]}`) : message}`);
   return { status: 500, body: { error: { code: "internal", message: "Something went wrong on the server." } } };
 }
 

@@ -10,7 +10,7 @@
 //
 // It signs in with "Try the Acme sample" once and reuses that session. It never
 // saves a New profile, so the sample index is left as it was. Point it at a
-// server with its own SEARCH_HOME, not at someone's working copy.
+// server with its own SEARCHABLE_HOME, not at someone's working copy.
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,10 +21,10 @@ const require = createRequire(resolve(here, "../ui/package.json"));
 const { chromium } = require("playwright");
 
 // Never against the owner's running copy (5680/52289): tests and shots use their own
-// server on a tmp SEARCH_HOME. SEARCH_LIVE_OK=1 overrides, for a deliberate look only.
+// server on a tmp SEARCHABLE_HOME. SEARCHABLE_LIVE_OK=1 overrides, for a deliberate look only.
 const refuseLive = (url) => {
-  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCH_LIVE_OK !== "1") {
-    console.error(`Refusing ${url}: that is the running Search on ~/.search. Start one on another port with a tmp SEARCH_HOME and pass its URL.`);
+  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCHABLE_LIVE_OK !== "1") {
+    console.error(`Refusing ${url}: that is the running Searchable on ~/.searchable. Start one on another port with a tmp SEARCHABLE_HOME and pass its URL.`);
     process.exit(2);
   }
 };

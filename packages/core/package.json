@@ -1,6 +1,6 @@
 {
-  "name": "@search/core",
-  "version": "0.2.0",
+  "name": "@searchable/core",
+  "version": "0.3.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -22,7 +22,7 @@
     "drizzle-orm": "^0.45.4",
     "pg": "^8.16.0",
     "zod": "^4.0.0",
-    "@search/pgvector": "workspace:*",
+    "@searchable/pgvector": "workspace:*",
     "embedded-postgres": "18.4.0-beta.17"
   },
   "devDependencies": {

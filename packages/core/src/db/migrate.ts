@@ -47,8 +47,8 @@ export class MigrationError extends Error {
       `The database update "${tag}"${set === "local" ? " (one of this fork's own)" : ""} did not apply: ${why}\n` +
       `Nothing from it was kept, so your data is as it was before it. ` +
       (set === "local"
-        ? `Fix that file in src/db/migrations-local, then start Search again.`
-        : `Start the previous version of Search to keep working, and report this with the line above. Run "search doctor" for more.`),
+        ? `Fix that file in src/db/migrations-local, then start Searchable again.`
+        : `Start the previous version of Searchable to keep working, and report this with the line above. Run "searchable doctor" for more.`),
     );
     this.name = "MigrationError";
   }

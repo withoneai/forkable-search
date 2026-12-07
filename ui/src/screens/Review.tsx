@@ -1,5 +1,5 @@
-// /review: the pairs Search is not sure about, in one place (consolidation phase 4). Each card shows
-// both sides (addresses, company, what they wrote lately) and why Search asks. M merges (or keeps a
+// /review: the pairs Searchable is not sure about, in one place (consolidation phase 4). Each card shows
+// both sides (addresses, company, what they wrote lately) and why Searchable asks. M merges (or keeps a
 // merge), N says not the same (or separates), S skips, U undoes the last merge. Every answer is
 // remembered: a later update never asks again or undoes it.
 import { useState } from "react";
@@ -92,8 +92,8 @@ export function Review() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6" data-testid="review">
       <header className="flex flex-col gap-1.5">
-        <h1 className="text-xl font-semibold text-foreground">Review</h1>
-        <p className="text-13 text-muted-foreground">Records Search is not sure about. Your answer is remembered, so it never asks twice and an update never undoes it.</p>
+        <h1 className="text-xl font-display font-normal tracking-[-0.01em] text-foreground">Review</h1>
+        <p className="text-13 text-muted-foreground">Records Searchable is not sure about. Your answer is remembered, so it never asks twice and an update never undoes it.</p>
         <p className="flex items-center gap-2 text-11 text-muted-foreground"><Kbd>M</Kbd> merge or keep <Kbd>N</Kbd> not the same <Kbd>S</Kbd> skip <Kbd>U</Kbd> undo the last merge</p>
       </header>
       {q.isLoading && <div className="flex flex-col gap-3">{[0, 1].map((i) => <Skeleton key={i} className="h-40 w-full rounded-lg" />)}</div>}
@@ -106,7 +106,7 @@ export function Review() {
         </div>
       )}
       {q.data && !items.length && (
-        <EmptyState icon={<GitMerge />} title="Nothing to check" detail="When Search is not sure two records are one person, it asks here." className="rounded-lg border border-dashed border-border" />
+        <EmptyState icon={<GitMerge />} title="Nothing to check" detail="When Searchable is not sure two records are one person, it asks here." className="rounded-lg border border-dashed border-border" />
       )}
       {items.map((it, i) => {
         const L = LABELS[it.kind];

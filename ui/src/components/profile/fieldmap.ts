@@ -228,7 +228,7 @@ export function humanizeIssue(i: { check: string; level: string; message: string
   if (i.check === "id") return { level, fixAt: "advanced", target: "id", text: `The record id is not unique or is missing (${m}). Pick another one.` };
   if (i.check === "link" && /API/.test(m)) return { level, fixAt: "advanced", target: "url", text: `Open in ${o.platform} would show raw API data, not the ${o.noun}. Clear the link or use the app's address.` };
   if (i.check === "link") return { level, fixAt: "advanced", target: "url", text: /No link/.test(m) ? `Results will not open in ${o.platform}. Add a link in Advanced if you want that.` : m };
-  if (i.check === "pagination" && /more pages/.test(m)) return { level, fixAt: null, text: `${o.platform} lists ${o.noun}s in pages, and Search reads only the first one now. Ask AI to fix to read every page.` };
+  if (i.check === "pagination" && /more pages/.test(m)) return { level, fixAt: null, text: `${o.platform} lists ${o.noun}s in pages, and Searchable reads only the first one now. Ask AI to fix to read every page.` };
   if (i.check === "actions" && /grant/.test(m)) return { level, fixAt: null, text: m };
   if (i.check === "fetch") return { level, fixAt: null, text: m };
   return { level, fixAt: null, text: m };

@@ -2,12 +2,12 @@
 // token, so it runs the whole MCP auth dance itself (401, protected resource
 // metadata, AS metadata, DCR as a public client, /authorize with PKCE, token).
 // The "browser" step picks "Use the Acme sample" on the consent page. Then it lists
-// the five tools and runs each on the sample. Tmp SEARCH_HOME, own ports.
+// the five tools and runs each on the sample. Tmp SEARCHABLE_HOME, own ports.
 //
-//   pnpm --filter @search/server smoke:mcp
+//   pnpm --filter @searchable/server smoke:mcp
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,8 +17,8 @@ import { UnauthorizedError, type OAuthClientProvider } from "@modelcontextprotoc
 import type { OAuthClientInformationFull, OAuthClientMetadata, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { sql } from "drizzle-orm";
 import { startServer } from "../src/node.js";
-import { PLAN_OPTS } from "@search/core/search/hybrid";
-import { resetCatchingUp } from "@search/core";
+import { PLAN_OPTS } from "@searchable/core/search/hybrid";
+import { resetCatchingUp } from "@searchable/core";
 
 const PORT = Number(process.env.SMOKE_PORT ?? 52380);
 const home = mkdtempSync(join(tmpdir(), "search-smoke-mcp-"));
@@ -34,6 +34,10 @@ const base = `http://localhost:${PORT}`;
 const sampleDay = (n: number): string => { const t = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()); const d = new Date(`${t}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const dayWords = (ymd: string): string => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");
 const closeDay = sampleDay(16), meetDay = sampleDay(5);
+// The signature call is always 5 days out, so on a Monday or Tuesday it is later this week, not next week.
+// The week phrase follows the sample's own calendar so these checks hold on every weekday.
+const mondayOf = (ymd: string): string => { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+const meetWeek = mondayOf(meetDay) === mondayOf(sampleDay(0)) ? "this week" : "next week";
 const REDIRECT = "http://127.0.0.1:47777/callback";
 
 /** The browser half: open the consent page, choose the sample, read the code off the redirect. */
@@ -150,8 +154,8 @@ try {
   check("search sort newest: newest first and nothing past tomorrow", !newest.isError && newest.structuredContent.sort === "newest" && newest.structuredContent.results.every((r: any) => new Date(r.when.kind === "starts" ? r.times?.happened ?? r.when.at : r.when.at).getTime() <= nowMs), newest.structuredContent?.results?.map((r: any) => r.when.at));
   const up = await call("search", { type: "event", sort: "upcoming", limit: 5 });
   check("search sort upcoming: from today on, soonest first", !up.isError && up.structuredContent.results.length > 0 && up.structuredContent.results.every((r: any, i: number, a: any[]) => i === 0 || a[i - 1].when.at <= r.when.at), up.structuredContent?.results?.map((r: any) => r.when.at));
-  const nw = await call("search", { type: "event", window: "next week", with: "priya@globex.com" });
-  check("A-10: window next week finds the signature call with Priya", !nw.isError && nw.structuredContent.results.some((r: any) => r.title === "Globex renewal signature call") && nw.structuredContent.timeFilter?.phrase === "next week", nw.content[0]?.text.slice(0, 300));
+  const nw = await call("search", { type: "event", window: meetWeek, with: "priya@globex.com", tz: "America/Los_Angeles" });
+  check(`A-10: window ${meetWeek} finds the signature call with Priya`, !nw.isError && nw.structuredContent.results.some((r: any) => r.title === "Globex renewal signature call") && nw.structuredContent.timeFilter?.phrase === meetWeek, nw.content[0]?.text.slice(0, 300));
   const fwd = await call("search", { type: "event", since: "today", until: "next 14d" });
   check("A-10: since today until next 14d looks ahead (not 14 days ago)", !fwd.isError && fwd.structuredContent.total > 0, fwd.content[0]?.text.slice(0, 300));
   const inv = await call("search", { type: "event", since: "2026-12-10", until: "2026-12-01" });
@@ -178,7 +182,7 @@ try {
   const lw = await call("search", { query: "globex", since: "last week" });
   check("search: two-word date words work (last week)", !lw.isError && !!lw.structuredContent.timeFilter?.since, lw.content[0]?.text);
   const bad = await call("search", { query: "globex", since: "sometime soon" });
-  check("search: a date Search cannot read is a clear error with the forms it takes", bad.isError === true && /"sometime[ -]soon" is not a date/.test(bad.content[0]!.text) && /next 14d/.test(bad.content[0]!.text), bad.content[0]?.text);
+  check("search: a date Searchable cannot read is a clear error with the forms it takes", bad.isError === true && /"sometime[ -]soon" is not a date/.test(bad.content[0]!.text) && /next 14d/.test(bad.content[0]!.text), bad.content[0]?.text);
   const badq = await call("search", { query: "globex after:blah" });
   check("search: an unreadable filter typed in query is an error too", badq.isError === true && /not a date/.test(badq.content[0]!.text), badq.content[0]?.text);
   const ppl = await call("search", { source: "gmail", type: "mail", limit: 10 });
@@ -219,7 +223,7 @@ try {
   check("search: page 2 has new ids and numbering from 4", p2.structuredContent?.offset === 3 && p2.structuredContent.results.every((r: any) => !p1s.results.some((x: any) => x.id === r.id)) && /^4\. /m.test(p2.content[0]!.text), p2.content[0]?.text.slice(0, 200));
   const last = await call("search", { query: "globex", limit: 50, offset: p1s.total });
   check("search: past the end says all were shown", !last.isError && last.structuredContent.results.length === 0 && /all \d+ were shown/.test(last.content[0]!.text), last.content[0]?.text);
-  check("search: every result has a url (the item's own link or Search's page)", p1s.results.every((r: any) => typeof r.url === "string" && r.url.length > 0), p1s.results.map((r: any) => r.url));
+  check("search: every result has a url (the item's own link or Searchable's page)", p1s.results.every((r: any) => typeof r.url === "string" && r.url.length > 0), p1s.results.map((r: any) => r.url));
 
   const f = await call("fetch", { id: results[0].id });
   check("fetch: full text and the thing", !f.isError && f.structuredContent?.id === results[0].id && f.structuredContent.text.length > 20 && f.structuredContent.thing?.sources?.length >= 1, f);
@@ -280,8 +284,8 @@ try {
   check("a limit over the cap is cut to it, not an error (Codex sent 100)", !big.isError && big.structuredContent.results.length <= 50, big.content[0]?.text.slice(0, 120));
   const cal = await call("calendar", { window: "next 14d", tz: "America/Los_Angeles" });
   check("calendar: events ahead, soonest first, local times", !cal.isError && cal.structuredContent.results.length > 0 && cal.structuredContent.results.every((r: any) => /-0[78]:00$/.test(r.when.at)) && /GMT-8/.test(cal.content[0]!.text), cal.content[0]?.text.slice(0, 300));
-  const calP = await call("calendar", { window: "next week", with: "priya@globex.com" });
-  check("calendar with Priya next week: the signature call", calP.structuredContent?.results?.some((r: any) => r.title === "Globex renewal signature call"), calP.content[0]?.text.slice(0, 300));
+  const calP = await call("calendar", { window: meetWeek, with: "priya@globex.com", tz: "America/Los_Angeles" });
+  check(`calendar with Priya ${meetWeek}: the signature call`, calP.structuredContent?.results?.some((r: any) => r.title === "Globex renewal signature call"), calP.content[0]?.text.slice(0, 300));
   const rm = await call("review_matches", {});
   check("review_matches: the Ravi look-alike is waiting, read only", !rm.isError && rm.structuredContent.results.some((p: any) => [p.a.name, p.b.name].some((n: string) => /Ravi M/.test(n))), rm.content[0]?.text.slice(0, 300));
 
@@ -312,7 +316,7 @@ try {
       const c = await call(tool, args);
       const lines = c.content[0]!.text.split("\n");
       const msg = String(c.structuredContent?.message ?? "");
-      check(`catch-up: ${tool} prints the progress line right under As of, in text and message`, /^As of /.test(lines[0]!) && /^Search is bringing your index up to date \(\d+%\)/.test(lines[1]!) && /^As of /.test(msg) && msg.split("\n")[1]?.startsWith("Search is bringing your index up to date"), lines.slice(0, 2));
+      check(`catch-up: ${tool} prints the progress line right under As of, in text and message`, /^As of /.test(lines[0]!) && /^Searchable is bringing your index up to date \(\d+%\)/.test(lines[1]!) && /^As of /.test(msg) && msg.split("\n")[1]?.startsWith("Searchable is bringing your index up to date"), lines.slice(0, 2));
     }
     const cs = await call("search", { query: "globex" });
     check("catch-up: search carries catchingUp { percent, line }", typeof cs.structuredContent?.catchingUp?.percent === "number" && /grouping 3 items/.test(cs.structuredContent.catchingUp.line), cs.structuredContent?.catchingUp);

@@ -1,5 +1,5 @@
 // Deals (audit C phase 5): the same deal kept in two CRMs is one thing. Strong rule only: two
-// deals in different tools with the same title, the title naming a company Search knows, and
+// deals in different tools with the same title, the title naming a company Searchable knows, and
 // (when both have one) amounts within 5%. More than one candidate in the other tool: no link.
 
 import { and, eq, sql } from "drizzle-orm";

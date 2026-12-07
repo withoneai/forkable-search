@@ -73,7 +73,7 @@ describe("upgrade path: an index from an older version", () => {
     assert.equal(c.grouping.left, c.grouping.total, "every item waits to be grouped");
     assert.equal(c.percent, 0);
     assert.equal(c.staleSourceIds.length, (await sourceIds()).length);
-    assert.match(c.line, /^Search is bringing your index up to date \(0%\): re-reading [\d,]+ stored records and grouping [\d,]+ items/);
+    assert.match(c.line, /^Searchable is bringing your index up to date \(0%\): re-reading [\d,]+ stored records and grouping [\d,]+ items/);
     assert.doesNotMatch(c.line, /[–—!]/);
   });
 

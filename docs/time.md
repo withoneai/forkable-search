@@ -1,6 +1,6 @@
-# Time in Search
+# Time in Searchable
 
-For an agent working in a fork of Search: how the app knows when things happened, in what order,
+For an agent working in a fork of Searchable: how the app knows when things happened, in what order,
 and how fresh its answers are. Field names and routes are in `docs/CONTRACT.md` section 21; the
 rules are in `docs/SPEC.md` section 20b. Code lives in `packages/core/src/time/`.
 
@@ -30,7 +30,7 @@ Never print a raw UTC time to a person; use `when.human` or `when.at`.
 | time measured from a thing | "before the renewal", "after the kickoff", "since my last meeting with Priya"; read `timeAnchor`: if `state` is `ambiguous`, ask the person which `choices[]` they mean, then add that choice's `filter` |
 | one person's or company's history | `GET /api/v1/timeline?entity=<id>` (Coming up, then Earlier); `asOf=<ISO>` for what was known then |
 | what changed | `GET /api/v1/changes?since=<ISO>`, then poll with `cursor=<nextCursor>`: nothing is missed or repeated |
-| a field's past values | `GET /api/v1/items/<id>/history`: each value with valid from, valid to, and how Search learned it |
+| a field's past values | `GET /api/v1/items/<id>/history`: each value with valid from, valid to, and how Searchable learned it |
 | what led to and followed a meeting | `GET /api/v1/items/<id>/story` |
 
 CLI: `search "<words>" --since --until --sort --tz`, `search timeline`, `search changes`,
@@ -44,19 +44,19 @@ In `profiles/<platform>/pack.json` (see `docs/profiles.md`, Times):
    a meeting's start. Never a sync time.
 2. Map `updatedAt` (last change) and `createdAt` when the source has them. No record-level last change
    (Attio)? Use `{ "latest": [ ...value dates... ] }`.
-3. A date with no time of day (`2026-12-22`) stays a date: map it as is, Search compares it as a date.
+3. A date with no time of day (`2026-12-22`) stays a date: map it as is, Searchable compares it as a date.
 4. Give the source's own zone (`timeZone`) when it sends one; Windows names are mapped.
 5. If the platform keeps history, add `history` so the change log has a past.
 6. Deletions: a `deletes.when` rule, a periodic `reconcile: "onFullPass"`, or `reconcileWindow` when a
    full re-read costs too much.
 
-Then run `pnpm --filter @search/core test` (the time tests are `test/time.test.ts`, `test/changes.test.ts`
+Then run `pnpm --filter @searchable/core test` (the time tests are `test/time.test.ts`, `test/changes.test.ts`
 and `test/reconcile-window.test.ts`).
 
 ## The Acme sample as days pass
 The sample's dates are written relative to one moment, its anchor (`sample-anchor.json` in the
-Search home, set when the sample is first indexed). Every restart reads the same world from it, so
-nothing drifts apart. When the anchor's day has passed on the sample's calendar (Pacific), Search
+Searchable home, set when the sample is first indexed). Every restart reads the same world from it, so
+nothing drifts apart. When the anchor's day has passed on the sample's calendar (Pacific), Searchable
 moves the anchor forward by whole days and every sample source reads the world again at once: at
 start, every 10 minutes, and when someone opens the sample. Those passes write no change rows
 (`quiet` on a fixture run), so the change feed stays empty. Merges and answers stay, item ids do
@@ -68,5 +68,5 @@ update, after a restart, and a day later again.
 
 Everything here runs on the Acme sample and on stubbed grants. HubSpot and Linear history, the Attio
 last change and Slack's reconcile window follow the documented response shapes and have not run on a
-real account. On a hosted server (`SEARCH_HOSTED=1`) the person's zone is known only once they search in the web app
+real account. On a hosted server (`SEARCHABLE_HOSTED=1`) the person's zone is known only once they search in the web app
 or an agent sends `tz`; until then answers say they are in the server's zone.

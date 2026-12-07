@@ -10,7 +10,7 @@ import { z } from "zod";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { canonicalItemOf, catchingUp, changes, dbSchema, entityChips, entityItemIds, history, readerZone, staleSourceIds, timeEnvelope, timeline, hybridSearch, parseQuery, PLATFORM_NAMES, runChatTurn, SearchError, TYPE_ALIASES, type ChatEvent, type EntityChip, type OpValue, type ResultRow } from "@search/core";
+import { canonicalItemOf, catchingUp, changes, dbSchema, entityChips, entityItemIds, history, readerZone, staleSourceIds, timeEnvelope, timeline, hybridSearch, parseQuery, PLATFORM_NAMES, runChatTurn, SearchError, TYPE_ALIASES, type ChatEvent, type EntityChip, type OpValue, type ResultRow } from "@searchable/core";
 import { MCP_LIMIT, takeCall, tooMany } from "./rate-limit.js";
 import { accountOf, asOfLine, compactFreshness, compactThing, prune, refThing, freshnessLine, freshnessOf, human, isoIn, local, platformName, readWindow, serverZone, TIME_HELP, toThing, validZone, type Thing } from "./mcp-shape.js";
 
@@ -23,7 +23,7 @@ import { ApiError } from "./errors.js";
 import { origins, resolveBearer, TokenProblem, wwwAuthenticate, type Bearer, type PgOAuthProvider } from "./oauth.js";
 import { entityDetail, itemDetail, rowsFor, sourcesResponse } from "./views.js";
 
-const INSTRUCTIONS = `Search is the person's own index over the tools they connected through One: mail, calendars, meeting notes, CRM deals and contacts, docs, issues and chat. It runs on their computer and is read only. Use it for anything about their own work, not for general knowledge.
+const INSTRUCTIONS = `Searchable is the person's own index over the tools they connected through One: mail, calendars, meeting notes, CRM deals and contacts, docs, issues and chat. It runs on their computer and is read only. Use it for anything about their own work, not for general knowledge.
 Pick the tool by the question: who someone is or what is going on with a company, get_entity; what happened with X, in order, timeline; what changed since a time, changes; what is on the calendar, calendar; anything else, search, then fetch the ids that matter.
 Every result starts with an As of line and one line on how current each source is. A source that is not current may be missing recent items: say so in your answer. So may a line that the index is catching up after an update, or that a list came from the newest items only.
 Each result is one thing: when tells what its date means (sent, starts, closes) in the person's zone, sources lists every tool that holds a copy, so a deal in two CRMs is one result. Use sort newest for the latest state and upcoming for what is ahead.
@@ -36,7 +36,7 @@ export const DATA_NOTE = "(The text above comes from the person's indexed mail, 
 /** One line of indexed text (a title, a name, a snippet): its own line breaks become spaces (S2-3). */
 export const oneLine = (s: string): string => s.replace(/[\r\n\u2028\u2029\u0085\v\f]+/g, " ");
 /**
- * S2-3: Search's own As of line leads and its data note ends; indexed text can do neither. A later line
+ * S2-3: Searchable's own As of line leads and its data note ends; indexed text can do neither. A later line
  * that starts with "As of" is quoted, and any copy of the note inside is taken apart, so a mail body or
  * a title can not forge freshness or a fake end of the data.
  */
@@ -89,7 +89,7 @@ export function checkFilterValues(q: string, connected: string[], now: Date = ne
     if (c.kind !== "op") continue;
     for (const v of c.values) {
       if (v.t !== "text") continue;
-      if (c.key === "type" && !TYPE_ALIASES[String(v.v).toLowerCase()]) bad.push(`type:${v.v} is not a kind Search knows. Use one of: ${TYPE_WORDS.join(", ")}.`);
+      if (c.key === "type" && !TYPE_ALIASES[String(v.v).toLowerCase()]) bad.push(`type:${v.v} is not a kind Searchable knows. Use one of: ${TYPE_WORDS.join(", ")}.`);
       if (c.key === "source" && !known(String(v.v))) bad.push(`${c.raw.split(":")[0]?.replace(/^-/, "")}:${v.v} is not a connected source. Connected: ${connected.length ? connected.join(", ") : "none yet"}.${String(v.v).startsWith("#") ? "" : " For a channel, use container (or in:#name)."}`);
     }
   }
@@ -120,7 +120,7 @@ const opText = (v: OpValue): string => (v.t === "range" ? `${v.from}..${v.to}` :
  * The query string from free text plus structured filters (CONTRACT 11). The rule
  * for a filter given twice: the same value in `query` and in its own field is used
  * once; different values are an error that names both, never a silent pick. A
- * filter value Search cannot read (a date it does not know, say) is an error too.
+ * filter value Searchable cannot read (a date it does not know, say) is an error too.
  * Date fields take what the query takes, with spaces read as dashes ("last week").
  */
 export function composeQuery(a: SearchFilters, now: Date = new Date(), tz?: string): { q: string } | { error: string } {
@@ -129,8 +129,8 @@ export function composeQuery(a: SearchFilters, now: Date = new Date(), tz?: stri
   if (inQuery.errors.length) {
     const msgs = inQuery.errors.map((e) => e.message);
     const types = msgs.map((m) => /^type: unknown type "(.+)"$/.exec(m)?.[1]).filter((x): x is string => !!x);
-    if (types.length) return { error: `${types.map((t) => `type:${t}`).join(", ")} is not a kind Search knows. Use one of: ${TYPE_WORDS.join(", ")}.` };
-    return { error: `Search could not read the query: ${msgs.join("; ")}.${msgs.some((m) => /date|range/.test(m)) ? ` ${DATE_HELP}` : ""}` };
+    if (types.length) return { error: `${types.map((t) => `type:${t}`).join(", ")} is not a kind Searchable knows. Use one of: ${TYPE_WORDS.join(", ")}.` };
+    return { error: `Searchable could not read the query: ${msgs.join("; ")}.${msgs.some((m) => /date|range/.test(m)) ? ` ${DATE_HELP}` : ""}` };
   }
   const ops = inQuery.clauses.flatMap((c) => (c.kind === "op" && !c.negate ? [c] : []));
   const parts = [text];
@@ -142,7 +142,7 @@ export function composeQuery(a: SearchFilters, now: Date = new Date(), tz?: stri
       const probe = parseQuery(`${key}:${v}`, now, tz);
       const val = probe.clauses.find((c) => c.kind === "op");
       if (probe.errors.length || !val || val.kind !== "op" || !val.values.every((x) => x.t === "date" || x.t === "range" || x.t === "cmp")) {
-        return { error: `${key}: Search could not read "${a[key]}" as a date. ${DATE_HELP}` };
+        return { error: `${key}: Searchable could not read "${a[key]}" as a date. ${DATE_HELP}` };
       }
     }
     const same = ops.filter((c) => c.key === key);
@@ -173,23 +173,23 @@ function errText(e: unknown): string {
   if (e instanceof ApiError || e instanceof SearchError) return e.message;
   // core's plain-words refusals (a made-up changes cursor, a since that is not a time)
   if ((e as { code?: string }).code === "bad_request" && e instanceof Error) return e.message;
-  return "Search could not answer that. Try again in a moment.";
+  return "Searchable could not answer that. Try again in a moment.";
 }
 
 export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
-  const server = new McpServer({ name: "search", title: "Search", version: deps.version }, { instructions: INSTRUCTIONS, capabilities: { tools: {}, prompts: {}, resources: {} } });
+  const server = new McpServer({ name: "search", title: "Searchable", version: deps.version }, { instructions: INSTRUCTIONS, capabilities: { tools: {}, prompts: {}, resources: {} } });
   const userId = who.userId;
   const has = (scope: string) => who.scopes.includes(scope);
   /**
    * Every tool: the scope, the app's calls a minute, and a time limit with a message that says what
    * to try (robustness). ask writes with a model and gets longer; everything else reads the index.
    */
-  const guard = async (scope: string, fn: () => Promise<CallToolResult>, seconds = Number(process.env.SEARCH_TOOL_TIMEOUT_S ?? 0) || (scope === "search:ask" ? 120 : 30)): Promise<CallToolResult> => {
+  const guard = async (scope: string, fn: () => Promise<CallToolResult>, seconds = Number(process.env.SEARCHABLE_TOOL_TIMEOUT_S ?? 0) || (scope === "search:ask" ? 120 : 30)): Promise<CallToolResult> => {
     if (!has(scope)) return fail(`This connection lacks the ${scope} scope. Reconnect and allow it.`);
     const wait = takeCall(`mcp:${who.clientId}`, MCP_LIMIT);
     if (wait) return fail(tooMany(wait, MCP_LIMIT));
     let timer: NodeJS.Timeout | undefined;
-    const late = new Promise<CallToolResult>((done) => { timer = setTimeout(() => done(fail(`Search took longer than ${seconds} s and stopped waiting. ${scope === "search:ask" ? "Try search and fetch instead, or a narrower question." : "Try fewer words, a narrower time (window, since), or a filter."}`)), seconds * 1000); });
+    const late = new Promise<CallToolResult>((done) => { timer = setTimeout(() => done(fail(`Searchable took longer than ${seconds} s and stopped waiting. ${scope === "search:ask" ? "Try search and fetch instead, or a narrower question." : "Try fewer words, a narrower time (window, since), or a filter."}`)), seconds * 1000); });
     try { return await Promise.race([fn(), late]); } catch (e) { return fail(errText(e)); } finally { clearTimeout(timer); }
   };
   // readOnlyHint makes destructive and idempotent moot (MCP spec); left out to keep tools/list small
@@ -351,7 +351,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
     let phrase: string | null = null;
     if (a.window) {
       const w = readWindow(a.window, f.tz, f.now);
-      if (!w) return { error: `window: Search could not read "${a.window}". ${TIME_HELP}` } as const;
+      if (!w) return { error: `window: Searchable could not read "${a.window}". ${TIME_HELP}` } as const;
       phrase = a.window;
       if (w.from && !since) since = w.from.toISOString();
       if (w.to && !until) until = w.to.toISOString();
@@ -558,7 +558,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
   };
   const ambiguousResult = (query: string, list: EntityChip[], f: Frame): CallToolResult => {
     const ambiguous = list.map((c) => ({ id: c.id, type: c.type, name: c.name, subtitle: c.subtitle, email: c.email, items: c.itemCount, sources: c.sources }));
-    const m = `${f.head}\n${list.length} people or companies match "${query}". Search did not pick one. Ask the person which, or call again with an id, email or domain.`;
+    const m = `${f.head}\n${list.length} people or companies match "${query}". Searchable did not pick one. Ask the person which, or call again with an id, email or domain.`;
     return ok(`${m}\n${ambiguous.map((c, i) => oneLine(`${i + 1}. ${c.name} (${c.type})${c.subtitle ? ` · ${c.subtitle}` : ""}${c.email ? ` · ${c.email}` : ""} · ${c.items} items · id ${c.id}`)).join("\n")}`, { asOf: f.asOf, tz: f.tz, ambiguous }, m);
   };
 
@@ -580,7 +580,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
     const recent = timeline.filter((t) => !t.upcoming).slice(0, 10);
     // deals: every deal linked to it (for a company, its people's too), or one naming its company
     // (by the deal's company field, or the company's name as a word in the title: many CRMs link
-    // deals to companies by an id Search does not map yet)
+    // deals to companies by an id Searchable does not map yet)
     const companyName = (e.type === "company" ? e.name : e.company?.name ?? "").toLowerCase().trim();
     const linked = await entityItemIds(deps.ctx, e.id);
     const dealHit = await deps.db.execute(sql`select id from items where user_id = ${userId} and deleted_at is null and kind = 'deal'
@@ -604,7 +604,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
     if (deals.length) lines.push("Deals:", ...deals.map((x) => `  ${x.title}${x.stage ? ` · stage ${x.stage}` : ""}${typeof x.amount === "number" ? ` · ${x.amount.toLocaleString("en-US")} ${x.currency ?? ""}`.trimEnd() : ""}${x.closes ? ` · closes ${local(x.closes, f.tz, f.now, true)}` : ""}${x.sources.length > 1 ? ` · in ${x.sources.map(platformName).join(" and ")}` : ""} · id ${x.id}`));
     if (upcoming.length) lines.push("Coming up:", ...upcoming.map((t) => `  ${local(t.when.at, f.tz, f.now)} · ${t.title} [${platformName(t.sources[0]!.platform)} ${KIND_WORD[t.kind] ?? t.kind}] id ${t.id}`));
     lines.push("Latest:", ...(recent.length ? recent.map((t, i) => `  ${i + 1}. ${t.title} [${platformName(t.sources[0]!.platform)} ${KIND_WORD[t.kind] ?? t.kind}, ${t.when.kind} ${t.when.human}] id ${t.id}`) : ["  none"]));
-    if (possibleMatches.length) lines.push(`Possibly the same ${e.type} (not merged; the person decides in Search):`, ...possibleMatches.map((m) => `  ${m.name}${m.email ? ` <${m.email}>` : ""} · ${Math.round(m.confidence * 100)}% sure · id ${m.id}`));
+    if (possibleMatches.length) lines.push(`Possibly the same ${e.type} (not merged; the person decides in Searchable):`, ...possibleMatches.map((m) => `  ${m.name}${m.email ? ` <${m.email}>` : ""} · ${Math.round(m.confidence * 100)}% sure · id ${m.id}`));
     if (d.merged?.length) lines.push(`Merged into this one: ${d.merged.map((m) => `${m.name}${m.email ? ` <${m.email}>` : ""}`).join("; ")}`);
     lines.push("For the full history in order, call timeline with this id.");
     return ok([f.head, ...lines.slice(1).map(oneLine)].join("\n"), { asOf: f.asOf, tz: f.tz, freshness: fresh(f.freshness), entity, people, deals, upcoming: upcoming.map(refThing), recent: recent.map(refThing), possibleMatches, merged: d.merged ?? [] }, `${f.head}\n${possibleMatches.length ? `${possibleMatches.length} possible duplicate(s) of this ${e.type}, not merged (possibleMatches). ` : ""}For the full history in order, call timeline with id ${e.id}.`);
@@ -698,7 +698,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
       const hay = `${row.item.title} ${row.item.snippet ?? ""}`.toLowerCase();
       return ent.type === "company" ? hay.includes(ent.name.toLowerCase()) || (!!ent.domain && hay.includes(ent.domain)) : ent.emails.some((e) => hay.includes(e));
     };
-    // "new" to Search is not new to the person: an old item read for the first time (a first sync, a new
+    // "new" to Searchable is not new to the person: an old item read for the first time (a first sync, a new
     // source) is left out and counted, so "what changed since Monday" lists what happened since Monday
     const sinceMs = sinceIso ? Date.parse(sinceIso) : 0;
     // when the thing came about: its creation, else when it happened; a future start with no creation time
@@ -712,7 +712,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
     // a thread, doc or issue that started earlier but moved since (a new message, an edit) still counts
     const movedSince = (x: (typeof c.changes)[number]) => ["email_thread", "doc", "task"].includes(x.item.kind) && !!x.item.times?.edited && Date.parse(x.item.times.edited) >= sinceMs;
     const firstRead = all.filter((x) => x.change === "new" && sinceMs && happenedMs(x) < sinceMs && !movedSince(x));
-    // newest first by the change's own time (when it changed, or when the new thing happened), not when Search saw it
+    // newest first by the change's own time (when it changed, or when the new thing happened), not when Searchable saw it
     const ownMs = (x: (typeof c.changes)[number]) => x.change === "new"
       ? Math.max(happenedMs(x), x.item.times?.edited && movedSince(x) ? Date.parse(x.item.times.edited) : 0)
       : Date.parse(x.changedAt ?? x.at);
@@ -777,12 +777,12 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
       return prune({ ids: x.sourceIds, platform: x.platform, account: x.account, name: x.source, state: x.state, note: x.note, items, lastSyncedAt: x.lastSyncedAt });
     });
     const lines = sources.map((s) => `${s.name}: ${s.state.replace(/_/g, " ")}${s.note ? ` (${s.note})` : ""}, ${s.items} items${s.lastSyncedAt ? `, last updated ${human(s.lastSyncedAt, f.tz, f.now)}` : ""} · ${s.ids.join(", ")}`);
-    return ok(`${f.head}\n${lines.join("\n") || "Nothing is connected yet. The person adds tools in Search, Settings, Sources."}`, { asOf: f.asOf, tz: f.tz, sources }, f.head);
+    return ok(`${f.head}\n${lines.join("\n") || "Nothing is connected yet. The person adds tools in Searchable, Settings, Sources."}`, { asOf: f.asOf, tz: f.tz, sources }, f.head);
   }));
 
   server.registerTool("review_matches", {
     title: "Possible duplicates",
-    description: "People or companies that may be the same but are not merged, how sure and why. Read only; the person decides in Search.",
+    description: "People or companies that may be the same but are not merged, how sure and why. Read only; the person decides in Searchable.",
     inputSchema: z.object({ limit: z.number().int().min(1).default(20) }).strict(),
     outputSchema: out("results"),
     annotations: ro,
@@ -796,9 +796,9 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
       return { matchId: m.id, a: side(chips.get(m.aId)!), b: side(chips.get(m.bId)!), confidence: m.probability ?? null, reason: REASON[m.reason] ?? m.reason };
     });
     const text = pairs.length
-      ? [f.head, `${pairs.length} possible duplicate${pairs.length === 1 ? "" : "s"} waiting for the person (they decide in Search):`, ...pairs.map((p, i) => oneLine(`${i + 1}. ${p.a.name}${p.a.email ? ` <${p.a.email}>` : ""} and ${p.b.name}${p.b.email ? ` <${p.b.email}>` : ""} · ${p.confidence !== null ? `${Math.round(p.confidence * 100)}% sure` : "not scored"} · ${p.reason} · ids ${p.a.id}, ${p.b.id}`))].join("\n")
+      ? [f.head, `${pairs.length} possible duplicate${pairs.length === 1 ? "" : "s"} waiting for the person (they decide in Searchable):`, ...pairs.map((p, i) => oneLine(`${i + 1}. ${p.a.name}${p.a.email ? ` <${p.a.email}>` : ""} and ${p.b.name}${p.b.email ? ` <${p.b.email}>` : ""} · ${p.confidence !== null ? `${Math.round(p.confidence * 100)}% sure` : "not scored"} · ${p.reason} · ids ${p.a.id}, ${p.b.id}`))].join("\n")
       : `${f.head}\nNo possible duplicates are waiting.`;
-    return ok(text, { asOf: f.asOf, tz: f.tz, total: pairs.length, results: pairs }, `${f.head}\n${pairs.length ? "Possible duplicates, not merged; the person decides in Search." : "No possible duplicates are waiting."}`);
+    return ok(text, { asOf: f.asOf, tz: f.tz, total: pairs.length, results: pairs }, `${f.head}\n${pairs.length ? "Possible duplicates, not merged; the person decides in Searchable." : "No possible duplicates are waiting."}`);
   }));
 
   server.registerTool("ask", {
@@ -820,7 +820,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
     // the writer sometimes answers from general knowledge and then says the items do not cover it (A-16)
     const offTopic = /\b(don't|do not|doesn't|does not) (cover|mention|answer|say)|not (covered|in your (items|sources))|general knowledge/i.test(answer.text);
     if (!answer.grounded || !citations.length || offTopic) {
-      return ok(`${f.head}\nNothing in the person's items answers this, so Search gave no answer. Try search with fewer words, or check list_sources.`, { asOf: f.asOf, tz: f.tz, grounded: false, answer: null, citations: [] }, `${f.head}\nNothing in the person's items answers this, so Search gave no answer.`);
+      return ok(`${f.head}\nNothing in the person's items answers this, so Searchable gave no answer. Try search with fewer words, or check list_sources.`, { asOf: f.asOf, tz: f.tz, grounded: false, answer: null, citations: [] }, `${f.head}\nNothing in the person's items answers this, so Searchable gave no answer.`);
     }
     const refs = citations.map((c) => `[${c.n}] ${c.title}${c.when ? `, ${local(c.when, f.tz, f.now)}` : ""}${c.url ? ` ${c.url}` : ""} (id ${c.id})`).join("\n");
     return ok(`${f.head}\n${answer.text}\n\nSources:\n${refs}`, { asOf: f.asOf, tz: f.tz, freshness: fresh(f.freshness), answer: answer.text, grounded: answer.grounded, citations }, f.head);
@@ -831,7 +831,7 @@ export function buildMcpServer(deps: Deps, who: Bearer): McpServer {
   // Claude's app lists both under the attach menu. Each is a thin wrapper over the tools above.
   const textOf = (r: CallToolResult) => r.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
   type Extra = unknown;
-  server.registerResource("sources", "search://sources", { title: "What Search can see", description: "Each connected source and account, how current it is, and its item count.", mimeType: "text/plain" },
+  server.registerResource("sources", "search://sources", { title: "What Searchable can see", description: "Each connected source and account, how current it is, and its item count.", mimeType: "text/plain" },
     async (uri, extra) => ({ contents: [{ uri: uri.href, mimeType: "text/plain", text: textOf(await (listSourcesTool.handler as (a: unknown, e: Extra) => Promise<CallToolResult>)({}, extra as Extra)) }] }));
   server.registerResource("person-or-company", new ResourceTemplate("search://entity/{query}", { list: undefined }), { title: "A person or company", description: "The card for a name, email or domain: role, people, deals, what is coming up.", mimeType: "text/plain" },
     async (uri, vars, extra) => ({ contents: [{ uri: uri.href, mimeType: "text/plain", text: textOf(await (getEntityTool.handler as (a: unknown, e: Extra) => Promise<CallToolResult>)({ query: decodeURIComponent(String(vars.query)) }, extra as Extra)) }] }));

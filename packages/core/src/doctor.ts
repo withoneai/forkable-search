@@ -1,4 +1,4 @@
-// `search doctor` and `GET /api/health?deep=1` (E-29, D22, E-60): one list of checks, each with
+// `searchable doctor` and `GET /api/health?deep=1` (E-29, D22, E-60): one list of checks, each with
 // what is wrong and what to do. Pure helpers here; the server adds what only it knows (Connect,
 // sources, the embedder) and the CLI adds what it can see without a server.
 
@@ -21,7 +21,7 @@ export function report(checks: DoctorCheck[]): DoctorReport {
 
 // ---------- Node ----------
 
-/** Search itself runs on Node 22.12 or newer; the One CLI (`pnpm connect`) needs ^22.23.4, ^24.22.1 or >=26.12.1 (E-60). */
+/** Searchable itself runs on Node 22.12 or newer; the One CLI (`pnpm connect`) needs ^22.23.4, ^24.22.1 or >=26.12.1 (E-60). */
 export const NODE_FOR_SEARCH = "22.12.0";
 export const NODE_FOR_ONE_CLI = "^22.23.4 || ^24.22.1 || >=26.12.1";
 
@@ -38,8 +38,8 @@ export function oneCliNodeOk(version: string): boolean {
 
 export function nodeCheck(version = process.version): DoctorCheck {
   const v = parse(version);
-  if (!gte(v, parse(NODE_FOR_SEARCH))) return { id: "node", label: "Node", status: "fail", detail: `Node ${version} is older than Search needs (${NODE_FOR_SEARCH} or newer).`, fix: "Install Node 22.23.4 or newer (nodejs.org, or nvm install 22)." };
-  if (!oneCliNodeOk(version)) return { id: "node", label: "Node", status: "warn", detail: `Node ${version} runs Search, but the One CLI that pnpm connect uses needs ${NODE_FOR_ONE_CLI}.`, fix: "Install Node 22.23.4 or newer before running pnpm connect." };
+  if (!gte(v, parse(NODE_FOR_SEARCH))) return { id: "node", label: "Node", status: "fail", detail: `Node ${version} is older than Searchable needs (${NODE_FOR_SEARCH} or newer).`, fix: "Install Node 22.23.4 or newer (nodejs.org, or nvm install 22)." };
+  if (!oneCliNodeOk(version)) return { id: "node", label: "Node", status: "warn", detail: `Node ${version} runs Searchable, but the One CLI that pnpm connect uses needs ${NODE_FOR_ONE_CLI}.`, fix: "Install Node 22.23.4 or newer before running pnpm connect." };
   return { id: "node", label: "Node", status: "ok", detail: `Node ${version}` };
 }
 
@@ -70,13 +70,13 @@ export function homeChecks(home: string): DoctorCheck[] {
   const used = diskUse(home);
   out.push({ id: "disk", label: "Data folder", status: "info", detail: `${home} uses ${fmtBytes(used)}.` });
   const have = dataDirPgMajor(dataDir), want = bundledPgMajor();
-  if (have && want && have !== want) out.push({ id: "pg_major", label: "Database version", status: "fail", detail: `The data folder was made by Postgres ${have}; this Search ships Postgres ${want}.`, fix: `Export with the Search version that made it, or move ${dataDir} aside and start again (README, Your data).` });
+  if (have && want && have !== want) out.push({ id: "pg_major", label: "Database version", status: "fail", detail: `The data folder was made by Postgres ${have}; this Searchable ships Postgres ${want}.`, fix: `Export with the Searchable version that made it, or move ${dataDir} aside and start again (README, Your data).` });
   return out;
 }
 
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-/** Another live Search server process on this home (E-29, E-45). */
+/** Another live Searchable server process on this home (E-29, E-45). */
 export function otherServerOnHome(home: string): { pid: number; url: string | null } | null {
   try {
     const s = JSON.parse(readFileSync(resolve(home, "server.json"), "utf8")) as { pid?: number; url?: string };
@@ -89,7 +89,7 @@ export function otherServerOnHome(home: string): { pid: number; url: string | nu
 
 export function embeddedPostgresCheck(home: string): DoctorCheck {
   const live = liveEmbedded(resolve(home, "db"));
-  return live ? { id: "postgres", label: "Embedded Postgres", status: "ok", detail: `running (pid ${live.pid}, port ${live.port})` } : { id: "postgres", label: "Embedded Postgres", status: "info", detail: "not running; Search starts it" };
+  return live ? { id: "postgres", label: "Embedded Postgres", status: "ok", detail: `running (pid ${live.pid}, port ${live.port})` } : { id: "postgres", label: "Embedded Postgres", status: "info", detail: "not running; Searchable starts it" };
 }
 
 // ---------- the database ----------
@@ -100,14 +100,14 @@ export async function databaseChecks(db: Db, o: { schema?: string } = {}): Promi
     const r = await db.execute(sql`select current_setting('server_version') as v`);
     out.push({ id: "database", label: "Database", status: "ok", detail: `Postgres ${String((r.rows[0] as { v: string }).v).split(" ")[0]} answers.` });
   } catch (e) {
-    out.push({ id: "database", label: "Database", status: "fail", detail: `The database does not answer: ${(e as Error).message}`, fix: "Restart Search. If it keeps failing, run search doctor and read the Postgres lines it prints." });
+    out.push({ id: "database", label: "Database", status: "fail", detail: `The database does not answer: ${(e as Error).message}`, fix: "Restart Searchable. If it keeps failing, run search doctor and read the Postgres lines it prints." });
     return out;
   }
   try {
     const [v] = (await db.execute(sql`select (select extversion from pg_extension where extname = 'vector') as installed, (select default_version from pg_available_extensions where name = 'vector') as available`)).rows as { installed: string | null; available: string | null }[];
     out.push(v?.installed
       ? { id: "pgvector", label: "Search by meaning in the database", status: "ok", detail: `pgvector ${v.installed}${v.available && v.available !== v.installed ? ` (${v.available} is shipped; it updates on the next start)` : ""}` }
-      : { id: "pgvector", label: "Search by meaning in the database", status: "warn", detail: "pgvector is not installed, so Search matches words only.", fix: v?.available ? "Restart Search; it creates the extension." : "Use the embedded database, or run create extension vector on yours." });
+      : { id: "pgvector", label: "Search by meaning in the database", status: "warn", detail: "pgvector is not installed, so Searchable matches words only.", fix: v?.available ? "Restart Searchable; it creates the extension." : "Use the embedded database, or run create extension vector on yours." });
   } catch { /* keyword */ }
   const book = o.schema ?? "drizzle";
   for (const [kind, folder, table] of [["core", migrationsFolder, "__drizzle_migrations"], ["local", localMigrationsFolder, "__search_local_migrations"]] as const) {
@@ -118,7 +118,7 @@ export async function databaseChecks(db: Db, o: { schema?: string } = {}): Promi
     const hashes = new Set(rows.map((x) => x.hash)), dates = new Set(rows.map((x) => Number(x.created_at)));
     const pending = files.filter((m) => !hashes.has(m.hash) && !dates.has(m.when)).map((m) => m.tag);
     out.push(pending.length
-      ? { id: `migrations_${kind}`, label: kind === "core" ? "Database updates" : "This fork's database updates", status: "fail", detail: `Not applied: ${pending.join(", ")}.`, fix: "Restart Search; it applies them at start and says which one fails, if any." }
+      ? { id: `migrations_${kind}`, label: kind === "core" ? "Database updates" : "This fork's database updates", status: "fail", detail: `Not applied: ${pending.join(", ")}.`, fix: "Restart Searchable; it applies them at start and says which one fails, if any." }
       : { id: `migrations_${kind}`, label: kind === "core" ? "Database updates" : "This fork's database updates", status: "ok", detail: `${files.length} applied` });
   }
   return out;

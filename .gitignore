@@ -11,4 +11,16 @@ ui/dist
 gtm/out
 packages/pgvector/.build
 *.tsbuildinfo
+
+# Local secrets and tool state
+.dev.vars
+.wrangler
+connect.extra.json
+
+# Test and build output
+dist-mock
+coverage
+playwright-report
+test-results
+*.tgz
 tsconfig.tsbuildinfo

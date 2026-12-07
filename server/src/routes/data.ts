@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { Hono } from "hono";
 import { Readable } from "node:stream";
 import { createGzip } from "node:zlib";
-import { databaseUsage, diskUse, clearEmbedHold, deleteEverything, exportData, hasRealPerson, loadBuiltinPacks, resetSemanticHealth, upsertBuiltins } from "@search/core";
+import { databaseUsage, diskUse, clearEmbedHold, deleteEverything, exportData, hasRealPerson, loadBuiltinPacks, resetSemanticHealth, upsertBuiltins } from "@searchable/core";
 import type { AppEnv } from "../deps.js";
 import { ApiError, badRequest } from "../errors.js";
 import { requireUser, SID_COOKIE } from "../session.js";
@@ -32,10 +32,10 @@ async function sampleKeptOut(c: Parameters<typeof requireUser>[0], what: "export
 
 dataRoutes.get("/data/export", async (c) => {
   cookieOnly(c);
-  localOnly(c, "Your data can be exported only on the computer Search runs on.");
+  localOnly(c, "Your data can be exported only on the computer Searchable runs on.");
   // S2-6: a link on another site (or another port on localhost) can not start the download
   const site = c.req.header("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") throw new ApiError(403, "forbidden_origin", "Export your data from Search's own page, Settings, Database.");
+  if (site && site !== "same-origin" && site !== "none") throw new ApiError(403, "forbidden_origin", "Export your data from Searchable's own page, Settings, Database.");
   await sampleKeptOut(c, "export");
   const deps = c.get("deps");
   const vectors = c.req.query("vectors") !== "0";
@@ -62,7 +62,7 @@ dataRoutes.get("/data/export", async (c) => {
 
 dataRoutes.post("/data/delete", async (c) => {
   cookieOnly(c);
-  localOnly(c, "Everything can be deleted only on the computer Search runs on.");
+  localOnly(c, "Everything can be deleted only on the computer Searchable runs on.");
   const u = await requireUser(c);
   await sampleKeptOut(c, "delete");
   const deps = c.get("deps");
@@ -72,19 +72,19 @@ dataRoutes.post("/data/delete", async (c) => {
   deps.scheduler.stop();
   await Promise.race([deps.scheduler.idle(), new Promise((r) => setTimeout(r, 30_000))]);
   const r = await deleteEverything(deps.db);
-  // put the built-in sources back so Search starts as new; nothing of the person's is kept
+  // put the built-in sources back so Searchable starts as new; nothing of the person's is kept
   await upsertBuiltins(deps.db, loadBuiltinPacks(join(deps.env.ROOT, "profiles")));
   resetSemanticHealth();
   clearEmbedHold(u.id);
-  // files Search keeps for the person: agent sign-ins and the CLI token (the app's own Connect setup stays)
+  // files Searchable keeps for the person: agent sign-ins and the CLI token (the app's own Connect setup stays)
   const home = resolve(deps.env.HOME);
-  // (backups/ keeps copies of the person's own agent configs from before Search touched them: never deleted)
+  // (backups/ keeps copies of the person's own agent configs from before Searchable touched them: never deleted)
   for (const f of ["cli-token.json", "agents", "cache"]) {
     const p = join(home, f);
     if (existsSync(p)) rmSync(p, { recursive: true, force: true });
   }
   deps.scheduler.start();
-  deps.log(`[search] deleted everything Search kept (${r.rows} rows in ${r.tables} tables) at the person's request`);
+  deps.log(`[search] deleted everything Searchable kept (${r.rows} rows in ${r.tables} tables) at the person's request`);
   c.header("Set-Cookie", `${SID_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
   return c.json({ deleted: r.rows, files: readdirSync(home).length });
 });
@@ -95,7 +95,7 @@ dataRoutes.get("/data/usage", async (c) => {
   const u = await requireUser(c);
   const deps = c.get("deps");
   const db = await databaseUsage(deps.db);
-  // the sample's session cannot export or delete once a real person uses this Search (E-43)
+  // the sample's session cannot export or delete once a real person uses this Searchable (E-43)
   const sampleKeptOut = u.isSample && (await hasRealPerson(deps.db));
   return c.json({ folder: deps.dbInfo.kind === "embedded" ? diskUse(deps.env.HOME) : null, database: db.bytes, tables: db.tables, sampleKeptOut });
 });

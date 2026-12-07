@@ -12,7 +12,7 @@ export function ConnectAgentPrompt({ variant = "card", className }: { variant?: 
   const q = useAgentPrompt();
   const p = q.data;
   if (!p?.show || !p.text) return null;
-  const label = p.reason === "one_step_left" ? "Finish connecting your AI app" : "Use Search in your AI app";
+  const label = p.reason === "one_step_left" ? "Finish connecting your AI app" : "Use Searchable in your AI app";
   if (variant === "sidebar") {
     return (
       <NavLink to="/settings/agents" data-testid="agent-prompt-sidebar" title={p.text}

@@ -1,12 +1,12 @@
 // Calls a minute per signed-in app (audit A, robustness): one runaway agent loop must not
 // starve the person's own app or another agent. A token bucket per OAuth client, in memory
-// (one Search per computer). The browser session is never limited here.
+// (one Searchable per computer). The browser session is never limited here.
 
 export interface Limit { perMinute: number; burst: number }
 
 /** MCP tool calls and REST calls with a bearer, per OAuth client. */
-export const MCP_LIMIT: Limit = { perMinute: Number(process.env.SEARCH_MCP_PER_MINUTE ?? 600), burst: 200 };
-export const API_LIMIT: Limit = { perMinute: Number(process.env.SEARCH_API_PER_MINUTE ?? 600), burst: 200 };
+export const MCP_LIMIT: Limit = { perMinute: Number(process.env.SEARCHABLE_MCP_PER_MINUTE ?? 600), burst: 200 };
+export const API_LIMIT: Limit = { perMinute: Number(process.env.SEARCHABLE_API_PER_MINUTE ?? 600), burst: 200 };
 
 const buckets = new Map<string, { tokens: number; at: number }>();
 

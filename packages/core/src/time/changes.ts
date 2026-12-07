@@ -1,10 +1,10 @@
 // What changed, and what was true when (audit D, LAUNCH-CONTRACT `changes`, migration 0008).
 //
-// A sync compares each re-read record with what Search had and writes one row per tracked field
+// A sync compares each re-read record with what Searchable had and writes one row per tracked field
 // that moved (a deal's stage, a task's state, an event's time, a reply on a thread) into
 // item_changes; a record the source removed is a "deleted" row. Nothing is overwritten without a
 // trace from then on. History before 0008 is not known: the first row of a field is its value
-// when Search first stored the item (`first_seen_at`), or unknown when that is null.
+// when Searchable first stored the item (`first_seen_at`), or unknown when that is null.
 //
 // changes(): new items (by first_seen_at) and changed or removed ones (by item_changes), after a
 // cursor, oldest first, so an agent can poll and never miss or repeat one.
@@ -47,7 +47,7 @@ export interface Tracked { title: string; status: string | null; facets: Record<
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/** The tracked fields that differ between what Search had and the record just read. */
+/** The tracked fields that differ between what Searchable had and the record just read. */
 export function diffTracked(kind: ItemKind, before: Tracked, after: Tracked): { field: string; from: unknown; to: unknown }[] {
   const out: { field: string; from: unknown; to: unknown }[] = [];
   if (!same(before.title, after.title)) out.push({ field: "title", from: before.title, to: after.title });
@@ -61,7 +61,7 @@ interface Cursor { t: string; c: number; i: string }
 const enc = (c: Cursor) => Buffer.from(JSON.stringify(c)).toString("base64url");
 function dec(s: string): Cursor | null {
   // S2-4: every read below is the caller's own (user_id), so a made-up cursor can only skip their own rows;
-  // its values still have to be what Search gives out, or Postgres would answer a 500 on a bad time
+  // its values still have to be what Searchable gives out, or Postgres would answer a 500 on a bad time
   try {
     const c = JSON.parse(Buffer.from(s, "base64url").toString()) as Cursor;
     if (!c || typeof c !== "object" || typeof c.t !== "string" || c.t.length > 40 || Number.isNaN(Date.parse(c.t))) return null;
@@ -94,7 +94,7 @@ export async function changes(ctx: EngineCtx, userId: string, req: ChangesReques
   const nowMs = now.getTime();
   const limit = Math.max(1, Math.min(req.limit ?? 50, 500));
   const cur = req.cursor ? dec(req.cursor) : null;
-  if (req.cursor && !cur) throw Object.assign(new Error("That cursor is not one Search gave out. Start again with since."), { code: "bad_request" });
+  if (req.cursor && !cur) throw Object.assign(new Error("That cursor is not one Searchable gave out. Start again with since."), { code: "bad_request" });
   let since: string;
   if (cur) since = cur.t;
   else if (req.since) {
@@ -159,7 +159,7 @@ export async function changes(ctx: EngineCtx, userId: string, req: ChangesReques
   };
 }
 
-/** One item's tracked fields as intervals: what each was, from when to when, and how Search learned it. */
+/** One item's tracked fields as intervals: what each was, from when to when, and how Searchable learned it. */
 export async function history(ctx: EngineCtx, userId: string, itemId: string, tzIn?: string): Promise<ItemHistory> {
   const tz = await readerZone(ctx, userId, tzIn);
   const it = ((await ctx.db.execute(sql`select id, kind, title, status, facets, first_seen_at, deleted_at, coalesce(created_at_src, occurred_at) as created from items where id = ${itemId} and user_id = ${userId}`)).rows as
@@ -174,8 +174,8 @@ export async function history(ctx: EngineCtx, userId: string, itemId: string, tz
     const current = field === "title" ? it.title : field === "status" ? it.status : it.facets[field] ?? null;
     if (!own.length && (current === null || current === undefined)) continue;
     const spans: FieldHistory["values"] = [];
-    // the first value: what the first change moved away from, held since Search first saw the item
-    // the first value holds since Search first saw the item, or since the source made it when its own history goes back further
+    // the first value: what the first change moved away from, held since Searchable first saw the item
+    // the first value holds since Searchable first saw the item, or since the source made it when its own history goes back further
     const fromSource = own[0]?.basis === "source_history";
     let from: string | null = fromSource ? iso(it.created) : iso(it.first_seen_at);
     let fromBasis: FieldHistory["values"][number]["basis"] = fromSource ? "source" : it.first_seen_at ? "first_seen" : "unknown";

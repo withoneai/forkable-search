@@ -5,7 +5,7 @@
 // Runs in light and dark. Exits 0 when every step passes. Signs in to the Acme sample.
 import { chromium } from "playwright";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("smoke-consol.mjs");
 const base = process.env.SMOKE_URL;
 if (!base || /:(5680|52289)(\/|$)/.test(base)) { console.error("Set SMOKE_URL to your own UI (never the owner's 5680)."); process.exit(2); }

@@ -21,7 +21,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     return (
       <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
         <p className="text-15 font-semibold">Something on this page went wrong.</p>
-        <p className="max-w-md text-13 text-muted-foreground">Reload the page. If it happens again, restart Search with pnpm dev.</p>
+        <p className="max-w-md text-13 text-muted-foreground">Reload the page. If it happens again, restart Searchable with pnpm dev.</p>
         <ErrorDetails technical={this.state.error.message} />
         <button
           type="button"

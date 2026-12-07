@@ -1,14 +1,14 @@
-// `search login`: OAuth 2.1 against the Search server as a public client (DCR, no
+// `searchable login`: OAuth 2.1 against the Searchable server as a public client (DCR, no
 // secret), PKCE S256, and a loopback redirect on a random 127.0.0.1 port (RFC 8252).
-// The browser shows Search's consent page, then Sign in with One (or the Acme
-// sample) behind it. Tokens land in ~/.search/cli-token.json, 0600.
+// The browser shows Searchable's consent page, then Sign in with One (or the Acme
+// sample) behind it. Tokens land in ~/.searchable/cli-token.json, 0600.
 
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { hostname } from "node:os";
 import { ALL_SCOPES, CliError, dropToken, EXIT, issuedToFile, reach, readToken, tokenRequest, type TokenFile } from "./remote.js";
 
-const DONE_PAGE = (ok: boolean, text: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Search</title>
+const DONE_PAGE = (ok: boolean, text: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Searchable</title>
 <style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:14px/1.5 Inter,system-ui,sans-serif;background:#fbfdfc;color:#0b0f0d}
 @media (prefers-color-scheme:dark){body{background:#0a0a0a;color:#ededed}}main{max-width:360px;padding:24px;text-align:center}h1{font-size:18px;margin:0 0 6px}p{margin:0;opacity:.7}</style></head>
 <body><main><h1>${ok ? "You are signed in" : "Sign-in did not finish"}</h1><p>${text}</p></main></body></html>`;
@@ -43,14 +43,14 @@ async function register(server: string, endpoint: string, clientName: string, sc
 
 export interface LoginOptions {
   server: string; open: boolean; log: (line: string) => void; timeoutMs?: number;
-  /** The name this sign-in shows under in Search (Settings, Agents). Default "Search CLI on <host>". */
+  /** The name this sign-in shows under in Searchable (Settings, Agents). Default "Searchable CLI on <host>". */
   clientName?: string;
   scopes?: string[];
   /** What the browser says once it worked. */
   doneText?: string;
   /**
    * The resource the token is bound to. The person's own CLI asks for the bare
-   * origin, so one token works for the REST API and for `search mcp`; an agent's
+   * origin, so one token works for the REST API and for `searchable mcp`; an agent's
    * bridge asks for <server>/mcp, so its token cannot read the REST API.
    */
   resource?: string;
@@ -59,13 +59,13 @@ export interface LoginOptions {
 export async function login(o: LoginOptions): Promise<TokenFile> {
   const { server } = o;
   const health = await reach(`${server}/api/health`);
-  if (!health.ok) throw new CliError(`${server} does not look like a Search server (${health.status}).`, EXIT.notRunning);
+  if (!health.ok) throw new CliError(`${server} does not look like a Searchable server (${health.status}).`, EXIT.notRunning);
   const meta = (await (await reach(`${server}/.well-known/oauth-authorization-server`)).json()) as { authorization_endpoint: string; token_endpoint: string; registration_endpoint: string; issuer: string };
 
   const prev = readToken();
   let clientId = prev && prev.server === server && prev.clientId && (await knownClient(server, prev.clientId)) ? prev.clientId : null;
   const scopes = o.scopes ?? ALL_SCOPES;
-  clientId ??= await register(server, meta.registration_endpoint, o.clientName ?? `Search CLI on ${hostname().replace(/\.local$/, "")}`, scopes);
+  clientId ??= await register(server, meta.registration_endpoint, o.clientName ?? `Searchable CLI on ${hostname().replace(/\.local$/, "")}`, scopes);
   const resource = o.resource ?? `${server}/`;
 
   const verifier = randomBytes(32).toString("base64url");
@@ -107,7 +107,7 @@ export async function login(o: LoginOptions): Promise<TokenFile> {
     state, scope: scopes.join(" "), resource,
   }).toString();
 
-  o.log(`Opening your browser to sign in to Search at ${server}.`);
+  o.log(`Opening your browser to sign in to Searchable at ${server}.`);
   o.log(`If it does not open, visit:\n  ${authUrl.toString()}`);
   if (o.open) openBrowser(authUrl.toString());
 
@@ -122,7 +122,7 @@ export async function login(o: LoginOptions): Promise<TokenFile> {
   }
 }
 
-/** `search logout`: revoke the sign-in on the server (the whole token family), then forget it here. */
+/** `searchable logout`: revoke the sign-in on the server (the whole token family), then forget it here. */
 export async function logout(): Promise<string> {
   const t = readToken();
   if (!t) return "Not signed in.";

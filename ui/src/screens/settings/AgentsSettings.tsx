@@ -1,4 +1,4 @@
-// Settings, Agents (SPEC 16.5): use Search from the AI apps already on this
+// Settings, Agents (SPEC 16.5): use Searchable from the AI apps already on this
 // computer. Written for someone who knows Claude as the app they chat with: the
 // Claude app leads, then the coding tools; each card says what Connect does and
 // what to do next. Paths stay behind Details. Everything a developer needs (the
@@ -7,7 +7,8 @@
 // developers", closed by default.
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Copy, ExternalLink, MessageCircle, MousePointer2, Plug, SquareTerminal, Terminal } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink, Plug } from "lucide-react";
+import { AgentLogo } from "@/components/AgentLogo";
 import type { AgentId, AgentRow } from "@/contract/api-types";
 import { api } from "@/lib/api";
 import { keys, useAgents, useOAuthClients } from "@/lib/queries";
@@ -24,23 +25,23 @@ import { errorToast } from "@/lib/errors";
 /** How each app is shown: the name people know it by, what it is, what Connect does, where to get it. */
 const APP: Record<AgentId, { name: string; kind: string; icon: React.ReactNode; does: string; get: { label: string; href: string } }> = {
   "claude-desktop": {
-    name: "Claude", kind: "The Claude app on your computer", icon: <MessageCircle />,
-    does: "Press Connect and Search is added to Claude. Then quit Claude, open it again, and ask it about your mail, meetings or deals.",
+    name: "Claude", kind: "The Claude app on your computer", icon: <AgentLogo id="claude-desktop" />,
+    does: "Press Connect and Searchable is added to Claude. Then quit Claude, open it again, and ask it about your mail, meetings or deals.",
     get: { label: "claude.ai/download", href: "https://claude.ai/download" },
   },
   "claude-code": {
-    name: "Claude Code", kind: "Coding tool in the terminal", icon: <Terminal />,
-    does: "Adds Search to Claude Code for every project, with a short guide on when to use it. Then open a new session.",
+    name: "Claude Code", kind: "Coding tool in the terminal", icon: <AgentLogo id="claude-code" />,
+    does: "Adds Searchable to Claude Code for every project, with a short guide on when to use it. Then open a new session.",
     get: { label: "claude.com/claude-code", href: "https://claude.com/claude-code" },
   },
   codex: {
-    name: "Codex", kind: "Coding tool", icon: <SquareTerminal />,
-    does: "Adds Search to Codex, already signed in. Then open a new Codex session.",
+    name: "Codex", kind: "Coding tool", icon: <AgentLogo id="codex" />,
+    does: "Adds Searchable to Codex, already signed in. Then open a new Codex session.",
     get: { label: "developers.openai.com/codex", href: "https://developers.openai.com/codex" },
   },
   cursor: {
-    name: "Cursor", kind: "Code editor", icon: <MousePointer2 />,
-    does: "Adds Search to Cursor, already signed in. Nothing else to do.",
+    name: "Cursor", kind: "Code editor", icon: <AgentLogo id="cursor" />,
+    does: "Adds Searchable to Cursor, already signed in. Nothing else to do.",
     get: { label: "cursor.com", href: "https://cursor.com" },
   },
 };
@@ -65,7 +66,7 @@ export function AgentsSettings() {
     try {
       const r = remove ? await api.removeAgent(a.id) : await api.connectAgent(a.id);
       await Promise.all([qc.invalidateQueries({ queryKey: keys.agents }), qc.invalidateQueries({ queryKey: keys.oauthClients })]);
-      toast({ title: remove ? `Removed from ${name}` : r.changed ? `Added to ${name}` : `${name} already has Search`, detail: remove ? "It cannot reach Search any more." : r.agent.nextStep ?? undefined });
+      toast({ title: remove ? `Removed from ${name}` : r.changed ? `Added to ${name}` : `${name} already has Searchable`, detail: remove ? "It cannot reach Searchable any more." : r.agent.nextStep ?? undefined });
     } catch (e) {
       errorToast(remove ? `Could not remove it from ${name}` : `Could not connect ${name}`, e);
     } finally {
@@ -81,7 +82,7 @@ export function AgentsSettings() {
 
   return (
     <div className="flex flex-col gap-8" data-testid="agents-screen">
-      <SectionTitle title="Use Search in your AI app" hint="Ask Claude about your own mail, meetings and deals. It can look things up for you, never change anything." />
+      <SectionTitle title="Use Searchable in your AI app" hint="Ask Claude about your own mail, meetings and deals. It can look things up for you, never change anything." />
 
       {q.isError ? <LoadError what="Your AI apps" error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} className="rounded-lg border border-border bg-card py-8" />
         : !q.data ? <div className="flex flex-col gap-3">{[0, 1].map((i) => <Skeleton key={i} className="h-36 rounded-lg" />)}</div>
@@ -95,7 +96,7 @@ export function AgentsSettings() {
             <section className="flex flex-col gap-3" aria-labelledby="agents-coding">
               <div className="flex flex-col gap-0.5">
                 <h3 id="agents-coding" className="text-13 font-semibold">Coding tools</h3>
-                <p className="text-xs text-muted-foreground">If you write code with one of these, it can use Search too.</p>
+                <p className="text-xs text-muted-foreground">If you write code with one of these, it can use Searchable too.</p>
               </div>
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">{CODING.map(card)}</div>
             </section>
@@ -116,7 +117,7 @@ function AgentCard({ a, busy, onConnect, onRemove }: { a: AgentRow; busy: boolea
     try {
       const r = await api.checkAgent(a.id);
       await qc.invalidateQueries({ queryKey: keys.agents });
-      toast({ title: r.check.seen ? `${app.name} sees Search` : `${app.name} does not see Search`, detail: r.check.detail, tone: r.check.seen ? undefined : "destructive" });
+      toast({ title: r.check.seen ? `${app.name} sees Searchable` : `${app.name} does not see Searchable`, detail: r.check.detail, tone: r.check.seen ? undefined : "destructive" });
     } catch (e) {
       errorToast(`Could not ask ${app.name}`, e);
     } finally { setChecking(false); }
@@ -127,7 +128,7 @@ function AgentCard({ a, busy, onConnect, onRemove }: { a: AgentRow; busy: boolea
   return (
     <div className={cn("flex flex-col gap-3 rounded-lg border bg-card p-3", a.state === "added" ? "border-warning-text/40" : "border-border")} data-testid={`agent-${a.id}`} data-state={a.state} data-needs-connect={a.needsConnect ? "1" : undefined}>
       <div className="flex items-start gap-2.5">
-        <span className={cn("grid size-8 shrink-0 place-items-center rounded-md border border-border bg-faint [&>svg]:size-4 [&>svg]:stroke-[1.75]", !a.found && "text-muted-foreground")}>{app.icon}</span>
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-md border border-border bg-faint", !a.found && "text-muted-foreground [&>img]:opacity-60 [&>img]:grayscale")}>{app.icon}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-13 font-semibold">{app.name}</p>
@@ -211,15 +212,15 @@ function ForDevelopers() {
             <>
               <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3" data-testid="setup-sentence">
                 <p className="text-13 font-medium">Paste this into a coding agent</p>
-                <p className="text-xs text-muted-foreground">It reads the steps, adds Search to itself and checks that it works. You only approve the sign-in.</p>
+                <p className="text-xs text-muted-foreground">It reads the steps, adds Searchable to itself and checks that it works. You only approve the sign-in.</p>
                 <CopyLine text={q.data.setupSentence} testId="copy-sentence" />
               </div>
               <OtherAgentCard mcpUrl={q.data.mcpUrl} json={q.data.genericJson} />
             </>
           )}
           <section className="flex flex-col gap-3">
-            <SectionTitle title="Command line" hint="Run these in the Search folder. The first one signs you in with your browser once." />
-            <Snippet code={`pnpm run search login\npnpm run search "globex renewal"\npnpm run search ask "Where are we with Globex?"`} />
+            <SectionTitle title="Command line" hint="Run these in the Searchable folder. The first one signs you in with your browser once." />
+            <Snippet code={`pnpm run searchable login\npnpm run searchable "globex renewal"\npnpm run searchable ask "Where are we with Globex?"`} />
           </section>
           <SignedInApps />
         </div>
@@ -257,14 +258,14 @@ function SignedInApps() {
     try {
       await api.revokeClient(id);
       await Promise.all([qc.invalidateQueries({ queryKey: keys.oauthClients }), qc.invalidateQueries({ queryKey: keys.agents })]);
-      toast({ title: `${name} is signed out`, detail: "It cannot reach Search until it signs in again." });
+      toast({ title: `${name} is signed out`, detail: "It cannot reach Searchable until it signs in again." });
     } catch (e) {
       errorToast("Could not sign it out", e);
     }
   };
   return (
     <section className="flex flex-col gap-3">
-      <SectionTitle title="Signed-in apps" hint="Every agent, script and command line that signed in to this Search. Sign one out and it stops working right away." />
+      <SectionTitle title="Signed-in apps" hint="Every agent, script and command line that signed in to this Searchable. Sign one out and it stops working right away." />
       {q.isError ? <LoadError what="Apps" error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} className="rounded-lg border border-border bg-card py-8" />
         : !q.data ? <Skeleton className="h-24 w-full rounded-lg" />
         : q.data.length === 0 ? <p className="rounded-lg border border-dashed border-border-strong p-4 text-13 text-muted-foreground">Nothing has signed in yet. Connect an app above to start.</p>

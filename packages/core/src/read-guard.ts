@@ -1,10 +1,10 @@
-// Search only reads (E-07). Every live call is checked here before it reaches One, and every
+// Searchable only reads (E-07). Every live call is checked here before it reaches One, and every
 // profile is checked on import, save, fork and the New source flow. An action is a read when:
 //   - connect.manifest.json lists it with access "read" (the built-in packs and the AI calls), or
 //   - One's catalog says GET, or POST with a search/query/list/find/graphql shape and no write verb
 //     in its title (classifyAction, the same rule the New source flow uses).
 // A GraphQL read may never carry a mutation. Anything we cannot check is refused (fail closed).
-// The one write Search knows, the Gmail delete on the Access screen, runs on the Acme sample
+// The one write Searchable knows, the Gmail delete on the Access screen, runs on the Acme sample
 // only and is answered by the sample, never sent (one.ts, routes/account.ts).
 
 import { existsSync, readFileSync } from "node:fs";
@@ -31,7 +31,7 @@ export function classifyAction(a: { title: string; method: string; path: string 
 
 export class NotReadAction extends SearchError {
   constructor(public actionId: string, public platform: string, why: string) {
-    super("not_read_only", `Search only reads. ${why}`, { actionId, platform });
+    super("not_read_only", `Searchable only reads. ${why}`, { actionId, platform });
   }
 }
 
@@ -110,8 +110,8 @@ export async function actionShape(ctx: Pick<CallCtx, "db" | "oneConnect" | "user
 export function notReadReason(shape: ActionShape, body: unknown, platform: string): string | null {
   const name = platformName(platform);
   const isGraphql = /graphql/i.test(`${shape.path} ${shape.title}`);
-  if (isGraphql && isGraphqlMutation(body)) return `This source sends a change to ${name} (a GraphQL mutation), so Search did not run it.`;
-  if (!classifyAction(shape).readOnly) return `This source names an action that changes things in ${name} (${shape.method}${shape.title ? `, ${shape.title}` : ""}), so Search did not run it.`;
+  if (isGraphql && isGraphqlMutation(body)) return `This source sends a change to ${name} (a GraphQL mutation), so Searchable did not run it.`;
+  if (!classifyAction(shape).readOnly) return `This source names an action that changes things in ${name} (${shape.method}${shape.title ? `, ${shape.title}` : ""}), so Searchable did not run it.`;
   return null;
 }
 
@@ -122,14 +122,14 @@ export function notReadReason(shape: ActionShape, body: unknown, platform: strin
 export async function checkRead(ctx: Pick<CallCtx, "db" | "oneConnect" | "userId" | "mode">, input: { actionId: string; platform: string; body?: unknown }): Promise<NotReadAction | null> {
   if (input.actionId.startsWith("sample::")) return null;
   loadManifest();
-  if (manifestWrites!.has(input.actionId) && !manifestReads!.has(input.actionId)) return new NotReadAction(input.actionId, input.platform, `That action changes things in ${platformName(input.platform)}, so Search did not run it.`);
+  if (manifestWrites!.has(input.actionId) && !manifestReads!.has(input.actionId)) return new NotReadAction(input.actionId, input.platform, `That action changes things in ${platformName(input.platform)}, so Searchable did not run it.`);
   const known = manifestReads!.get(input.actionId);
   if (known) {
     // a manifest read is a read by review; only a GraphQL body can still turn it into a change
-    return /graphql/i.test(known.path) && isGraphqlMutation(input.body) ? new NotReadAction(input.actionId, input.platform, `This source sends a change to ${platformName(input.platform)} (a GraphQL mutation), so Search did not run it.`) : null;
+    return /graphql/i.test(known.path) && isGraphqlMutation(input.body) ? new NotReadAction(input.actionId, input.platform, `This source sends a change to ${platformName(input.platform)} (a GraphQL mutation), so Searchable did not run it.`) : null;
   }
   const shape = await actionShape(ctx, input.actionId, input.platform);
-  if (!shape) return new NotReadAction(input.actionId, input.platform, `Search could not check that this ${platformName(input.platform)} action only reads, so it did not run it.`);
+  if (!shape) return new NotReadAction(input.actionId, input.platform, `Searchable could not check that this ${platformName(input.platform)} action only reads, so it did not run it.`);
   const why = notReadReason(shape, input.body, input.platform);
   return why ? new NotReadAction(input.actionId, input.platform, why) : null;
 }

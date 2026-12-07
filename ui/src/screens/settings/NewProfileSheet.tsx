@@ -245,7 +245,7 @@ export function NewProfileSheet({ onClose }: { onClose: () => void }) {
       const got = d.proposal?.models.length ?? 0;
       if (got === picks.length) { setReport(null); setStep(1); }
       else if (got) toast({ title: `${got} of ${picks.length} ready`, detail: "The others say why. Continue with what is ready, or change your picks." });
-      else toast({ title: "Nothing is ready", detail: "Search could not read records from what you picked. Try other picks.", tone: "destructive" });
+      else toast({ title: "Nothing is ready", detail: "Searchable could not read records from what you picked. Try other picks.", tone: "destructive" });
     } catch (e) {
       errorToast("Could not set up your picks", e);
     } finally {
@@ -395,9 +395,9 @@ export function NewProfileSheet({ onClose }: { onClose: () => void }) {
         <div className="mx-auto flex min-h-full w-full max-w-[960px] flex-col gap-5 px-6 py-6">
           {(step > 0 || onModels) && (
             <div>
-              <h1 className="text-xl font-semibold tracking-tight">{step === 0 ? COPY.whatToSearch : step === 1 ? "Check" : `Connect ${picked?.name ?? draft?.platform}`}</h1>
+              <h1 className="text-xl font-display font-normal tracking-[-0.01em]">{step === 0 ? COPY.whatToSearch : step === 1 ? "Check" : `Connect ${picked?.name ?? draft?.platform}`}</h1>
               <p className="mt-0.5 text-13 text-muted-foreground">
-                {step === 0 ? `Pick what to search in ${picked?.name}. Search only reads.` : step === 1 ? `This is what Search will read from ${picked?.name ?? draft?.platform}. The AI set it up. Change anything, then save.` : "Saved. Two quick steps and reading starts."}
+                {step === 0 ? `Pick what to search in ${picked?.name}. Searchable only reads.` : step === 1 ? `This is what Searchable will read from ${picked?.name ?? draft?.platform}. The AI set it up. Change anything, then save.` : "Saved. Two quick steps and reading starts."}
               </p>
             </div>
           )}

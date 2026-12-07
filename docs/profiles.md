@@ -1,6 +1,6 @@
 # Profiles
 
-A profile tells Search how to index one model of one tool: which One action
+A profile tells Searchable how to index one model of one tool: which One action
 lists it, how to page and stay incremental, how a raw record becomes a
 search result, who it is about, and how to cut it into chunks. It is plain
 JSON. The engine has no per-platform code, only a few named decoders.
@@ -12,13 +12,13 @@ live in your database, and both kinds travel as the same file.
 - Types: `docs/CONTRACT.md` section 4.1 (`SearchProfile`, `SearchProfilePack`).
 - JSON Schema: `profiles/schema/profile-1.json`, generated from the zod
   schema (`packages/core/src/profile/schema.ts`) by
-  `pnpm --filter @search/core gen:schema`. Never edit it by hand; run the
+  `pnpm --filter @searchable/core gen:schema`. Never edit it by hand; run the
   script again after a schema change and commit both. Point your editor at it
   with `"$schema": "https://search.forkable.dev/schema/profile-1.json"`.
 - Static checks beyond the schema: `validateProfile`
   (`packages/core/src/profile/validate.ts`), run by
   `pnpm exec tsx scripts/check-packs.ts` in `packages/core`, by
-  `search profiles validate <file>` and by `POST /api/v1/profiles/validate`.
+  `searchable profiles validate <file>` and by `POST /api/v1/profiles/validate`.
 
 ## A pack
 
@@ -46,7 +46,7 @@ Every profile's `platform` equals the pack's, and every id is
 | `verified` | no | `none`, `fixture` (ran on fixtures shaped from the docs) or `real` (ran on a real grant) |
 | `enabledByDefault` | no | built-ins: start a source on connect |
 | `sampleOnly` | no | needed for `sample::` action ids |
-| `account` | no | one call per connection that sets `account.<var>` (the mailbox address, a portal id) and, with `self`, tells Search which addresses are you |
+| `account` | no | one call per connection that sets `account.<var>` (the mailbox address, a portal id) and, with `self`, tells Searchable which addresses are you |
 | `settings` | no | knobs the user can turn per source (`duration`, `string`, `number`, `boolean`, `choice`), read as `settings.<key>` |
 | `partitions` | no | list containers first (calendars, channels, chats), then run `list` once per container; `next` nests (teams, then channels) |
 | `list` | yes | the action that lists items, plus `resultsPath`, `idPath`, `pagination`, `pageSize` |
@@ -142,12 +142,12 @@ Every result carries named times (audit D, LAUNCH-CONTRACT `when` and `times`). 
 | `timeZone` | the IANA (or Windows) zone the source wrote the time in; defaults to the `timeZone` facet | `item.start.timeZone` |
 | `dateKind` | what `occurredAt` means: `sent`, `received`, `starts`, `created`, `edited`, `happened` | `"sent"` |
 
-A date with no time of day (an all-day event's `start.date`, a `dueDate` of `2026-12-22`) is kept as a calendar date and compared as one in the reader's zone, so it never moves a day for someone west or east of UTC. Never map a sync time as `occurredAt`: when a record has no date at all, Search keeps the day it first saw it and says so.
+A date with no time of day (an all-day event's `start.date`, a `dueDate` of `2026-12-22`) is kept as a calendar date and compared as one in the reader's zone, so it never moves a day for someone west or east of UTC. Never map a sync time as `occurredAt`: when a record has no date at all, Searchable keeps the day it first saw it and says so.
 
 ### A record's own history
 
 When the source keeps a record's history, a profile names it under `history`, and the change log
-(`GET /api/v1/changes`, `/items/:id/history`) has a past from before Search existed. Each entry is
+(`GET /api/v1/changes`, `/items/:id/history`) has a past from before Searchable existed. Each entry is
 dated by the source and written once, even when a later sync sees the same move.
 
 ```json
@@ -180,7 +180,7 @@ can use `item`, `detail`, `account` and `doc`:
 ```
 
 Leave it out when the tool has no stable web link; the result then opens
-in Search's own preview.
+in Searchable's own preview.
 
 ## Strategies
 
@@ -222,7 +222,7 @@ profile such as `slack.users`.
 
 ## Identity (one thing, many records)
 
-Search shows one row for one real thing kept in several places: the same record through two
+Searchable shows one row for one real thing kept in several places: the same record through two
 connections of a tool, one invite in two calendars, one email in two inboxes, a meeting and the
 notes taken in it, the same deal in two CRMs. Most of it needs nothing from a profile:
 
@@ -283,10 +283,10 @@ so. A setting only fields read just re-maps.
 
 | How | Where |
 |---|---|
-| Export | a source's page, Export profile. Or `GET /api/v1/profiles/:id/export`, or `search profiles export <id> [file]`. A pack file with no connection, no account values and no user id (`author` becomes `community`) |
-| Import a file | `search profiles import ./pack.json`, or `POST /api/v1/profiles/import` with `{ "pack": ... }` |
-| Import a URL | `search profiles import https://example.com/pack.json`, or the same route with `{ "url": ... }`. https only, 256 KB at most, 5 second timeout, no redirects, no private addresses |
-| Check before import | `search profiles validate ./pack.json` |
+| Export | a source's page, Export profile. Or `GET /api/v1/profiles/:id/export`, or `searchable profiles export <id> [file]`. A pack file with no connection, no account values and no user id (`author` becomes `community`) |
+| Import a file | `searchable profiles import ./pack.json`, or `POST /api/v1/profiles/import` with `{ "pack": ... }` |
+| Import a URL | `searchable profiles import https://example.com/pack.json`, or the same route with `{ "url": ... }`. https only, 256 KB at most, 5 second timeout, no redirects, no private addresses |
+| Check before import | `searchable profiles validate ./pack.json` |
 
 An import is a preview first: the validation report and a diff against
 any copy you already have. Nothing is installed until you accept it
@@ -299,10 +299,10 @@ There is no import screen in the app yet.
    run it start to finish: it finds and reads the actions with the One
    CLI, writes the pack, fixtures shaped from the documented responses and
    `expect.json`, and regenerates the manifest.
-2. `pnpm --filter @search/core test:profiles` and `pnpm start` pass.
+2. `pnpm --filter @searchable/core test:profiles` and `pnpm start` pass.
 3. Open a pull request at https://github.com/withoneai/forkable (the
    template lives in `create-forkable/templates/search`;
-   https://github.com/withoneai/forkable-search is a generated copy) with
+   https://github.com/withoneai/forkable-searchable is a generated copy) with
    the pack, its fixtures, the manifest diff and a row in the table below.
    Not sure yet? Open an issue at
    https://github.com/withoneai/forkable/issues first. Say which actions it uses and which fields

@@ -19,13 +19,13 @@ const REASON: Record<string, string> = {
 };
 /** A probability in words a person reads (the number stays in the tooltip): never "93% sure". */
 export const likely = (p: number | null | undefined) => (p == null ? "probably" : p >= 0.9 ? "very likely" : p >= 0.75 ? "likely" : "possibly");
-/** A reason the server wrote with a percent ("Same name, and Search is 66% sure") in words: "Same name, and possibly the same person". */
+/** A reason the server wrote with a percent ("Same name, and Searchable is 66% sure") in words: "Same name, and possibly the same person". */
 export const plainReason = (text: string | null | undefined): string =>
-  (text ?? "").replace(/,? and Search (?:is|was) (\d+)% sure/i, (_m, n: string) => `, and ${likely(Number(n) / 100)} the same`);
+  (text ?? "").replace(/,? and Search(?:able)? (?:is|was) (\d+)% sure/i, (_m, n: string) => `, and ${likely(Number(n) / 100)} the same`);
 /** How two records became one person, in plain words; the model's name stays in the tooltip. */
 const by = (who: string | null, p: number | null) =>
   who === "user" ? "You said they are the same person"
-    : who === "jev" || who === "fixture" ? `Search joined them: ${likely(p)} the same person`
+    : who === "jev" || who === "fixture" ? `Searchable joined them: ${likely(p)} the same person`
       : who === "rule" ? "They share an address" : "Same email address";
 
 /**

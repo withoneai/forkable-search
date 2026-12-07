@@ -1,5 +1,5 @@
 // The profile format as a zod schema (CONTRACT 4.1). profiles/schema/profile-1.json
-// is generated from `profileSchema` by `pnpm --filter @search/core gen:schema`.
+// is generated from `profileSchema` by `pnpm --filter @searchable/core gen:schema`.
 
 import { z } from "zod";
 import type { SearchProfile, SearchProfilePack, Expr } from "../contract.js";
@@ -261,7 +261,7 @@ export const packSchema = z.strictObject({
 /** JSON Schema for one profile (profiles/schema/profile-1.json). */
 export function profileJsonSchema(): Record<string, unknown> {
   const js = z.toJSONSchema(profileObject, { target: "draft-2020-12", unrepresentable: "any", reused: "ref" }) as Record<string, unknown>;
-  return { $schema: js.$schema, $id: PROFILE_SCHEMA_ID, title: "Search profile", ...js };
+  return { $schema: js.$schema, $id: PROFILE_SCHEMA_ID, title: "Searchable profile", ...js };
 }
 
 /** Short, human error lines from a zod error. */

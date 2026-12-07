@@ -1,5 +1,5 @@
 // The review queue (audit C phase 4): every doubtful pair in one place, ranked by how much the
-// answer changes times how unsure Search is. Possible matches come from the match check (0.5 to
+// answer changes times how unsure Searchable is. Possible matches come from the match check (0.5 to
 // 0.92, or held by a veto); merge checks come from the one-time audit. Agents read it (MCP
 // review_matches); only a person decides. Also the entity lookup that never guesses.
 
@@ -52,7 +52,7 @@ async function allReviewItems(ctx: EngineCtx, userId: string): Promise<Raw[]> {
   }
   const doubt = (p: number) => 1 - Math.abs(p - 0.7);
   const all: Raw[] = [
-    ...matches.map((m) => ({ id: m.id, kind: "possible_match" as const, aId: m.a_id, bId: m.b_id, reason: m.detail ?? `Same name, and Search is ${Math.round((m.probability ?? 0) * 100)}% sure`, confidence: m.probability ?? 0.5, impact: Number(m.impact), createdAt: new Date(m.created_at).toISOString(), sameCompany: !!m.same_co })),
+    ...matches.map((m) => ({ id: m.id, kind: "possible_match" as const, aId: m.a_id, bId: m.b_id, reason: m.detail ?? `Same name, and Searchable is ${Math.round((m.probability ?? 0) * 100)}% sure`, confidence: m.probability ?? 0.5, impact: Number(m.impact), createdAt: new Date(m.created_at).toISOString(), sameCompany: !!m.same_co })),
     ...liveChecks.map((c) => ({ id: c.id, kind: "merge_check" as const, aId: c.kept, bId: c.gone, reason: c.detail, confidence: c.confidence, impact: 0, createdAt: new Date(c.created_at).toISOString(), sameCompany: false })),
   ];
   // a merge check's impact is the merged person's items (what Separate would move)
@@ -85,8 +85,8 @@ export async function reviewMatches(ctx: EngineCtx, userId: string, o: { limit?:
 const isCompany = (x: Raw) => x.reason.startsWith("Same company name");
 const GROUPS: { id: ReviewGroup["id"]; label: string; detail: string; suggested: ReviewDecision | null; test: (x: Raw) => boolean }[] = [
   { id: "companies", label: "Companies with one name and two web addresses", detail: "One company with two domains, or two companies with one name.", suggested: null, test: (x) => x.kind === "possible_match" && isCompany(x) },
-  { id: "likely_same", label: "Same name, same company, Search 80% sure or more", detail: "Most likely one person each.", suggested: "merge", test: (x) => x.kind === "possible_match" && x.sameCompany && x.confidence >= 0.8 },
-  { id: "unsure", label: "Only the name matches, Search under 60% sure", detail: "Most likely different people with one name.", suggested: "not_same", test: (x) => x.kind === "possible_match" && !x.sameCompany && x.confidence < 0.6 },
+  { id: "likely_same", label: "Same name, same company, Searchable 80% sure or more", detail: "Most likely one person each.", suggested: "merge", test: (x) => x.kind === "possible_match" && x.sameCompany && x.confidence >= 0.8 },
+  { id: "unsure", label: "Only the name matches, Searchable under 60% sure", detail: "Most likely different people with one name.", suggested: "not_same", test: (x) => x.kind === "possible_match" && !x.sameCompany && x.confidence < 0.6 },
   { id: "few_items", label: "Pairs with almost nothing behind them (2 items or fewer)", detail: "Answering changes little either way.", suggested: "not_same", test: (x) => x.kind === "possible_match" && x.impact <= 2 },
   { id: "merge_checks", label: "Merged automatically, please check", detail: "Kept merged unless you separate them.", suggested: "keep", test: (x) => x.kind === "merge_check" },
 ];

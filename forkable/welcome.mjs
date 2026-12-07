@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Search's welcome: the S mark and the next steps for a fresh fork.
+// Searchable's welcome: the S mark and the next steps for a fresh fork.
 //
 // `npm create forkable` runs this after the keyless demo (forkable.json
 // names it as "welcome") and passes --dir <the new folder> and --pm <the
@@ -56,7 +56,7 @@ const visible = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
 
 // ---- the mark -----------------------------------------------------------
 
-// Search's S from the Forkable brand kit (design/brand/search/marks): the
+// Searchable's S from the Forkable brand kit (design/brand/search/marks): the
 // solid stem as full blocks, the two hairline fields as braille, all in
 // the one accent like the real mark. Rendered from its geometry at 24
 // columns.
@@ -85,14 +85,15 @@ const forkable = readJson("forkable.json");
 const who = profile();
 const dir = arg("dir");
 const pm = arg("pm") ?? "pnpm";
-const name = forkable.name ?? pkg.name ?? "search";
-const title = name === "search" ? "Search" : name;
+const name = forkable.name ?? pkg.name ?? "searchable";
+const upstream = name === "searchable" || name === "search";
+const title = upstream ? "Searchable" : name;
 const ui = "http://localhost:5680";
-const serverPort = process.env.SEARCH_PORT || "52289";
+const serverPort = process.env.SEARCHABLE_PORT || "52289";
 
 const beside = [
   "",
-  `${bold(lime(title))}${name === "search" ? "" : dim("  forked from Search")}`,
+  `${bold(lime(title))}${upstream ? "" : dim("  forked from Searchable")}`,
   "Searches your connected tools",
   "and answers with sources.",
   "",
@@ -122,14 +123,14 @@ const steps = [
       `Approve it in the browser, then paste its two secrets on`,
       `${bold(`${ui}/setup/connect`)} while ${pm} dev runs.`,
       `Redirect URI  ${lime(`http://localhost:${serverPort}/api/one/callback`)}`,
-      dim("Kept in your Keychain or ~/.search, never in .env."),
+      dim("Kept in your Keychain or ~/.searchable, never in .env."),
     ],
   ],
   [
     "Files to edit",
     [
       `${lime("profiles/")}              what gets indexed, one JSON pack per tool`,
-      `${lime("connect.manifest.json")}  every action Search may call`,
+      `${lime("connect.manifest.json")}  every action Searchable may call`,
       `${lime("local/profile.md")}       who this fork is for, and where`,
       `${lime("AGENTS.md")}              point Claude Code or Codex here first`,
     ],

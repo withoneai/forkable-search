@@ -173,10 +173,10 @@ const health = new Map<string, { ok: boolean; reason: SemanticOffReason | null; 
 /** What went wrong, for a person (plain, E-28) and for the log (the provider's own words, `raw`). */
 function failureOf(e: unknown, spec: EmbedderSpec): { reason: SemanticOffReason; message: string; raw?: string } {
   const name = platformName(spec.provider);
-  if (e instanceof NotConnected || e instanceof BlockedByGrant) return { reason: "not_in_grant", message: `Search has no access to ${name}. Connect ${name} in One and allow it for Search.` };
+  if (e instanceof NotConnected || e instanceof BlockedByGrant) return { reason: "not_in_grant", message: `Searchable has no access to ${name}. Connect ${name} in One and allow it for Searchable.` };
   const code = (e as { code?: string })?.code;
-  if (code === "reconnect_required") return { reason: "not_in_grant", message: `Sign in with One again so Search can use ${name}.` };
-  return { reason: "error", message: `${name} did not answer. Search tries again by itself.`, raw: String((e as Error)?.message ?? e).slice(0, 160) };
+  if (code === "reconnect_required") return { reason: "not_in_grant", message: `Sign in with One again so Searchable can use ${name}.` };
+  return { reason: "error", message: `${name} did not answer. Searchable tries again by itself.`, raw: String((e as Error)?.message ?? e).slice(0, 160) };
 }
 
 function noteEmbed(userId: string, spec: EmbedderSpec, e: unknown | null): void {
@@ -198,7 +198,7 @@ export async function semanticStatus(ctx: EngineCtx, userId: string): Promise<Em
 }
 
 function statusFor(ctx: EngineCtx, userId: string, spec: EmbedderSpec): EmbedderStatus {
-  if (ctx.capability.mode !== "hybrid") return { model: spec.id, semantic: false, reason: "keyword_mode", platform: null, message: "This database cannot compare meaning, so Search matches your words." };
+  if (ctx.capability.mode !== "hybrid") return { model: spec.id, semantic: false, reason: "keyword_mode", platform: null, message: "This database cannot compare meaning, so Searchable matches your words." };
   if (spec.local) return { model: spec.id, semantic: false, reason: "sample", platform: null, message: null };
   const h = health.get(userId);
   if (h && !h.ok) return { model: spec.id, semantic: false, reason: h.reason, platform: h.platform, message: h.message };

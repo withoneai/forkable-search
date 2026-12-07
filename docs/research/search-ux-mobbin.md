@@ -1,6 +1,6 @@
-# Search: UX research and recommended design
+# Searchable: UX research and recommended design
 
-Research for **Search**, a personal, keyboard-first web app that indexes the
+Research for **Searchable** (then called Search), a personal, keyboard-first web app that indexes the
 user's connected tools (Gmail, Outlook, Google and Outlook Calendar, HubSpot,
 Attio, Notion, Linear, Slack, Teams, Granola, any other platform in the grant),
 makes them searchable, and docks an AI chat on the right that reasons over the

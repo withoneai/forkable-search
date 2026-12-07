@@ -13,6 +13,10 @@ import { SAMPLE_SETTINGS } from "../src/settings.js";
 import { testDb } from "./helpers.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+// Jules's sample mail is always yesterday in Los Angeles, so "since Monday" finds nothing on a Monday or a
+// Tuesday in Asia/Qatar (that is right: Monday is today or yesterday there). Ask since the weekday three days back
+// in the reader's zone, which always falls before Jules's mail and still tests "since <weekday>".
+const SINCE_DAY = new Date(Date.now() - 3 * 86_400_000).toLocaleDateString("en-US", { weekday: "long", timeZone: "Asia/Qatar" });
 
 describe("plain sentences on the Acme sample (final review)", () => {
   let b: Awaited<ReturnType<typeof testDb>>;
@@ -28,7 +32,7 @@ describe("plain sentences on the Acme sample (final review)", () => {
   after(async () => { await b.done(); });
 
   describe("leftover words never empty a read sentence (item 1)", () => {
-    for (const q of ["emails from people at Initech", "anything from Jules since Monday", "issues assigned to Mia", "emails I haven't replied to", "linear issues in review", "that contract Marco sent"]) {
+    for (const q of ["emails from people at Initech", `anything from Jules since ${SINCE_DAY}`, "issues assigned to Mia", "emails I haven't replied to", "linear issues in review", "that contract Marco sent"]) {
       it(`"${q}" finds something`, async () => {
         const r = await read(q);
         assert.ok(r.total > 0, `${q}: ${r.searchedAs}`);

@@ -1,4 +1,4 @@
-# Search
+# Searchable
 
 ## What this is
 A personal search app you can fork and run. It indexes whatever a user
@@ -22,7 +22,7 @@ how far it was checked in `docs/profiles.md` (`verified: "fixture"` or
 `"real"`). What the owner of this fork still has to do before real people sign
 in: `pnpm connect` (it makes the Connect app), then paste its two secrets at
 `/setup/connect`. Releases are listed in `CHANGELOG.md`.
-Tests that touch agent configs must set `SEARCH_AGENT_HOME` to a temp folder.
+Tests that touch agent configs must set `SEARCHABLE_AGENT_HOME` to a temp folder.
 
 ## Rules
 - **Every platform call runs on the signed-in user's Connect grant.** Jev,
@@ -30,16 +30,16 @@ Tests that touch agent configs must set `SEARCH_AGENT_HOME` to a temp folder.
   the assistant and the New profile proposal run on the local Claude Code
   or Codex (`packages/core/src/local-agent.ts`, tool-less, like Rill; the
   choice is Settings, Assistant, "AI engine": auto, Claude Code, Codex or
-  models through One); `SEARCH_HOSTED=1` forces models through One, which then
+  models through One); `SEARCHABLE_HOSTED=1` forces models through One, which then
   needs Anthropic connected in the person's grant. No `ONE_SECRET`, no connection
   keys, no key mode. Code that reads one is a bug.
 - **No secrets in `.env`, ever.** `pnpm connect` writes ids only
   (`ONE_CLIENT_ID`, `ONE_REDIRECT_URI`; no `ONE_PERMISSION_SET`, the app asks
   for everything). The client
   secret and the Connect key are pasted on `/setup/connect` and stored in
-  the macOS Keychain (`search.connect`) or `~/.search/connect.env` (0600).
+  the macOS Keychain (`search.connect`) or `~/.searchable/connect.env` (0600).
   Never ask for a secret in chat and never log one.
-- **Search reads only.** Every profile action is `access: "read"`. The Connect
+- **Searchable reads only.** Every profile action is `access: "read"`. The Connect
   app asks for everything (`ask: "everything"` in `one.connect.ts`, D50), so a
   person's grant may allow writes: reading only is the code's job, never the
   grant's. The one write in the manifest (Gmail delete) is `grant: false` and
@@ -66,10 +66,26 @@ Tests that touch agent configs must set `SEARCH_AGENT_HOME` to a temp folder.
   platform count; fetch it.
 - **Runs never hold the database.** A sync run must not keep a pooled pg
   client for its length (its advisory lock uses its own `pg.Client`), and
-  every run, scheduled or kicked, waits for one of `SEARCH_SYNC_CONCURRENCY`
+  every run, scheduled or kicked, waits for one of `SEARCHABLE_SYNC_CONCURRENCY`
   slots (default 4, `server/src/scheduler.ts`). On start the scheduler closes
   runs a previous process left `running` and queues their sources again.
-  `pnpm --filter @search/server smoke:scheduler` covers both.
+  `pnpm --filter @searchable/server smoke:scheduler` covers both.
+
+## Pod mode (One cloud agents)
+Off unless `SEARCHABLE_POD=1`. One pod serves one person, who already approved
+the Connect app on One, so there is no sign-in inside. Everything is an env var
+(`server/src/pod.ts`); the first four can also be files in the pod's secret folder
+(`/secrets/<secret>/<NAME>`, or `SEARCHABLE_SECRETS_DIR`).
+- `ONE_CLIENT_ID`, `ONE_CONNECT_KEY`, `ONE_CONNECT_USER_REFERENCE` (`cu_...`): required.
+- `SEARCHABLE_PUBLIC_URL`: the pod's own address.
+- `ONE_GATE_TOKEN`: a browser session is the owner only on a request carrying
+  header `x-one-gate` with this value. The gate in front adds it after its
+  password and strips it from anything a client sent. Not set, nobody is the owner.
+- `ONE_INTERNAL_TOKEN`: a bearer that reads as the owner on `/api/v1` (no Ask).
+- The Acme sample is off. `one.connect.hosted.ts` makes the hosted Connect app
+  (read actions only). `Dockerfile` builds the image.
+- Not for production yet: the Connect key works for every user of that app.
+  Pods move to each owner's own token first.
 
 ## Words on screen
 The app is for people who have never seen a config file. Every screen says
@@ -83,7 +99,7 @@ use them instead of typing a second wording.
 | Profile | Source ("Add a source", "Edit what it reads") |
 | Models (of a platform) | What to search (Contacts, Deals, ...) |
 | Grant, "in your grant" | Access, "connected", "Allowed" |
-| "The Connect app's ask" | The tools Search can ask for |
+| "The Connect app's ask" | The tools Searchable can ask for |
 | Operators | Filters |
 | Semantic, hybrid, keyword-only, embeddings | Search by meaning, on or off, with the reason in plain words |
 | Sync, syncing | Update, updating |
@@ -92,7 +108,7 @@ use them instead of typing a second wording.
 | Index, indexing | fine; "reading" or "getting ready" where it reads better |
 | Postgres, pgvector, localhost, a request line (`GET /api/...`) | "On this computer", what it reads; the real values under Advanced |
 | Rerank, TypeSafe, hash-v1, Embed | "Put the best results first", an AI helper, "Sample, words only", "reads for meaning" |
-| Jev (on everyday screens) | what it did ("Search thinks these are the same person, 93% sure"); the name in a tooltip, Settings and Access |
+| Jev (on everyday screens) | what it did ("Searchable thinks these are the same person, 93% sure"); the name in a tooltip, Settings and Access |
 
 The real terms stay where a builder needs them: the Advanced disclosures
 (New source flow, source detail), the Cheatsheet (the typed filters),
@@ -137,7 +153,7 @@ there; the human opens it, approves and pastes the secrets.
   `agents/indexer.md` and `agents/assistant.md`.
 - **A schema change in a fork:** put your tables in
   `packages/core/src/db/schema-local.ts`, run `pnpm db:generate:local`, commit
-  the file it writes in `packages/core/src/db/migrations-local/`. Search applies
+  the file it writes in `packages/core/src/db/migrations-local/`. Searchable applies
   those after its own migrations and records them in their own table
   (`__search_local_migrations`). Never add files to `src/db/migrations/` and
   never edit `schema.ts` in a fork: upstream owns both, and
@@ -175,7 +191,7 @@ fixtures/sample/   the Acme world, shaped from documented responses
 server             Hono on Node: sessions, Sign in with One, setup store,
                    scheduler, REST, OAuth server, MCP
 ui                 Vite + React
-cli                @withone/search, bin `search`
+cli                @withone/searchable, bin `searchable` (alias `search`)
 site               the landing page (static)
 ```
 
@@ -186,19 +202,19 @@ site               the landing page (static)
 | UI (Vite dev) | 5680 |
 | Embedded Postgres | 55441 (first free at or after) |
 | Landing site | 5690 |
-| Data dir | `~/.search` (`SEARCH_HOME`) |
-| Core tests | their own Postgres per checkout: a tmp dir named for the checkout and the run, first free port from 56100 to 56890 by checkout (`SEARCH_TEST_PG_PORT`, `SEARCH_TEST_HOME` override) |
+| Data dir | `~/.searchable` (`SEARCHABLE_HOME`; an existing `~/.search` moves there once, on the first start when nothing holds it) |
+| Core tests | their own Postgres per checkout: a tmp dir named for the checkout and the run, first free port from 56100 to 56890 by checkout (`SEARCHABLE_TEST_PG_PORT`, `SEARCHABLE_TEST_HOME` override) |
 | Aged-sample check | API 52397, Postgres 55511, UI 5787, homes under `/tmp/search-aged-check` (`node scripts/aged/run.mjs`) |
 
 ## Checks before a commit
-`pnpm typecheck` (runs `pnpm check:copy` first), `pnpm --filter @search/core
+`pnpm typecheck` (runs `pnpm check:copy` first), `pnpm --filter @searchable/core
 test`, `pnpm start` (exits 0). Server changes: the smokes in `server/scripts/` against
 `pnpm dev:server`. Search SQL changes (anything in `packages/core/src/search`, the
 timeline, an index or migration): `pnpm check:perf` (about 6 s, the test Postgres):
 it runs each main search shape, EXPLAINs every statement and fails on a read of a
 whole items, chunks or chunk_embeddings table. The root `pnpm test` runs it after every
 package's tests. The core tests and `check:perf` pick a test Postgres of their own per
-checkout, so two worktrees can run them at once (`SEARCH_TEST_PG_PORT` and
-`SEARCH_TEST_HOME` still override). Time or sample changes: `pnpm check:aged` (about 2
+checkout, so two worktrees can run them at once (`SEARCHABLE_TEST_PG_PORT` and
+`SEARCHABLE_TEST_HOME` still override). Time or sample changes: `pnpm check:aged` (about 2
 minutes, more with `AGED_UI=consol,launch`) loads the sample 1, 7 and 40 days in the past,
 moves the clock to today, restarts, and checks the answers still hold.

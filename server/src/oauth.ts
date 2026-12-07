@@ -23,12 +23,13 @@ import { InvalidClientError, InvalidClientMetadataError, InvalidGrantError, Inva
 import type { AuthorizationParams, OAuthServerProvider } from "@modelcontextprotocol/sdk/server/auth/provider.js";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { OAuthClientInformationFull, OAuthTokenRevocationRequest, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
-import { dbSchema, type Db } from "@search/core";
+import { dbSchema, type Db } from "@searchable/core";
 import type { AppEnv, Deps, UserRow } from "./deps.js";
 import { consentPage, messagePage } from "./oauth-pages.js";
 import { bootstrapSample, SAMPLE_USER } from "./sample.js";
 import { API_LIMIT, takeCall, tooMany } from "./rate-limit.js";
 import { bindSid, isSecure, signedInUser } from "./session.js";
+import { isInternalBearer, podOwner } from "./pod.js";
 
 const { oauthClients, oauthPending, oauthCodes, oauthTokens, users } = dbSchema;
 
@@ -42,8 +43,8 @@ export const PENDING_COOKIE = "search_oauth_pending";
 
 const PENDING_TTL = 10 * 60_000;
 const CODE_TTL = 60_000;
-// SEARCH_OAUTH_ACCESS_TTL_S only shortens it for the refresh stress test.
-const ACCESS_TTL = Number(process.env.SEARCH_OAUTH_ACCESS_TTL_S || 3600) * 1000;
+// SEARCHABLE_OAUTH_ACCESS_TTL_S only shortens it for the refresh stress test.
+const ACCESS_TTL = Number(process.env.SEARCHABLE_OAUTH_ACCESS_TTL_S || 3600) * 1000;
 const REFRESH_TTL = 30 * 24 * 60 * 60_000;
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -58,7 +59,7 @@ function sameHash(a: string, b: string): boolean {
 
 // ---------- resources (RFC 8707) ----------
 
-/** The origins this server answers as: SEARCH_PUBLIC_URL plus the loopback aliases of its port. */
+/** The origins this server answers as: SEARCHABLE_PUBLIC_URL plus the loopback aliases of its port. */
 export function origins(deps: Deps): string[] {
   const pub = new URL(deps.env.PUBLIC_URL).origin;
   return [...new Set([pub, `http://localhost:${deps.env.PORT}`, `http://127.0.0.1:${deps.env.PORT}`])];
@@ -77,7 +78,7 @@ export function resourceKind(deps: Deps, resource: string | null | undefined): "
   return null;
 }
 
-/** The base for metadata: the request's own origin when it is one of ours (so a client on 127.0.0.1 sees 127.0.0.1), else SEARCH_PUBLIC_URL. */
+/** The base for metadata: the request's own origin when it is one of ours (so a client on 127.0.0.1 sees 127.0.0.1), else SEARCHABLE_PUBLIC_URL. */
 export function baseFor(deps: Deps, c: Context): string {
   const o = new URL(c.req.url).origin;
   const host = c.req.header("host");
@@ -136,11 +137,11 @@ function rememberRotation(oldHash: string, entry: { clientId: string; successor:
 }
 
 /** At most this many self-registered apps that never got a token (E-36). */
-export const MAX_UNUSED_CLIENTS = Number(process.env.SEARCH_MAX_UNUSED_CLIENTS ?? 200);
+export const MAX_UNUSED_CLIENTS = Number(process.env.SEARCHABLE_MAX_UNUSED_CLIENTS ?? 200);
 /** A self-registered app that never got a token is removed after this long. */
 export const UNUSED_CLIENT_TTL_MS = 24 * 60 * 60_000;
 /** /register calls a minute, for the whole server. */
-export const REGISTER_LIMIT = { perMinute: Number(process.env.SEARCH_REGISTER_PER_MINUTE ?? 10), burst: Number(process.env.SEARCH_REGISTER_PER_MINUTE ?? 10) };
+export const REGISTER_LIMIT = { perMinute: Number(process.env.SEARCHABLE_REGISTER_PER_MINUTE ?? 10), burst: Number(process.env.SEARCHABLE_REGISTER_PER_MINUTE ?? 10) };
 
 /** Removes self-registered apps that never got a token within a day (agent clients, agc_, are the server's own). */
 export async function pruneClients(db: Db): Promise<number> {
@@ -281,7 +282,7 @@ export class PgOAuthProvider implements OAuthServerProvider {
     if ("error" in out) throw out.error;
     await this.touchClient(client.client_id);
     // tests only (cli/scripts/stress-refresh.ts): a slow answer after the rotation committed
-    const slow = Number(process.env.SEARCH_TEST_TOKEN_DELAY_MS ?? 0);
+    const slow = Number(process.env.SEARCHABLE_TEST_TOKEN_DELAY_MS ?? 0);
     if (slow > 0) await new Promise((r) => setTimeout(r, slow * (0.5 + Math.random() * 0.5)));
     return out.tokens!;
   }
@@ -289,9 +290,9 @@ export class PgOAuthProvider implements OAuthServerProvider {
   async verifyAccessToken(accessToken: string): Promise<AuthInfo> {
     const hash = sha256(accessToken);
     const [r] = await this.db.select().from(oauthTokens).where(and(eq(oauthTokens.tokenHash, hash), eq(oauthTokens.kind, "access"))).limit(1);
-    if (!r || !sameHash(r.tokenHash, hash)) throw new TokenProblem("unauthorized", "Unknown access token. Sign in again: `pnpm run search login` in the Search folder, or run OAuth again.");
+    if (!r || !sameHash(r.tokenHash, hash)) throw new TokenProblem("unauthorized", "Unknown access token. Sign in again: `pnpm run searchable login` in the Searchable folder, or run OAuth again.");
     if (r.revokedAt) throw new TokenProblem("unauthorized", "This token was revoked. Sign in again.");
-    if (r.expiresAt.getTime() <= Date.now()) throw new TokenProblem("token_expired", "The access token expired. Use the refresh token at /token, or sign in again with `pnpm run search login`.");
+    if (r.expiresAt.getTime() <= Date.now()) throw new TokenProblem("token_expired", "The access token expired. Use the refresh token at /token, or sign in again with `pnpm run searchable login`.");
     if (!r.lastUsedAt || Date.now() - r.lastUsedAt.getTime() > 60_000) {
       await this.db.update(oauthTokens).set({ lastUsedAt: new Date() }).where(eq(oauthTokens.tokenHash, hash));
       await this.touchClient(r.clientId);
@@ -357,7 +358,7 @@ export async function finishPending(deps: Deps, c: Context, p: PendingRow, userI
     scopes: p.scopes, resource: p.resource, expiresAt: new Date(Date.now() + CODE_TTL),
   });
   await dropPending(deps, c, p.id);
-  // RFC 9207 iss: the origin the client discovered us on (its resource), else SEARCH_PUBLIC_URL.
+  // RFC 9207 iss: the origin the client discovered us on (its resource), else SEARCHABLE_PUBLIC_URL.
   const iss = p.resource && resourceKind(deps, p.resource) ? new URL(p.resource).origin : new URL(deps.env.PUBLIC_URL).origin;
   return c.redirect(clientRedirect(p, { code, iss }), 302);
 }
@@ -441,7 +442,7 @@ function resourceMetadata(base: string, path: "/mcp" | "/api/v1") {
     // The MCP tools only read and ask, so that is all /mcp advertises (clients request what is listed here).
     scopes_supported: path === "/mcp" ? [...MCP_DEFAULT_SCOPES] : [...SCOPES],
     bearer_methods_supported: ["header"],
-    resource_name: path === "/mcp" ? "Search MCP" : "Search REST API",
+    resource_name: path === "/mcp" ? "Searchable MCP" : "Searchable REST API",
   };
 }
 
@@ -498,10 +499,12 @@ export function mountOAuth(app: Hono<AppEnv>, deps: Deps): PgOAuthProvider {
     if (action === "deny") return denyPending(deps, c, p);
     if (action === "allow") {
       const u = await signedInUser(c);
+      if (!u && deps.env.POD) return c.html(messagePage("Open your Searchable first", "Open this Searchable in your browser and enter its password. Then start the sign-in again from your app."), 401);
       if (!u) return c.html(await renderConsent(deps, c, p.id));
       return finishPending(deps, c, p, u.id);
     }
     if (action === "sample") {
+      if (deps.env.POD) return c.html(messagePage("Not on this Searchable", "This Searchable belongs to one person. Choose Allow."), 400);
       await bootstrapSample(deps);
       await bindSid(deps.db, c.get("sid"), SAMPLE_USER);
       return finishPending(deps, c, p, SAMPLE_USER);
@@ -523,7 +526,7 @@ export interface Bearer { userId: string; user: UserRow; clientId: string; scope
 /** Resolves a bearer token for the given resource. Throws TokenProblem. */
 export async function resolveBearer(deps: Deps, provider: PgOAuthProvider, header: string | undefined, path: "mcp" | "api"): Promise<Bearer> {
   const m = /^Bearer\s+(\S+)$/i.exec(header ?? "");
-  if (!m) throw new TokenProblem("unauthorized", "Send Authorization: Bearer <token>. Sign in with `search login`.");
+  if (!m) throw new TokenProblem("unauthorized", "Send Authorization: Bearer <token>. Sign in with `searchable login`.");
   const auth = await provider.verifyAccessToken(m[1]!);
   const kind = resourceKind(deps, auth.resource?.href);
   if (kind !== "root" && kind !== path) throw new TokenProblem("unauthorized", `This token is for ${auth.resource?.href}, not this resource.`);
@@ -544,6 +547,15 @@ export function apiBearer(deps: Deps, provider: PgOAuthProvider): MiddlewareHand
   return async (c, next) => {
     const header = c.req.header("authorization");
     if (!header || !/^Bearer\s/i.test(header)) return next();
+    if (isInternalBearer(deps.env, header)) {
+      const owner = await podOwner(deps);
+      if (!owner) return c.json({ error: { code: "unauthorized", message: "This pod has no owner yet." } }, 401);
+      c.set("user", owner);
+      // reading progress only: Ask would spend the owner's AI budget
+      c.set("scopes", ["search:read", "account:read"]);
+      c.set("clientId", "one");
+      return next();
+    }
     try {
       const b = await resolveBearer(deps, provider, header, "api");
       c.set("user", b.user);
@@ -570,9 +582,9 @@ export function apiBearer(deps: Deps, provider: PgOAuthProvider): MiddlewareHand
  * A sign-in for one of the person's coding agents, issued when they click Connect
  * on the Agents screen: the click in their own signed-in session, on this computer,
  * with an exact same-origin check, is the consent. It is a normal OAuth client
- * ("Search for Claude Code") with a rotating token pair bound to /mcp and the read
+ * ("Searchable for Claude Code") with a rotating token pair bound to /mcp and the read
  * and ask scopes only, listed under Signed-in apps and revocable like any other.
- * The tokens go to SEARCH_HOME/agents/<agent>-token.json (0600) for the stdio
+ * The tokens go to SEARCHABLE_HOME/agents/<agent>-token.json (0600) for the stdio
  * bridge, never into the agent's own config.
  */
 export async function issueAgentSignIn(deps: Deps, userId: string, o: { agentId: string; clientName: string; resource: string }): Promise<{ clientId: string; tokens: IssuedTokens }> {

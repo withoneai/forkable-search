@@ -5,8 +5,8 @@
 // copies the search folded into it) and freshness from the sources table, so the
 // tool surface is final and only gets richer when core exports more.
 
-import type { ApiSource, ItemKind, ResultRow } from "@search/core";
-import { PLATFORM_NAMES, plainSourceError } from "@search/core";
+import type { ApiSource, ItemKind, ResultRow } from "@searchable/core";
+import { PLATFORM_NAMES, plainSourceError } from "@searchable/core";
 
 // ---------- time zones ----------
 
@@ -141,8 +141,8 @@ export const TIME_HELP = "Use today, tomorrow, yesterday, this week, next week, 
 
 // ---------- the Thing ----------
 
-import type { When } from "@search/core";
-export type { When, WhenKind } from "@search/core";
+import type { When } from "@searchable/core";
+export type { When, WhenKind } from "@searchable/core";
 export interface ThingSource { platform: string; account: string | null; count: number }
 export interface ThingMember { id: string; platform: string; account: string | null; role: string; title: string; kind?: string; at?: string | null; mergedBecause: null | { rule: string; detail: string; confidence: number } }
 export interface Thing {
@@ -210,8 +210,8 @@ export function freshnessOf(list: ApiSource[], tz: string, now: Date): Freshness
     const since = last ? local(last, tz, now, true) : null;
     let state: FreshState, note: string | null = null;
     if (!last && (h.status === "new" || h.status === "syncing")) { state = "never_synced"; note = "first read still running"; }
-    else if (h.status === "auth_needed") { state = "needs_sign_in"; note = `needs sign-in${since ? `, last updated ${since}` : ", never updated"}. Reconnect it in Search, Settings, Sources`; }
-    else if (h.status === "grant_blocked" || h.status === "awaiting_grant") { state = "needs_sign_in"; note = "not allowed in your One access. Allow it in Search, Settings, Sources"; }
+    else if (h.status === "auth_needed") { state = "needs_sign_in"; note = `needs sign-in${since ? `, last updated ${since}` : ", never updated"}. Reconnect it in Searchable, Settings, Sources`; }
+    else if (h.status === "grant_blocked" || h.status === "awaiting_grant") { state = "needs_sign_in"; note = "not allowed in your One access. Allow it in Searchable, Settings, Sources"; }
     else if (h.status === "error" || h.status === "degraded") { state = "failing"; note = `${h.lastError ? `failing: ${plainSourceError(h.lastError, platformName(s.platform))}` : "failing"}${since ? `, last good update ${since}` : ""}`; }
     else if (h.status === "paused") { state = "behind"; note = `paused${since ? ` since ${since}` : ""}`; }
     else if (!last) { state = "never_synced"; note = "never updated"; }

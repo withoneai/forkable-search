@@ -14,10 +14,10 @@ const out = resolve(process.argv[2] ?? resolve(uiDir, "../docs/qa/phase2-ui"));
 const widths = (process.argv[3] ?? "1280").split(",").map(Number);
 mkdirSync(out, { recursive: true });
 
-// Never against the owner's running copy (5680/52289) unless SEARCH_LIVE_OK=1.
+// Never against the owner's running copy (5680/52289) unless SEARCHABLE_LIVE_OK=1.
 const refuseLive = (url) => {
-  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCH_LIVE_OK !== "1") {
-    console.error(`Refusing ${url}: that is the running Search on ~/.search. Start one on another port with a tmp SEARCH_HOME and pass its URL.`);
+  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCHABLE_LIVE_OK !== "1") {
+    console.error(`Refusing ${url}: that is the running Searchable on ~/.search. Start one on another port with a tmp SEARCHABLE_HOME and pass its URL.`);
     process.exit(2);
   }
 };

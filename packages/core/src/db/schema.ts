@@ -67,7 +67,7 @@ export const rerankScores = pgTable("rerank_scores", {
   at: ts("at").defaultNow().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.query, t.itemId] }), index("rerank_scores_item_idx").on(t.itemId)]);
 
-/** Calls Search sent through One, per user per UTC day (Settings shows this month against the plan). */
+/** Calls Searchable sent through One, per user per UTC day (Settings shows this month against the plan). */
 export const oneUsage = pgTable("one_usage", {
   userId: text("user_id").notNull(),
   day: text("day").notNull(),
@@ -274,9 +274,9 @@ export const items = pgTable("items", {
   srcTz: text("src_tz"),
   dateKind: text("date_kind"),
   localDate: text("local_date"),
-  /** When Search first stored it. Rows from before 0006 get an estimate (migration 0013). */
+  /** When Searchable first stored it. Rows from before 0006 get an estimate (migration 0013). */
   firstSeenAt: ts("first_seen_at").defaultNow(),
-  /** first_seen_at is an estimate for a row Search held before it kept first-seen times: never "new" in the change feed. */
+  /** first_seen_at is an estimate for a row Searchable held before it kept first-seen times: never "new" in the change feed. */
   firstSeenEstimated: boolean("first_seen_estimated").default(false).notNull(),
   mapHash: text("map_hash").notNull(),
   bodyHash: text("body_hash").notNull(),
@@ -292,7 +292,7 @@ export const items = pgTable("items", {
   uniqueIndex("items_uq").on(t.sourceId, t.externalId),
   index("items_tsv_idx").using("gin", t.tsv),
   index("items_user_kind_idx").on(t.userId, t.kind, t.occurredAt.desc()),
-  // new items for the change feed, by when Search first saw them (audit D pass 2, migration 0009)
+  // new items for the change feed, by when Searchable first saw them (audit D pass 2, migration 0009)
   index("items_user_first_seen_idx").on(t.userId, t.firstSeenAt, t.id),
   index("items_user_platform_idx").on(t.userId, t.platform),
   index("items_labels_idx").using("gin", t.labels),
@@ -315,7 +315,7 @@ export const items = pgTable("items", {
 /**
  * What changed on an item at its source, as a sync saw it (audit D, migration 0008): a deal's stage, a task's state,
  * an event's time, a reply on a thread, a record removed. Append only. New items are not rows here: their
- * `first_seen_at` is when Search learned of them. `id` orders the change feed and is its cursor.
+ * `first_seen_at` is when Searchable learned of them. `id` orders the change feed and is its cursor.
  */
 export const itemChanges = pgTable("item_changes", {
   id: bigserial("id", { mode: "number" }).primaryKey(),

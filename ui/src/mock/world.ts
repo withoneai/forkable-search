@@ -103,7 +103,7 @@ function event(o: { title: string; platform?: string; start: string; mins: numbe
     container: o.calendar ?? "Work", facets: {
       kind: "event", start: o.start, end, location: o.location, joinUrl: o.join, organizerEmail: entity(o.organizer).emails[0] ?? undefined,
       attendees: all.map((e) => ({ email: entity(e).emails[0], name: entity(e).name, response: e === o.organizer ? "accepted" : e === "ent_dana" ? (o.self ?? "accepted") : "accepted" })),
-      selfResponse: o.self ?? "accepted", calendar: o.calendar ?? "Work", calendarColor: o.color ?? "#809d08",
+      selfResponse: o.self ?? "accepted", calendar: o.calendar ?? "Work", calendarColor: o.color ?? "#447d5d",
     },
     people: [P(o.organizer, "organizer"), ...o.attendees.map((a) => P(a, "attendee"))], lane: o.lane ?? "fyi", importance: 0.5, by: "fixture",
   };

@@ -1,6 +1,6 @@
 // Starts a throwaway embedded Postgres (a stand-in "external" database) and waits for Ctrl-C.
 // Usage: tsx scripts/scratch-pg.ts <dataDir> <port> [vector]
-import { postgresFlags, resolvePgvector } from "@search/pgvector";
+import { postgresFlags, resolvePgvector } from "@searchable/pgvector";
 import EmbeddedPostgres from "embedded-postgres";
 import { existsSync } from "node:fs";
 import { ensureDatabase } from "../src/db/client.js";

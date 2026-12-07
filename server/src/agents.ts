@@ -1,32 +1,32 @@
 // The Agents screen's engine (SPEC 16.5, CONTRACT 18): find the coding agents on
-// this computer, add Search to each one's own config, take it out again, and say
-// how far each one got. The Connect button and `search install` both run this file.
+// this computer, add Searchable to each one's own config, take it out again, and say
+// how far each one got. The Connect button and `searchable install` both run this file.
 //
-// - Claude Code, Cursor and Claude Desktop run `search mcp`, the stdio bridge,
-//   through the launcher `cli/bin/search-mcp` (it finds a Node 22+ when the agent
+// - Claude Code, Cursor and Claude Desktop run `searchable mcp`, the stdio bridge,
+//   through the launcher `cli/bin/searchable-mcp` (it finds a Node 22+ when the agent
 //   starts it, so the entry never depends on the node this server runs on). Claude
 //   Code is added with its own `claude mcp add --scope user`; Cursor and Claude
 //   Desktop get one entry merged into their JSON config. When Connect is clicked in
-//   the person's signed-in session, Search issues that agent's own sign-in right
-//   then (oauth.ts issueAgentSignIn) and keeps it in SEARCH_HOME/agents, so there is
-//   nothing left to type. From `search install` the bridge signs in through the
+//   the person's signed-in session, Searchable issues that agent's own sign-in right
+//   then (oauth.ts issueAgentSignIn) and keeps it in SEARCHABLE_HOME/agents, so there is
+//   nothing left to type. From `searchable install` the bridge signs in through the
 //   browser on its first start instead.
 // - Codex talks to /mcp over HTTP: `codex mcp add --url` starts Codex's own OAuth
 //   sign-in at once, which opens the browser.
 //
-// Search only ever touches what is its own: an entry is Search's when it points at
+// Searchable only ever touches what is its own: an entry is Searchable's when it points at
 // this server (its /mcp address, or the bridge with `--server <this server>`), a
-// skill is Search's when it carries SKILL_MARKER. When the name `search` is taken by
-// something else, Search uses `search-local`, and says so on the card; when both
+// skill is Searchable's when it carries SKILL_MARKER. When the name `search` is taken by
+// something else, Searchable uses `search-local`, and says so on the card; when both
 // are taken, it stops and says why. No token is ever written into an agent config.
 
 import { execFile, execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { assertHomeAllowed } from "@search/core/home";
+import { assertHomeAllowed } from "@searchable/core/home";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { findBinary } from "@search/core/local-agent";
-import type { AgentActionResult, AgentId, AgentRow, OAuthClientRow } from "@search/core";
+import { findBinary } from "@searchable/core/local-agent";
+import type { AgentActionResult, AgentId, AgentRow, OAuthClientRow } from "@searchable/core";
 import {
   agentPaths, assertSafe, assertWritable, backupFile, childEnv, codexServers, ConfigError, readJsonFile, removeEmptyDir, removeFile, sameJson, writeAtomic,
   type AgentPaths, type McpEntry,
@@ -34,7 +34,7 @@ import {
 import { skillMd, SKILL_MARKER } from "./agent-docs.js";
 
 export const AGENT_IDS: AgentId[] = ["claude-code", "codex", "cursor", "claude-desktop"];
-/** The names Search may use, in order: the plain one, then one specific to this app. */
+/** The names Searchable may use, in order: the plain one, then one specific to this app. */
 export const ENTRY_NAMES = ["search", "search-local"] as const;
 export const SERVER_NAME = ENTRY_NAMES[0];
 // Codex runs the bridge too (A-25): Connect signs it in with no browser and no token in its config
@@ -42,17 +42,17 @@ const BRIDGED: AgentId[] = ["claude-code", "codex", "cursor", "claude-desktop"];
 
 const NAMES: Record<AgentId, string> = { "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", "claude-desktop": "Claude Desktop" };
 /** The OAuth client name of each agent's own sign-in through the bridge. */
-export const bridgeClientName = (id: AgentId) => `Search for ${NAMES[id]}`;
+export const bridgeClientName = (id: AgentId) => `Searchable for ${NAMES[id]}`;
 export const DESKTOP_CLIENT_NAME = bridgeClientName("claude-desktop");
 
 export interface IssuedSignIn { clientId: string; accessToken: string; refreshToken: string; expiresAt: string; scopes: string[] }
 
 export interface AgentContext {
-  /** SEARCH_HOME: backups, the state file and the agents' sign-ins live here. */
+  /** SEARCHABLE_HOME: backups, the state file and the agents' sign-ins live here. */
   searchHome: string;
   /** The server's origin, e.g. http://localhost:52289. */
   base: string;
-  /** The repo root (where cli/bin/search-mcp lives). */
+  /** The repo root (where cli/bin/searchable-mcp lives). */
   root: string;
   paths?: AgentPaths;
   /** Codex signs in during `mcp add`: wait for the browser (the CLI) or let it finish in the background (the server). */
@@ -67,13 +67,15 @@ export interface AgentContext {
 
 /**
  * Which OAuth clients belong to which agent, by client name: the bridge's own
- * ("Search for Claude Code"), Claude Code's HTTP sign-in "Claude Code (<server>)"
+ * ("Searchable for Claude Code"), Claude Code's HTTP sign-in "Claude Code (<server>)"
  * (read from its code), Codex's (seen on a real run), Cursor's (unverified).
+ * Sign-ins made before the rename to Searchable still carry "Search for ..." and
+ * "Search CLI ...", so both names count.
  */
 export function clientBelongsTo(id: AgentId, clientName: string): boolean {
   const n = clientName.trim();
-  if (/^Search CLI\b/.test(n)) return false;
-  if (/^Search for /.test(n)) return n === bridgeClientName(id);
+  if (/^Search(able)? CLI\b/.test(n)) return false;
+  if (/^Search(able)? for /.test(n)) return n === bridgeClientName(id) || n === `Search for ${NAMES[id]}`;
   switch (id) {
     case "claude-code": return /^Claude Code\b/i.test(n);
     case "codex": return /\bcodex\b/i.test(n);
@@ -86,14 +88,14 @@ export function clientBelongsTo(id: AgentId, clientName: string): boolean {
 const pendingLogins = new Map<AgentId, ChildProcess>();
 const LOGIN_WAIT_MS = 5 * 60_000;
 
-/** What the person still does when Search is in the agent's config but not signed in. */
+/** What the person still does when Searchable is in the agent's config but not signed in. */
 export function nextStepFor(id: AgentId): string {
-  if (pendingLogins.has(id)) return "Allow Search in the browser tab that just opened. If none opened, run: codex mcp login search.";
+  if (pendingLogins.has(id)) return "Allow Searchable in the browser tab that just opened. If none opened, run: codex mcp login search.";
   switch (id) {
-    case "claude-code": return "Open a new Claude Code session. The first time, your browser asks you to allow Search.";
-    case "codex": return "Press Connect to sign Codex in to Search.";
-    case "cursor": return "Open Cursor. The first time, your browser asks you to allow Search.";
-    case "claude-desktop": return "Quit Claude and open it again. The first time, your browser asks you to allow Search.";
+    case "claude-code": return "Open a new Claude Code session. The first time, your browser asks you to allow Searchable.";
+    case "codex": return "Press Connect to sign Codex in to Searchable.";
+    case "cursor": return "Open Cursor. The first time, your browser asks you to allow Searchable.";
+    case "claude-desktop": return "Quit Claude and open it again. The first time, your browser asks you to allow Searchable.";
   }
 }
 
@@ -107,10 +109,10 @@ export function readyHintFor(id: AgentId): string {
   }
 }
 
-// ---------- state (what Search created, so Remove can put things back) ----------
+// ---------- state (what Searchable created, so Remove can put things back) ----------
 
 interface AgentState { createdFile?: boolean; createdServers?: boolean; createdDir?: string; wasEmpty?: boolean; connectedAt?: string; check?: AgentCheck }
-/** What the agent itself said about Search's entry the last time Search asked it (A-02). */
+/** What the agent itself said about Searchable's entry the last time Searchable asked it (A-02). */
 export interface AgentCheck { at: string; seen: boolean; detail: string; configPath: string }
 type StateFile = Partial<Record<AgentId, AgentState>>;
 const statePath = (ctx: AgentContext) => path.join(ctx.searchHome, "agents.json");
@@ -123,11 +125,11 @@ function writeState(ctx: AgentContext, s: StateFile): void {
   writeFileSync(statePath(ctx), `${JSON.stringify(s, null, 2)}\n`, { mode: 0o600 });
 }
 
-/** Before any write to the Search home: never the person's real ~/.search from a test or a run with a test agent home. */
+/** Before any write to the Searchable home: never the person's real ~/.searchable from a test or a run with a test agent home. */
 const ownHome = (ctx: AgentContext): void => assertHomeAllowed(ctx.searchHome, { agentWrite: true });
 export const tokenFileOf = (ctx: AgentContext, id: AgentId) => path.join(ctx.searchHome, "agents", `${id}-token.json`);
 
-// ---------- what is Search's ----------
+// ---------- what is Searchable's ----------
 
 const pathsOf = (ctx: AgentContext) => ctx.paths ?? agentPaths();
 const baseOf = (ctx: AgentContext) => ctx.base.replace(/\/+$/, "");
@@ -140,7 +142,7 @@ function ourOrigins(ctx: AgentContext): string[] {
   return [`${u.protocol}//localhost:${u.port}`, `${u.protocol}//127.0.0.1:${u.port}`, u.origin];
 }
 
-/** An MCP entry is Search's when it points at this server, by address or by the bridge's --server. */
+/** An MCP entry is Searchable's when it points at this server, by address or by the bridge's --server. */
 export function isOurs(entry: unknown, ctx: AgentContext): boolean {
   if (!entry || typeof entry !== "object") return false;
   const e = entry as McpEntry;
@@ -149,7 +151,7 @@ export function isOurs(entry: unknown, ctx: AgentContext): boolean {
   const args = Array.isArray(e.args) ? e.args.map(String) : [];
   const i = args.indexOf("--server");
   const server = i >= 0 ? args[i + 1]?.replace(/\/+$/, "") : undefined;
-  const bridge = /search-mcp(\.cmd)?$/.test(String(e.command ?? "")) || (args.some((a) => /search\.mjs$/.test(a)) && args.includes("mcp"));
+  const bridge = /search(?:able)?-mcp(\.cmd)?$/.test(String(e.command ?? "")) || (args.some((a) => /search(?:able)?\.mjs$/.test(a)) && args.includes("mcp"));
   return bridge && !!server && origins.includes(server);
 }
 
@@ -168,24 +170,24 @@ function entriesOf(id: AgentId, p: AgentPaths): Record<string, unknown> {
   }
 }
 
-/** Search's own entry in this agent, if any. */
+/** Searchable's own entry in this agent, if any. */
 function ourEntry(id: AgentId, ctx: AgentContext, p: AgentPaths): { name: string; entry: unknown } | null {
   const all = entriesOf(id, p);
   for (const name of [...ENTRY_NAMES, ...Object.keys(all)]) if (name in all && isOurs(all[name], ctx)) return { name, entry: all[name] };
   return null;
 }
 
-/** The name to add Search under: its own existing one, else the first free one. */
+/** The name to add Searchable under: its own existing one, else the first free one. */
 function pickName(id: AgentId, ctx: AgentContext, p: AgentPaths): { name: string; note: string | null } {
   const mine = ourEntry(id, ctx, p);
   if (mine) return { name: mine.name, note: null };
   const all = entriesOf(id, p);
   const free = ENTRY_NAMES.find((n) => !(n in all));
-  if (!free) throw new ConfigError(`${NAMES[id]} already has servers called ${ENTRY_NAMES.join(" and ")} that are not this Search, so Search did not change them. Rename one of them in ${NAMES[id]}'s settings, then click Connect again.`, "name_taken");
+  if (!free) throw new ConfigError(`${NAMES[id]} already has servers called ${ENTRY_NAMES.join(" and ")} that are not this Searchable, so Searchable did not change them. Rename one of them in ${NAMES[id]}'s settings, then click Connect again.`, "name_taken");
   return { name: free, note: free === SERVER_NAME ? null : nameNote(id, free) };
 }
 
-const nameNote = (id: AgentId, name: string) => `${NAMES[id]} already has a different server called search, so Search is added as ${name}. Yours is left as it was.`;
+const nameNote = (id: AgentId, name: string) => `${NAMES[id]} already has a different server called search, so Searchable is added as ${name}. Yours is left as it was.`;
 
 /**
  * Claude's desktop app installed somewhere other than an Applications folder: ask
@@ -193,7 +195,7 @@ const nameNote = (id: AgentId, name: string) => `${NAMES[id]} already has a diff
  */
 let spotlight: { at: number; hit: string | null } | null = null;
 function spotlightApp(_p: AgentPaths): string | null {
-  if (process.platform !== "darwin" || process.env.SEARCH_SMOKE === "1") return null;
+  if (process.platform !== "darwin" || process.env.SEARCHABLE_SMOKE === "1") return null;
   if (spotlight && Date.now() - spotlight.at < 60_000) return spotlight.hit;
   let hit: string | null = null;
   try {
@@ -230,7 +232,7 @@ function skillIsOurs(p: AgentPaths, name: string): boolean {
   assertSafe(p, f);
   try { return readFileSync(f, "utf8").includes(SKILL_MARKER); } catch { return false; }
 }
-/** Where Search's skill is, or would go: never a folder holding someone else's skill. */
+/** Where Searchable's skill is, or would go: never a folder holding someone else's skill. */
 function skillSlot(p: AgentPaths): string | null {
   const ours = ENTRY_NAMES.find((n) => skillIsOurs(p, n));
   if (ours) return ours;
@@ -239,12 +241,12 @@ function skillSlot(p: AgentPaths): string | null {
 
 function writeSkill(ctx: AgentContext, p: AgentPaths, serverName: string): { changed: boolean; note: string | null } {
   const slot = skillSlot(p);
-  if (!slot) return { changed: false, note: `Claude Code already has skills called ${ENTRY_NAMES.join(" and ")}, so Search did not add its guide. Search works without it.` };
+  if (!slot) return { changed: false, note: `Claude Code already has skills called ${ENTRY_NAMES.join(" and ")}, so Searchable did not add its guide. Searchable works without it.` };
   const file = skillFile(p, slot);
   const text = skillMd(ctx.base, { skillName: slot, serverName });
   try { if (readFileSync(file, "utf8") === text) return { changed: false, note: null }; } catch { /* not there yet */ }
   writeAtomic(p, file, text, 0o644);
-  return { changed: true, note: slot === SERVER_NAME ? null : `Claude Code already has a skill called search, so Search's guide is ${slot}.` };
+  return { changed: true, note: slot === SERVER_NAME ? null : `Claude Code already has a skill called search, so Searchable's guide is ${slot}.` };
 }
 
 function dropSkills(p: AgentPaths): boolean {
@@ -272,27 +274,27 @@ export function agentRows(ctx: AgentContext, clients: OAuthClientRow[] = ctx.cli
     const added = !!mine;
     const owned = clients.filter((c) => clientBelongsTo(id, c.name));
     const live = owned.filter((c) => c.activeTokens > 0);
-    // Search's own start-up check (probeStdio) uses the sign-in once: that is not the app using it
+    // Searchable's own start-up check (probeStdio) uses the sign-in once: that is not the app using it
     const checkEnds = check ? Date.parse(check.at) + 30_000 : 0;
     const lastUsedAt = live.map((c) => c.lastUsedAt).filter((x): x is string => !!x && Date.parse(x) > checkEnds).sort().pop() ?? null;
     const found = d.found || added || live.length > 0;
-    // Connected means the agent itself lists Search (when it was asked) and a sign-in is live.
+    // Connected means the agent itself lists Searchable (when it was asked) and a sign-in is live.
     const unseen = added && check?.seen === false;
     // A-26: the bridge entry names this folder's launcher; a moved or deleted folder leaves it dead
     const cmd = mine && typeof (mine.entry as McpEntry).command === "string" ? String((mine.entry as McpEntry).command) : null;
     const moved = !!cmd && path.isAbsolute(cmd) && !existsSync(cmd);
     const state: AgentRow["state"] = added && live.length && !unseen && !moved ? "connected" : added ? "added" : found ? "not_connected" : "not_found";
-    const note = moved ? `${NAMES[id]} starts Search from ${cmd}, which is not there any more (the Search folder moved). Press Connect to point it at this folder.`
+    const note = moved ? `${NAMES[id]} starts Searchable from ${cmd}, which is not there any more (the Searchable folder moved). Press Connect to point it at this folder.`
       : unseen ? `${check!.detail} Press Connect to try again.`
       : mine && mine.name !== SERVER_NAME ? nameNote(id, mine.name)
-      : !mine && SERVER_NAME in all ? `${NAMES[id]} has a different server called search. Connect leaves it alone and adds Search as ${ENTRY_NAMES[1]}.`
-      : !added && live.length ? `Signed in earlier, but Search is not in ${NAMES[id]}'s settings now.`
+      : !mine && SERVER_NAME in all ? `${NAMES[id]} has a different server called search. Connect leaves it alone and adds Searchable as ${ENTRY_NAMES[1]}.`
+      : !added && live.length ? `Signed in earlier, but Searchable is not in ${NAMES[id]}'s settings now.`
       : ignoredNote(id, p);
     // a bridged agent signs in only through Connect, so with no live sign-in it needs Connect again
     const needsConnect = (added && !live.length && BRIDGED.includes(id)) || moved;
     const row: AgentRow = {
       id, name: NAMES[id], found, foundWhere: d.where, added, state, lastUsedAt, needsConnect,
-      nextStep: needsConnect ? `Press Connect to sign ${NAMES[id]} in to Search again.` : state === "added" ? nextStepFor(id) : state === "connected" && !lastUsedAt ? readyHintFor(id) : null,
+      nextStep: needsConnect ? `Press Connect to sign ${NAMES[id]} in to Searchable again.` : state === "added" ? nextStepFor(id) : state === "connected" && !lastUsedAt ? readyHintFor(id) : null,
       configPath: configPathOf(id, p), clientIds: owned.map((c) => c.clientId), entryName: mine?.name ?? null, note,
       seenByAgent: added ? check?.seen ?? null : null, checkedAt: added ? check?.at ?? null : null, checkDetail: added ? check?.detail ?? null : null,
     };
@@ -333,16 +335,16 @@ export function stopPendingLogins(): void {
 // ---------- the bridge ----------
 
 /**
- * How an agent starts the bridge. On macOS and Linux, `cli/bin/search-mcp`, a
+ * How an agent starts the bridge. On macOS and Linux, `cli/bin/searchable-mcp`, a
  * small sh launcher in this repo that looks for a Node 22+ each time it starts
- * (SEARCH_NODE, PATH, Homebrew, /usr/local, Volta, fnm, nvm), so a Node upgrade or
+ * (SEARCHABLE_NODE, PATH, Homebrew, /usr/local, Volta, fnm, nvm), so a Node upgrade or
  * whichever node this server happens to run on never breaks the entry. On Windows
  * (unverified), `node` from PATH with the absolute script.
  */
 export function bridgeEntry(id: AgentId, ctx: AgentContext): { command: string; args: string[] } {
   const args = ["--server", baseOf(ctx), "--as", id, "--home", ctx.searchHome];
-  if (process.platform === "win32") return { command: "node", args: [path.join(ctx.root, "cli", "bin", "search.mjs"), "mcp", ...args] };
-  return { command: path.join(ctx.root, "cli", "bin", "search-mcp"), args };
+  if (process.platform === "win32") return { command: "node", args: [path.join(ctx.root, "cli", "bin", "searchable.mjs"), "mcp", ...args] };
+  return { command: path.join(ctx.root, "cli", "bin", "searchable-mcp"), args };
 }
 
 function wantedEntry(id: AgentId, ctx: AgentContext): Record<string, unknown> {
@@ -381,11 +383,11 @@ function mergeJson(id: AgentId, ctx: AgentContext, p: AgentPaths, name: string):
   const f = readJsonFile(p, file);
   const servers = f.data.mcpServers;
   if (servers !== undefined && (!servers || typeof servers !== "object" || Array.isArray(servers))) {
-    throw new ConfigError(`mcpServers in ${file} is not an object, so Search left the file alone.`, "invalid_config");
+    throw new ConfigError(`mcpServers in ${file} is not an object, so Searchable left the file alone.`, "invalid_config");
   }
   const want = wantedEntry(id, ctx);
   const have = (servers as Record<string, unknown> | undefined)?.[name];
-  if (have !== undefined && !isOurs(have, ctx)) throw new ConfigError(`${name} in ${file} is not this Search, so Search left it alone.`, "name_taken");
+  if (have !== undefined && !isOurs(have, ctx)) throw new ConfigError(`${name} in ${file} is not this Searchable, so Searchable left it alone.`, "name_taken");
   if (sameEntry(id, have, want)) return { changed: false, backup: null };
   assertWritable(p, file);
   const backup = backupFile(p, file, ctx.searchHome, id);
@@ -437,7 +439,7 @@ function field(out: string, label: string): string | null {
 
 /**
  * Asks the agent, through its own command where it has one, whether it sees
- * Search's entry exactly as Search wrote it. Claude Code: `claude mcp get` (it also
+ * Searchable's entry exactly as Searchable wrote it. Claude Code: `claude mcp get` (it also
  * starts the bridge and reports its status). Codex: `codex mcp get --json`. Cursor
  * and Claude Desktop have no command, so their own config file is read back.
  * The child runs with the same clean environment as the add, so it reads the same
@@ -448,30 +450,30 @@ export async function verifyAgent(id: AgentId, ctx: AgentContext): Promise<Agent
   const configPath = configPathOf(id, p);
   const at = new Date().toISOString();
   const mine = ourEntry(id, ctx, p);
-  if (!mine) return { at, seen: false, detail: `Search is not in ${configPath}.`, configPath };
+  if (!mine) return { at, seen: false, detail: `Searchable is not in ${configPath}.`, configPath };
   const want = wantedEntry(id, ctx);
   if (id === "claude-code" || id === "codex") {
     const bin = findCli(p, id === "claude-code" ? "claude" : "codex");
-    if (!bin) return { at, seen: false, detail: `${NAMES[id]} is not on this computer, so Search could not ask it.`, configPath };
+    if (!bin) return { at, seen: false, detail: `${NAMES[id]} is not on this computer, so Searchable could not ask it.`, configPath };
     if (id === "claude-code") {
       const r = await run(bin, ["mcp", "get", mine.name], p);
       const cmd = field(r.out, "Command"), args = field(r.out, "Args");
       const b = bridgeEntry(id, ctx);
       const seen = r.code === 0 && cmd === b.command && args === b.args.join(" ");
       const status = field(r.out, "Status");
-      return { at, seen, configPath, detail: seen ? `Claude Code lists ${mine.name}${status ? ` (${status.replace(/^[^A-Za-z]+/, "")})` : ""}.` : `Claude Code does not list Search as ${mine.name}: ${lastLine(r.out) || `exit ${r.code}`}` };
+      return { at, seen, configPath, detail: seen ? `Claude Code lists ${mine.name}${status ? ` (${status.replace(/^[^A-Za-z]+/, "")})` : ""}.` : `Claude Code does not list Searchable as ${mine.name}: ${lastLine(r.out) || `exit ${r.code}`}` };
     }
     const r = await run(bin, ["mcp", "get", mine.name, "--json"], p);
     let tr: { type?: string; command?: string; args?: string[] } = {};
     try { tr = (JSON.parse(r.out.slice(r.out.indexOf("{"))) as { transport?: typeof tr }).transport ?? {}; } catch { /* not json */ }
     const seen = r.code === 0 && tr.command === want.command && sameJson(tr.args ?? [], want.args);
-    return { at, seen, configPath, detail: seen ? `Codex lists ${mine.name} (it starts Search's bridge).` : `Codex does not list Search as ${mine.name}: ${lastLine(r.out) || (tr.type ? `it has a ${tr.type} entry, not the bridge` : `exit ${r.code}`)}` };
+    return { at, seen, configPath, detail: seen ? `Codex lists ${mine.name} (it starts Searchable's bridge).` : `Codex does not list Searchable as ${mine.name}: ${lastLine(r.out) || (tr.type ? `it has a ${tr.type} entry, not the bridge` : `exit ${r.code}`)}` };
   }
   // Cursor and Claude's app have no command to ask: read the file back as they do (JSON, a BOM
   // tolerated, mcpServers.<name> with command and args), then start the entry the way a desktop app
   // does, with a bare PATH, and ask it for its tools over stdio.
   const again = ourEntry(id, ctx, p);
-  if (!again || !sameEntry(id, again.entry, want)) return { at, seen: false, configPath, detail: `${NAMES[id]}'s settings file does not list Search as written.` };
+  if (!again || !sameEntry(id, again.entry, want)) return { at, seen: false, configPath, detail: `${NAMES[id]}'s settings file does not list Searchable as written.` };
   const e = again.entry as McpEntry;
   if (!hasLiveSignIn(ctx, id)) return { at, seen: true, configPath, detail: `${NAMES[id]}'s settings file lists ${mine.name}; it signs in the first time ${NAMES[id]} starts it.` };
   const probe = await probeStdio(String(e.command), (e.args ?? []).map(String));
@@ -481,8 +483,8 @@ export async function verifyAgent(id: AgentId, ctx: AgentContext): Promise<Agent
 /** Starts a stdio MCP entry as a desktop app would (PATH /usr/bin:/bin:/usr/sbin:/sbin) and lists its tools. */
 export function probeStdio(command: string, args: string[], timeoutMs = 15_000): Promise<{ ok: boolean; tools: number; error: string | null }> {
   return new Promise((resolve) => {
-    const env: NodeJS.ProcessEnv = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: process.env.HOME, SEARCH_NO_OPEN: "1" };
-    if (process.env.SEARCH_NODE) env.SEARCH_NODE = process.env.SEARCH_NODE;
+    const env: NodeJS.ProcessEnv = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: process.env.HOME, SEARCHABLE_NO_OPEN: "1" };
+    if (process.env.SEARCHABLE_NODE) env.SEARCHABLE_NODE = process.env.SEARCHABLE_NODE;
     let child: ChildProcess;
     try { child = spawn(command, args, { env, stdio: ["pipe", "pipe", "pipe"] }); } catch (err) { resolve({ ok: false, tools: 0, error: (err as Error).message }); return; }
     let out = "", err = "", done = false;
@@ -521,8 +523,8 @@ function ignoredNote(id: AgentId, p: AgentPaths): string | null {
   const name = id === "claude-code" ? "CLAUDE_CONFIG_DIR" : id === "codex" ? "CODEX_HOME" : null;
   const hit = name && p.ignored.find((x) => x.name === name);
   if (!hit) return null;
-  const knob = name === "CLAUDE_CONFIG_DIR" ? "SEARCH_CLAUDE_CONFIG_DIR" : "SEARCH_CODEX_HOME";
-  return `Search was started from a program that keeps ${NAMES[id]}'s settings in ${hit.value}. Search uses your own ${NAMES[id]} settings instead. To use that folder, start Search with ${knob}=${hit.value}.`;
+  const knob = name === "CLAUDE_CONFIG_DIR" ? "SEARCHABLE_CLAUDE_CONFIG_DIR" : "SEARCHABLE_CODEX_HOME";
+  return `Searchable was started from a program that keeps ${NAMES[id]}'s settings in ${hit.value}. Searchable uses your own ${NAMES[id]} settings instead. To use that folder, start Searchable with ${knob}=${hit.value}.`;
 }
 
 // ---------- connect and remove ----------
@@ -531,7 +533,7 @@ function agentRow(id: AgentId, ctx: AgentContext): AgentRow {
   return agentRows(ctx).find((r) => r.id === id)!;
 }
 
-/** Adds Search to one agent. Idempotent: a second run changes nothing. */
+/** Adds Searchable to one agent. Idempotent: a second run changes nothing. */
 export async function connectAgent(id: AgentId, ctx: AgentContext): Promise<AgentActionResult> {
   ownHome(ctx); // refused before anything is written, not halfway
   const p = pathsOf(ctx);
@@ -587,18 +589,18 @@ export async function connectAgent(id: AgentId, ctx: AgentContext): Promise<Agen
     changed = true;
   }
 
-  // Read it back the way the agent will (A-02): never report Connected on Search's word alone.
+  // Read it back the way the agent will (A-02): never report Connected on Searchable's word alone.
   const check = await checkAgent(id, ctx);
   const agent = agentRow(id, ctx);
   if (!check.seen) {
-    return { agent, changed, backup, message: [`Search wrote its entry to ${file}, but ${NAMES[id]} does not see it yet.`, check.detail].join(" ") };
+    return { agent, changed, backup, message: [`Searchable wrote its entry to ${file}, but ${NAMES[id]} does not see it yet.`, check.detail].join(" ") };
   }
   const what = agent.state === "connected" || signedIn ? readyHintFor(id) : nextStepFor(id);
-  const lead = changed ? `Added Search to ${NAMES[id]}.` : `${NAMES[id]} already has Search.`;
+  const lead = changed ? `Added Searchable to ${NAMES[id]}.` : `${NAMES[id]} already has Searchable.`;
   return { agent, changed, backup, message: [lead, ...notes, what].join(" ") };
 }
 
-/** Takes Search out of one agent: only its own entries and its own skill. */
+/** Takes Searchable out of one agent: only its own entries and its own skill. */
 export async function disconnectAgent(id: AgentId, ctx: AgentContext): Promise<AgentActionResult> {
   ownHome(ctx); // refused before anything is written, not halfway
   const p = pathsOf(ctx);
@@ -610,7 +612,7 @@ export async function disconnectAgent(id: AgentId, ctx: AgentContext): Promise<A
     const mine = Object.keys(all).filter((n) => isOurs(all[n], ctx));
     if (mine.length) {
       const bin = findCli(p, id === "claude-code" ? "claude" : "codex");
-      if (!bin) throw new ConfigError(`${NAMES[id]} is not on this computer, so Search cannot run its remove command.`, "not_found");
+      if (!bin) throw new ConfigError(`${NAMES[id]} is not on this computer, so Searchable cannot run its remove command.`, "not_found");
       assertWritable(p, configPathOf(id, p));
       backup = backupFile(p, configPathOf(id, p), ctx.searchHome, id);
       for (const n of mine) await must(bin, id === "claude-code" ? ["mcp", "remove", n, "--scope", "user"] : ["mcp", "remove", n], p, `${NAMES[id]} mcp remove`);
@@ -624,5 +626,5 @@ export async function disconnectAgent(id: AgentId, ctx: AgentContext): Promise<A
   }
   ownHome(ctx);
   rmSync(tokenFileOf(ctx, id), { force: true });
-  return { agent: agentRow(id, ctx), changed, backup, message: changed ? `Removed Search from ${NAMES[id]}.` : `${NAMES[id]} did not have Search.` };
+  return { agent: agentRow(id, ctx), changed, backup, message: changed ? `Removed Searchable from ${NAMES[id]}.` : `${NAMES[id]} did not have Searchable.` };
 }

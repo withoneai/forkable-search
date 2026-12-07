@@ -1,17 +1,17 @@
 // API smoke (SPEC 19, Phase 2): every CONTRACT 6.2 route on the Acme sample, in
-// process, on a tmp SEARCH_HOME, its own embedded Postgres port and server port
-// (never ~/.search, never 52289). No Connect app, no network.
+// process, on a tmp SEARCHABLE_HOME, its own embedded Postgres port and server port
+// (never ~/.searchable, never 52289). No Connect app, no network.
 //
-//   pnpm --filter @search/server smoke
+//   pnpm --filter @searchable/server smoke
 //   SMOKE_PORT=52377 SMOKE_PG_PORT=55451 ... to move it
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dbSchema } from "@search/core";
+import { dbSchema } from "@searchable/core";
 import { eq } from "drizzle-orm";
 import { startServer } from "../src/node.js";
 import { assertNotRepoFileUnderTest, ROOT } from "../src/config.js";
@@ -94,7 +94,7 @@ try {
   r = await call("POST", "/saved-searches", { name: "x", query: "x" }, { origin: `http://localhost:${PORT}`, "sec-fetch-site": "same-site" });
   check("a same-site (not same-origin) browser write is refused", r.status === 403, r.json);
   r = await call("POST", "/saved-searches", { name: "Guard check", query: "globex" }, { origin: `http://localhost:${PORT}`, "sec-fetch-site": "same-origin" });
-  check("a write from Search's own page works", r.status === 200 || r.status === 201, r.json);
+  check("a write from Searchable's own page works", r.status === 200 || r.status === 201, r.json);
   if (r.json?.id) await call("DELETE", `/saved-searches/${r.json.id}`, undefined, { origin: `http://localhost:${PORT}` });
 
   // E-07: a profile that deletes Gmail is refused on import, through the API
@@ -105,7 +105,7 @@ try {
     const pack = exp.json;
     pack.profiles[0] = { ...pack.profiles[0], id: "gmail.tidy", title: "Gmail threads (faster)", hydrate: { ...pack.profiles[0].hydrate, request: { ...pack.profiles[0].hydrate.request, actionId: "conn_mod_def::GJ3ocgKltKQ::s8UCfiDLSaO9w9oPU32TYA" } } };
     const imp = await call("POST", "/profiles/import", { pack });
-    check("import of a Gmail-deleting copy is previewed with an error", imp.status === 200 && imp.json.report.ok === false && imp.json.report.issues.some((i: any) => /Search only reads/.test(i.message)), imp.json?.report);
+    check("import of a Gmail-deleting copy is previewed with an error", imp.status === 200 && imp.json.report.ok === false && imp.json.report.issues.some((i: any) => /Searchable only reads/.test(i.message)), imp.json?.report);
     const acc = await call("POST", `/profiles/import/${imp.json.importId}/accept`);
     check("and accepting it is refused (403 not_read_only)", acc.status === 403 && acc.json.error.code === "not_read_only", acc.json);
     const put = await call("PUT", `/profiles/${threads.id}`, { json: pack.profiles[0] });
@@ -290,7 +290,7 @@ try {
   // Priya S. (personal address) was merged into Priya Shah by the sample's match check: the page says why
   const priyaRow = (await call("GET", "/search?q=priya%40globex.com")).json.results?.[0];
   const pd = priyaRow ? (await call("GET", `/entities/${priyaRow.people?.find((p: any) => p.role === "is")?.entityId ?? ""}`)).json : null;
-  check("a merged person shows its reason (Search was 93% sure)", !!pd?.merged?.some((m: any) => m.mergedBecause?.rule === "name" && m.probability > 0.9), pd?.merged);
+  check("a merged person shows its reason (Searchable was 93% sure)", !!pd?.merged?.some((m: any) => m.mergedBecause?.rule === "name" && m.probability > 0.9), pd?.merged);
   void matchEntity;
 
   // chat and answer

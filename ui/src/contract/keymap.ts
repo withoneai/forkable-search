@@ -1,6 +1,6 @@
 // The keyboard table (search-ux-mobbin.md Part 3 plus SPEC 15.5). The ? sheet
 // and the palette both render from this list, so a key shown is a key that works.
-// Browser copy until @search/core ships keymap.ts.
+// Browser copy until @searchable/core ships keymap.ts.
 
 export interface KeyBinding { id: string; keys: string; label: string }
 export interface KeyGroup { group: string; items: KeyBinding[] }
@@ -15,7 +15,7 @@ export const KEYMAP: KeyGroup[] = [
     { id: "go-home", keys: "G H", label: "Home" },
     { id: "go-integrations", keys: "G I", label: "Sources" },
     { id: "go-access", keys: "G A", label: "Access" },
-    { id: "go-review", keys: "G R", label: "Review records Search is not sure about" },
+    { id: "go-review", keys: "G R", label: "Review records Searchable is not sure about" },
     { id: "go-settings", keys: "G ,", label: "Settings" },
     { id: "go-people", keys: "G P", label: "People" },
     { id: "go-saved", keys: "G 1-9", label: "Saved search n" },

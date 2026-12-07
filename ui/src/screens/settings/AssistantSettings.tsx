@@ -1,3 +1,4 @@
+import { AgentLogo } from "@/components/AgentLogo";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { SettingsData } from "@/contract/api-types";
@@ -50,7 +51,7 @@ function WhereFound({ clis }: { clis: EngineStatus["clis"] }) {
 function EngineChoiceCard({ engine, onPick, saving }: { engine: EngineStatus; onPick: (c: EngineChoice) => void; saving: boolean }) {
   const cli = (id: "claude-code" | "codex") => engine.clis.find((c) => c.id === id);
   const rows: { key: EngineChoice; detail: string; disabled: string | null; badge?: string }[] = engine.hosted
-    ? [{ key: "one", detail: "Claude, through your One connection. Search runs online here, so there is no agent on this computer to use.", disabled: null }]
+    ? [{ key: "one", detail: "Claude, through your One connection. Searchable runs online here, so there is no agent on this computer to use.", disabled: null }]
     : [
       { key: "auto", detail: autoDetail(engine), disabled: null },
       ...(["claude-code", "codex"] as const).map((id) => {
@@ -83,6 +84,7 @@ function EngineChoiceCard({ engine, onPick, saving }: { engine: EngineStatus; on
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex items-center gap-1.5">
+                  {r.key !== "auto" && <AgentLogo id={r.key === "one" ? "claude" : r.key} className="size-3.5" />}
                   <span className="text-13 font-medium">{NAMES[r.key]}</span>
                   {r.disabled && <Badge tone={/signed in/i.test(r.disabled) ? "warning" : "neutral"}>{r.disabled}</Badge>}
                   {running && <Badge tone="outline">In use</Badge>}
@@ -93,7 +95,7 @@ function EngineChoiceCard({ engine, onPick, saving }: { engine: EngineStatus; on
           );
         })}
       </div>
-      {locked && <p className="text-xs text-muted-foreground">SEARCH_LOCAL_ENGINE is set on the server, so it decides ({NAMES[engine.override!]}). Unset it to choose here.</p>}
+      {locked && <p className="text-xs text-muted-foreground">SEARCHABLE_LOCAL_ENGINE is set on the server, so it decides ({NAMES[engine.override!]}). Unset it to choose here.</p>}
       {!engine.hosted && engine.reason === "unavailable" && <p className="text-xs text-warning-text">{NAMES[engine.effective]} is not ready, so Claude through One answers until it is.</p>}
       {!engine.hosted && <p className="text-xs text-muted-foreground">If the agent on this computer fails, that turn goes to Claude through One. Both calls show in Access, Activity.</p>}
       {!engine.hosted && engine.clis.some((c) => c.installed) && <WhereFound clis={engine.clis.filter((c) => c.installed)} />}
@@ -151,7 +153,7 @@ export function AssistantSettings() {
       <section className="flex flex-col gap-3">
         <SectionTitle title="AI models" hint={`These run ${where}.${runs !== "one" ? ` A failed local turn falls back to ${fallback} through One.` : ""}`} />
         <SettingsCard>
-          <SettingRow label="Chat and answers" hint={runs === "codex" ? "Codex picks its own AI model." : "Writes answers in the dock and the answer strip, citing only what Search found."}>
+          <SettingRow label="Chat and answers" hint={runs === "codex" ? "Codex picks its own AI model." : "Writes answers in the dock and the answer strip, citing only what Searchable found."}>
             {modelSelect("chat")}
           </SettingRow>
           <SettingRow label="New source setup" hint={runs === "codex" ? "Codex picks its own AI model." : "Suggests which fields to read when you add a source. Without an AI model, simple rules suggest them."}>

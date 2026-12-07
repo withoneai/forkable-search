@@ -1,13 +1,13 @@
 // The write-only Connect setup (CONTRACT 6.2, SPEC 13): local only, never returns
 // a value, only whether each field is saved, where, when and its last four.
-// Keychain service `search.connect` first, else ~/.search/connect.env (0600).
+// Keychain service `search.connect` first, else ~/.searchable/connect.env (0600).
 // Saving turns sign-in on without a restart.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Hono, type Context } from "hono";
-import type { ConnectSetupResponse } from "@search/core";
+import type { ConnectSetupResponse } from "@searchable/core";
 import { CONNECT_FIELDS, checkConnectField, type ConnectFieldName } from "../connect-fields.js";
 import { connectConfigured, localRedirectUri, connectEnvOf, type ServerEnv } from "../config.js";
 import type { ConnectName } from "../connect-store.js";

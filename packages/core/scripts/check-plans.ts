@@ -7,9 +7,9 @@
 // lanes) and requires a lane's counts to be an index-only read of items_user_lane_idx. A 1M seed would take
 // minutes, so the 60k seed stands in with sequential reads priced SCALE times higher (the bound it enforces:
 // no statement reads half of items/chunks/chunk_embeddings outside a Limit, at any table size).
-// A few seconds, on the test-only Postgres (SEARCH_TEST_HOME / SEARCH_TEST_PG_PORT), never ~/.search.
+// A few seconds, on the test-only Postgres (SEARCHABLE_TEST_HOME / SEARCHABLE_TEST_PG_PORT), never ~/.searchable.
 //
-//   pnpm --filter @search/core check:plans        (CHECK_PLANS_VERBOSE=1 prints every plan)
+//   pnpm --filter @searchable/core check:plans        (CHECK_PLANS_VERBOSE=1 prints every plan)
 
 import pg from "pg";
 import { sql } from "drizzle-orm";

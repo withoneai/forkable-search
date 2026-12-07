@@ -33,7 +33,7 @@ const norm = (w: string) => w.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCa
 
 /** The person's own words (titles, people and company names) with how often each appears. Cached ten minutes. */
 async function wordsOf(ctx: EngineCtx, userId: string): Promise<Map<string, number>> {
-  // the newest item Search learned of (one step down items_user_first_seen_idx), not a count of every item (perf)
+  // the newest item Searchable learned of (one step down items_user_first_seen_idx), not a count of every item (perf)
   const s = (await ctx.db.execute(sql`select coalesce((select first_seen_at::text || ' ' || id from items where user_id = ${userId} and first_seen_at is not null order by first_seen_at desc, id desc limit 1), '') as m`)).rows[0] as { m: string };
   const stamp = s.m;
   const hit = cache.get(userId);
@@ -147,7 +147,7 @@ export async function guidanceFor(ctx: EngineCtx, userId: string, g: GuidanceInp
     if (n > 0) return { kind: "widen_time", text: `Nothing in that time. Without the time limit, ${n} match.`, query, n };
   }
   // 5. nothing connected, or the sources asked for are not current
-  if (!g.freshness.length) return { kind: "empty_index", text: "Nothing is connected yet. The person adds tools in Search, Settings, Sources.", query: null, n: null };
+  if (!g.freshness.length) return { kind: "empty_index", text: "Nothing is connected yet. The person adds tools in Searchable, Settings, Sources.", query: null, n: null };
   const behind = g.freshness.filter((f) => f.state !== "current" && (!g.platforms.length || g.platforms.includes(f.platform)));
   if (behind.length) {
     const f = behind[0]!;

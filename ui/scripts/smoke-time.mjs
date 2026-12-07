@@ -9,7 +9,7 @@
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("smoke-time.mjs");
 
 const require = createRequire(import.meta.url);

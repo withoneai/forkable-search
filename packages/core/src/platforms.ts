@@ -1,4 +1,4 @@
-// Display names and logos for platforms Search knows by name. Browser-safe.
+// Display names and logos for platforms Searchable knows by name. Browser-safe.
 
 export const PLATFORM_NAMES: Record<string, string> = {
   hubspot: "HubSpot", attio: "Attio", gmail: "Gmail", "outlook-mail": "Outlook Mail",

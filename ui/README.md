@@ -1,6 +1,6 @@
-# @search/ui
+# @searchable/ui
 
-The Search web app: Vite, React 19, Tailwind 4, TanStack Query, React Router.
+The Searchable web app: Vite, React 19, Tailwind 4, TanStack Query, React Router.
 Dev port 5680, proxying `/api`, `/mcp`, `/oauth`, `/.well-known`, `/authorize`,
 `/token`, `/register` and `/revoke` to the server on 127.0.0.1:52289
 (`VITE_API_TARGET` overrides it).
@@ -8,10 +8,10 @@ Dev port 5680, proxying `/api`, `/mcp`, `/oauth`, `/.well-known`, `/authorize`,
 ## Run
 
 ```sh
-pnpm --filter @search/ui dev:mock     # no server needed: the browser answers every /api route from the Acme sample
-pnpm --filter @search/ui dev          # real server on 52289 (start it first, or use the root `pnpm dev`)
-pnpm --filter @search/ui typecheck
-pnpm --filter @search/ui build
+pnpm --filter @searchable/ui dev:mock     # no server needed: the browser answers every /api route from the Acme sample
+pnpm --filter @searchable/ui dev          # real server on 52289 (start it first, or use the root `pnpm dev`)
+pnpm --filter @searchable/ui typecheck
+pnpm --filter @searchable/ui build
 node ui/scripts/smoke-ui.mjs          # Playwright smoke; starts its own mock UI on 5681
 SMOKE_URL=http://localhost:5680 node ui/scripts/smoke-ui.mjs   # against a running UI, mock or real
 node ui/scripts/shoot.mjs [outDir] [1024,1280,1536]            # QA screenshots, light and dark
@@ -24,9 +24,9 @@ the real server; no screen knows which one answers.
 
 | Path | What |
 |---|---|
-| `src/contract/api-types.ts` | Types re-exported from `@search/core` (`api-types.ts`, `contract.ts`). Types only. |
-| `src/contract/query.ts` | `parseQuery`, `formatQuery`, `applyChip` from `@search/core/query/parse`, plus UI helpers (`opValues` as strings, `freeText`, `isQuestion`, `partialOperator`, `resolveDate`). |
-| `src/contract/keymap.ts` | The keyboard table. The `?` sheet and the palette render from it. Move to `@search/core/keymap.ts` when core ships one (CONTRACT section 1 lists it). |
+| `src/contract/api-types.ts` | Types re-exported from `@searchable/core` (`api-types.ts`, `contract.ts`). Types only. |
+| `src/contract/query.ts` | `parseQuery`, `formatQuery`, `applyChip` from `@searchable/core/query/parse`, plus UI helpers (`opValues` as strings, `freeText`, `isQuestion`, `partialOperator`, `resolveDate`). |
+| `src/contract/keymap.ts` | The keyboard table. The `?` sheet and the palette render from it. Move to `@searchable/core/keymap.ts` when core ships one (CONTRACT section 1 lists it). |
 | `src/lib/` | `api.ts` (every CONTRACT 6.2 route), `queries.ts` (query keys from CONTRACT 9), `events.tsx` (one EventSource, invalidations per event), `chatStream.ts` (POST /chat SSE reader), `keys.ts` (Rill's global key layer), `workspace.tsx` (the list, preview and dock share one selection and one query), theme, scale, toast. |
 | `src/components/` | Shell (sidebar, rail, dock slot), CommandPalette, Cheatsheet, Logo (the S mark), SourceLogo, `results/` (box, chips, rows, entity strip, answer strip), `preview/`, `chat/` (dock, citations, proposal card, composer), `profile/` (New profile steps), `ui/` (Rill's primitives). |
 | `src/screens/` | SearchPage (home and results), EntityPage, SourceDetail, Access, ConnectSetup, Start, `settings/` (General, Integrations, New profile sheet, Search, Assistant, Database, API). |

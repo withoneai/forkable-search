@@ -3,8 +3,8 @@
 // saves it as awaiting_grant, nothing runs, then a sign-in that grants Zendesk
 // attaches it and it is due. The stub answers with the Acme catalog fixtures; one
 // action's docs get a documented example response so both paths are covered.
-// SEARCH_LOCAL_ENGINE=off keeps it to the rules proposal (set it to run a model).
-// Run: pnpm --filter @search/core exec tsx scripts/smoke-offgrant-profile.ts
+// SEARCHABLE_LOCAL_ENGINE=off keeps it to the rules proposal (set it to run a model).
+// Run: pnpm --filter @searchable/core exec tsx scripts/smoke-offgrant-profile.ts
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
 import "../src/test-guard.js";
@@ -21,7 +21,7 @@ import { loadSampleWorld } from "../src/sample/world.js";
 import { DEFAULT_SETTINGS } from "../src/settings.js";
 import { testDb } from "../test/helpers.js";
 
-process.env.SEARCH_LOCAL_ENGINE ??= "off";
+process.env.SEARCHABLE_LOCAL_ENGINE ??= "off";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name}${!ok && detail ? `\n     ${detail}` : ""}`); };

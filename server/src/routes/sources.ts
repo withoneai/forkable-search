@@ -2,13 +2,13 @@
 
 import { Hono } from "hono";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
-import { builtinUpdateFor, createSource, dbSchema, dropVocab, fetchIsStale, parseDuration, pruneAfterSourceDelete, recountEntities, settingsFor, type RunTrigger } from "@search/core";
+import { builtinUpdateFor, createSource, dbSchema, dropVocab, fetchIsStale, parseDuration, pruneAfterSourceDelete, recountEntities, settingsFor, type RunTrigger } from "@searchable/core";
 import type { AppEnv } from "../deps.js";
 import { ApiError, badRequest, conflict, notFound } from "../errors.js";
 import { bootstrapSample, SAMPLE_USER } from "../sample.js";
 import { bindSid, requireUser } from "../session.js";
 import { apiSource, sourceFor, sourcesResponse } from "../views.js";
-import { connectionsFor } from "@search/core";
+import { connectionsFor } from "@searchable/core";
 import { cookieOnly, int, need, readJson } from "./lib.js";
 import { settingUpSources } from "../connect.js";
 
@@ -27,6 +27,7 @@ sourceRoutes.get("/sources", async (c) => {
 sourceRoutes.post("/sources/sample", async (c) => {
   cookieOnly(c);
   const deps = c.get("deps");
+  if (deps.env.POD) return c.json({ error: { code: "not_found", message: "This Searchable belongs to one person and has no sample." } }, 404);
   await bootstrapSample(deps);
   await bindSid(deps.db, c.get("sid"), SAMPLE_USER);
   const [u] = await deps.db.select().from(users).where(eq(users.id, SAMPLE_USER));
@@ -41,7 +42,7 @@ sourceRoutes.post("/sources", async (c) => {
   const b = await readJson<{ platform?: string; connectionKey?: string; profileId?: string }>(c);
   if (!b.platform || !b.connectionKey || !b.profileId) throw badRequest("platform, connectionKey and profileId are required.");
   const conn = (await connectionsFor(deps.ctx, u.id)).find((x) => x.key === b.connectionKey && x.platform === b.platform);
-  if (!conn) throw new ApiError(409, "not_connected", `Search has no access to ${b.platform} on that account.`, { platform: b.platform });
+  if (!conn) throw new ApiError(409, "not_connected", `Searchable has no access to ${b.platform} on that account.`, { platform: b.platform });
   const [p] = await deps.db.select().from(profiles).where(eq(profiles.id, b.profileId));
   if (!p || (p.userId && p.userId !== u.id) || p.platform !== b.platform || !p.currentVersionId) throw notFound("Profile");
   const [v] = await deps.db.select().from(profileVersions).where(eq(profileVersions.id, p.currentVersionId));
@@ -147,7 +148,7 @@ sourceRoutes.delete("/sources/:id", async (c) => {
   if (deps.scheduler.isRunning(s.id)) throw conflict("This source is updating. Pause it, then remove it.");
   let pruned = { entities: 0, cache: 0 };
   await deps.db.transaction(async (tx) => {
-    // what the source taught Search, so it can go too once its items are gone (E-27)
+    // what the source taught Searchable, so it can go too once its items are gone (E-27)
     const touched = new Set<string>();
     const hashes = new Set<string>();
     if (!b.keepItems) {

@@ -1,4 +1,4 @@
-# Search build contract
+# Searchable build contract
 
 Read this before touching any package. It is the glue between `packages/core`,
 `server`, `ui` and `cli`, which are built in parallel by separate agents.
@@ -69,7 +69,7 @@ packages/core/src/
   sample/demo.ts             runDemo(deps) used by cli demo
   index.ts                   re-exports (section 3)
 packages/pgvector/
-  package.json               @search/pgvector, no install scripts
+  package.json               @searchable/pgvector, no install scripts
   prebuilt/darwin-universal/{lib/vector.dylib, share/extension/vector.control, share/extension/vector--*.sql}
   prebuilt/linux-x64/..., prebuilt/linux-arm64/...   (from scripts/fetch-pgdg.mjs)
   SHA256SUMS
@@ -97,12 +97,12 @@ Root scripts:
 {
   "dev": "node scripts/dev.mjs",
   "dev:server": "node scripts/dev.mjs server",
-  "dev:ui": "pnpm --filter @search/ui dev",
-  "start": "pnpm --filter @withone/search demo",
+  "dev:ui": "pnpm --filter @searchable/ui dev",
+  "start": "pnpm --filter @withone/searchable demo",
   "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
   "test": "pnpm -r test",
   "build": "pnpm -r build",
-  "db:generate": "pnpm --filter @search/core generate",
+  "db:generate": "pnpm --filter @searchable/core generate",
   "connect": "node scripts/connect.mjs",
   "welcome": "node forkable/welcome.mjs"
 }
@@ -125,7 +125,7 @@ Dependencies (pin these ranges): `@withone/connect ^0.19.0`, `hono ^4.13`,
 | Connect redirect | `http://localhost:52289/api/one/callback` |
 | Embedded Postgres | 55441 (first free at or after) |
 | Landing site | 5690 |
-| Data dir | `~/.search` (`db/`, `pg-ext/`, `connect.env`, `connect.json`, `cli-token.json`, `logs/`) |
+| Data dir | `~/.searchable` (`db/`, `pg-ext/`, `connect.env`, `connect.json`, `cli-token.json`, `logs/`) |
 | Session cookie | `search_sid` |
 | OAuth pending cookie | `search_oauth_pending` |
 | Keychain service | `search.connect` |
@@ -136,19 +136,19 @@ writes, which is ids only):
 
 | Var | Default | Meaning |
 |---|---|---|
-| `SEARCH_HOME` | `~/.search` | data dir |
-| `SEARCH_PORT` | `52289` | server port (changing it changes the redirect; the Connect app must match) |
-| `SEARCH_PG_PORT` | `55441` | embedded Postgres port |
-| `SEARCH_DATABASE_URL` | unset | external Postgres; unset means embedded |
-| `SEARCH_PUBLIC_URL` | `http://localhost:<SEARCH_PORT>` | OAuth issuer and resource base |
-| `SEARCH_UI_URL` | unset | dev only: non-API paths redirect here |
-| `SEARCH_SECRETS` | auto | `keychain` or `file` |
-| `SEARCH_ENV_DIR` | repo root | where `.env`/`.env.local` with the Connect ids live; when set, shell `ONE_*` values are ignored (the smokes point it at a tmp dir so they never read the developer's `.env`) |
-| `SEARCH_FORCE_KEYWORD` | unset | `1` skips pgvector (tests the fallback) |
-| `SEARCH_SYNC_CONCURRENCY` | `4` | concurrent source runs |
-| `SEARCH_ONE_RPM` | `300` | per-user cap on One calls a minute |
-| `SEARCH_JEV_MODEL` | `jev-latest` | |
-| `SEARCH_LOG` | `info` | `debug` logs call summaries (never bodies, never keys) |
+| `SEARCHABLE_HOME` | `~/.searchable` | data dir |
+| `SEARCHABLE_PORT` | `52289` | server port (changing it changes the redirect; the Connect app must match) |
+| `SEARCHABLE_PG_PORT` | `55441` | embedded Postgres port |
+| `SEARCHABLE_DATABASE_URL` | unset | external Postgres; unset means embedded |
+| `SEARCHABLE_PUBLIC_URL` | `http://localhost:<SEARCHABLE_PORT>` | OAuth issuer and resource base |
+| `SEARCHABLE_UI_URL` | unset | dev only: non-API paths redirect here |
+| `SEARCHABLE_SECRETS` | auto | `keychain` or `file` |
+| `SEARCHABLE_ENV_DIR` | repo root | where `.env`/`.env.local` with the Connect ids live; when set, shell `ONE_*` values are ignored (the smokes point it at a tmp dir so they never read the developer's `.env`) |
+| `SEARCHABLE_FORCE_KEYWORD` | unset | `1` skips pgvector (tests the fallback) |
+| `SEARCHABLE_SYNC_CONCURRENCY` | `4` | concurrent source runs |
+| `SEARCHABLE_ONE_RPM` | `300` | per-user cap on One calls a minute |
+| `SEARCHABLE_JEV_MODEL` | `jev-latest` | |
+| `SEARCHABLE_LOG` | `info` | `debug` logs call summaries (never bodies, never keys) |
 | `FORKABLE_CREATE` | unset | set by create-forkable; demo skips "Next:" |
 | `ONE_CLIENT_ID`, `ONE_PERMISSION_SET`, `ONE_REDIRECT_URI` | from `pnpm connect` | Connect app ids |
 | `ONE_CLIENT_SECRET`, `ONE_CONNECT_KEY` | never in `.env` | only in the setup store (Keychain or `connect.env`) |
@@ -156,7 +156,7 @@ writes, which is ids only):
 There is no `ONE_SECRET` and no connection key variable anywhere. Code that
 reads one is a bug.
 
-## 3. Core exports (`@search/core`)
+## 3. Core exports (`@searchable/core`)
 
 ```ts
 // db
@@ -495,7 +495,7 @@ Excluded from every hash: `title`, `description`, `author`, `revision`,
 ### 4.2 JSON Schema
 
 `profiles/schema/profile-1.json` is generated from `profileSchema`
-(`zod` v4 `z.toJSONSchema`) by `pnpm --filter @search/core gen:schema` and
+(`zod` v4 `z.toJSONSchema`) by `pnpm --filter @searchable/core gen:schema` and
 committed. Hand edits are forbidden; the test `schema.test.ts` fails when the
 committed file differs from the generated one. Top-level contract the
 generator must produce:
@@ -618,9 +618,9 @@ The AI engine (`packages/core/src/local-agent.ts`). Everything an LLM writes (th
 chat dock, the answer strip, MCP `ask`, CLI `ask`, New profile proposals) runs on
 one engine: `auto` takes the local Claude Code, else Codex, else Anthropic through
 One on the grant; `claude-code` and `codex` pick one (a CLI that is not installed
-or signed in runs on One); `one` always uses One. `SEARCH_LOCAL_ENGINE`
+or signed in runs on One); `one` always uses One. `SEARCHABLE_LOCAL_ENGINE`
 (`off|auto|claude-code|codex|one`, off reads as one) wins over the setting;
-`SEARCH_HOSTED=1` forces One and lists no CLIs. Local runs are tool-less and log one
+`SEARCHABLE_HOSTED=1` forces One and lists no CLIs. Local runs are tool-less and log one
 Activity row (`platform` claude-code or codex, `method` EXEC); a failed local run
 falls back to One with its own row, and when Anthropic is not in the grant the
 error says so (`model_unavailable`). Jev judgments and embeddings always run on
@@ -632,7 +632,7 @@ export interface EngineStatus {
   local: { id: "claude-code" | "codex"; name: string; path: string } | null;
   hosted: boolean;
   choice: EngineChoice;                      // the saved setting
-  override: EngineChoice | null;             // SEARCH_LOCAL_ENGINE when set
+  override: EngineChoice | null;             // SEARCHABLE_LOCAL_ENGINE when set
   effective: EngineChoice;                   // after hosted and the override
   reason: "hosted" | "off" | "chosen" | "not_found" | "unavailable" | null;  // why One, when One
   clis: { id; name; installed: boolean; path: string | null; signedIn: boolean | null; ready: boolean; reason: string | null; models: { value: string; label: string }[] }[];
@@ -1141,7 +1141,7 @@ The UI invalidates TanStack Query keys per event (`["sources"]`,
 
 ## 9. UI contract
 
-- Vite + React 19 + Tailwind 4, alias `@` -> `src`, `@search/core` -> core src
+- Vite + React 19 + Tailwind 4, alias `@` -> `src`, `@searchable/core` -> core src
   (browser-safe files only: `api-types.ts`, `keymap.ts`, `query/*`,
   `contract.ts` types).
 - API client `ui/src/lib/api.ts`: `request<T>(method, path, body?)` on
@@ -1177,7 +1177,7 @@ The UI invalidates TanStack Query keys per event (`["sources"]`,
 - Logos: `https://assets.withone.ai/connectors/<platform>.svg`, `loading="lazy"`,
   letter-tile fallback on error.
 - Keyboard: one global handler (`ui/src/lib/keys.ts`, ported from Rill),
-  bindings from `@search/core/keymap`.
+  bindings from `@searchable/core/keymap`.
 - Routes and screens: SPEC section 15.1. Tokens: `ui/src/index.css` copies
   Rill's `@theme` with the Forkable palette and the `design/SPACING.md` ladder.
 - Mock mode `VITE_MOCK=1` answers every route in section 6.2 from
@@ -1187,20 +1187,20 @@ The UI invalidates TanStack Query keys per event (`["sources"]`,
 ## 10. CLI contract
 
 `cli/bin/search.mjs` imports `../src/index.ts` with `tsx/esm/api`. Depends on
-`@search/core` and `@search/server` (workspace). Commands and exit codes in
-SPEC 16.3. Remote commands read `~/.search/cli-token.json`:
+`@searchable/core` and `@searchable/server` (workspace). Commands and exit codes in
+SPEC 16.3. Remote commands read `~/.searchable/cli-token.json`:
 
 ```json
 { "server": "http://localhost:52289", "clientId": "...", "accessToken": "...", "refreshToken": "...", "expiresAt": "2026-10-29T12:00:00Z", "scopes": ["search:read", "search:ask", "sources:write", "account:read"] }
 ```
 
-File mode 0600, refreshed on 401 `token_expired`. `search demo` imports
-`runDemo` and never needs the file. Since 2026-11-12 `search login` asks for
+File mode 0600, refreshed on 401 `token_expired`. `searchable demo` imports
+`runDemo` and never needs the file. Since 2026-11-12 `searchable login` asks for
 the bare origin as its resource (`<server>/`), so the one token works on
-`/api/v1` and on `/mcp` (the stdio bridge). `search mcp --as <agent>` keeps
-that agent's own token in `SEARCH_HOME/agents/<agent>-token.json` (0600). A
-root script runs the bin in a fork: `pnpm run search <args>` (`pnpm search`
-is pnpm's pass-through to `npm search`, so it cannot be the name).
+`/api/v1` and on `/mcp` (the stdio bridge). `searchable mcp --as <agent>` keeps
+that agent's own token in `SEARCHABLE_HOME/agents/<agent>-token.json` (0600). A
+root script runs the bin in a fork: `pnpm searchable <args>`. The `search`
+script stays as an alias for `pnpm run search`.
 
 ## 11. MCP contract
 
@@ -1236,7 +1236,7 @@ with a space is quoted) and needs at least one of them. One rule for a filter
 given twice: the same value in `query` and in its field is used once;
 different values are an error that names both (never a silent pick). `after`
 and `before` take the query's date words, with spaces read as dashes
-(`yesterday`, `last week`, `14d`, `2026-10-01`); a value Search cannot read, in
+(`yesterday`, `last week`, `14d`, `2026-10-01`); a value Searchable cannot read, in
 a field or typed in `query`, is an error. `people` are the item's people other
 than its subject (at most 8), with their primary address, so an agent can tell
 who sent what. `understand` is off for agents: an agent's query is searched as
@@ -1244,7 +1244,7 @@ written, never reinterpreted; it turns it on for the person's own words and
 then gets `understood` and `searchedAs` (also a first text line). The CLI, a
 person typing, turns it on and sends the machine's time zone as `tz`;
 `--exact` sends `understand=0`; it prints the choices offered for a phrase that could mean more than one thing, and `--json` keeps `understood` and `suggestions`. REST gives understanding to bearer callers only when they send `understand=1`, so the CLI always sends it. `url` is never empty:
-the item's own link, else Search's page for it (`<origin>/item/<id>`), because
+the item's own link, else Searchable's page for it (`<origin>/item/<id>`), because
 ChatGPT makes citations only from a non-empty url. Results are still sent as
 text and as `structuredContent`: the MCP spec asks tools that return
 structured content to also return it as text for older clients, and OpenAI's
@@ -1260,7 +1260,7 @@ itself (a remote chat app cannot reach localhost).
   `{ "$relMs": "-2d" }` / `{ "$relUnix": ... }` / `{ "$relSlackTs": ... }`
   wherever the documented field is a date in that format; `loadSampleWorld`
   resolves them in America/Los_Angeles.
-- `packages/core` tests: `node --test` via tsx (`pnpm --filter @search/core test`),
+- `packages/core` tests: `node --test` via tsx (`pnpm --filter @searchable/core test`),
   database tests on a scratch database created with `ensureDatabase` on the
   embedded server and dropped after.
 - `test:profiles`: for every pack, run the engine on fixtures, assert counts
@@ -1311,8 +1311,8 @@ mapper. Mock (`ui/src/mock`) and server answer the same shapes.
 | 4 | `Citation` has no kind | `Citation.kind: ItemKind` added. |
 | 5 | Sample model names | `ChatMessage.model` / answer `model` is `"fixture"` for replayed `chat.json` answers and `"extractive"` for the no-model answerer; live is `anthropic:<model>`. |
 | 6 | No message id on `done` | `{ type: "done", messageId }` once the assistant message is stored (absent after an `error`). |
-| 7 | "The ask changed" | `ConnectSetupResponse.create.askChanged`: true when a client id is known and the sha256 of `connect.manifest.json` + `connect.extra.json` differs from the one recorded at the last approved `one connect create` (`~/.search/connect-ask.json`), or, with none recorded, when `connect.extra.json` names a platform. |
-| 8 | Access grant status and mode | `AccessResponse.status` (`active`, `reconnect_required`, `revoked`, `none`; `revoked` is reserved, One reports a revoked key-mode grant as `reconnect_required`) and `mode` (`fixture` for the sample). Actions come from `connect.manifest.json`; `grant: false` rows are the writes Search never has. |
+| 7 | "The ask changed" | `ConnectSetupResponse.create.askChanged`: true when a client id is known and the sha256 of `connect.manifest.json` + `connect.extra.json` differs from the one recorded at the last approved `one connect create` (`~/.searchable/connect-ask.json`), or, with none recorded, when `connect.extra.json` names a platform. |
+| 8 | Access grant status and mode | `AccessResponse.status` (`active`, `reconnect_required`, `revoked`, `none`; `revoked` is reserved, One reports a revoked key-mode grant as `reconnect_required`) and `mode` (`fixture` for the sample). Actions come from `connect.manifest.json`; `grant: false` rows are the writes Searchable never has. |
 | 9 | `EntityChip` lacks self and email | `EntityChip.isSelf` and `EntityChip.email` (primary email) added. |
 | 10 | `/entities` capped at 10 | `limit` 1 to 200. Without `q`, the UI asks for 200. |
 | 11 | Scope and sort not in the URL contract | The results URL is `/?q=...&scope=<kind>&sort=<best|newest|oldest>`; `GET /search` takes the same three. |
@@ -1348,14 +1348,14 @@ dance itself), `cli/scripts/smoke-cli.ts` (27, the real `search` bin as a child 
 | Callback | `/api/one/callback` with a live pending cookie mints the code for the account `onConnected` returns (after the merge) and 302s to the client; a Connect outcome other than connected answers the client `error=access_denied`. A plain `/api/one/authorize` (no `oauth=1`) clears a stale pending cookie so an abandoned CLI login never hijacks a web sign-in. The browser's `search_sid` is signed in as well. |
 | Codes and tokens | Opaque, prefixed: codes `sac_`, access `sat_` (1 h), refresh `srt_` (30 d); only SHA-256 stored. A code is burned by its first exchange that passes PKCE, even if the redirect URI then mismatches. Redirects carry `iss` (RFC 9207), the origin of the request's resource. |
 | Refresh | Rotation under `select ... for update`: the old refresh row gets `replaced_by` and `revoked_at`. Presenting a rotated or revoked refresh token revokes every token of the family, except the refresh grace: the same client presenting a token within 30 s (`ROTATION_GRACE_MS`) of its rotation, while the pair it became is unused, gets that pair again (memory only, so a restart ends the window). A refresh may narrow scopes, never widen them. |
-| Resources | Tokens are bound to their resource: `<origin>/mcp` tokens work only on `/mcp`, `<origin>/api/v1` tokens only on `/api/v1`; a token with no resource (or the bare origin) works on both. Origins are `SEARCH_PUBLIC_URL` plus `http://localhost:<port>` and `http://127.0.0.1:<port>`; metadata answers with the origin the request came in on. |
+| Resources | Tokens are bound to their resource: `<origin>/mcp` tokens work only on `/mcp`, `<origin>/api/v1` tokens only on `/api/v1`; a token with no resource (or the bare origin) works on both. Origins are `SEARCHABLE_PUBLIC_URL` plus `http://localhost:<port>` and `http://127.0.0.1:<port>`; metadata answers with the origin the request came in on. |
 | Scopes | A request with no `scope` gets `search:read search:ask` for `/mcp` and all four for `/api/v1` (intersected with the client's registered scopes). DCR with no `scope` registers all four. `/mcp` metadata advertises only read and ask because SDK clients request whatever `scopes_supported` lists. |
 | Redirect URIs | DCR accepts https, http on loopback only, and app schemes. |
 | Bearer on REST | `Authorization: Bearer` on `/api/v1/*` sets the request's user, scopes and client id; no `search_sid` is minted. Errors: 401 `unauthorized` (unknown, revoked, wrong resource) or `token_expired`, with `WWW-Authenticate: Bearer ... resource_metadata=".../oauth-protected-resource/api/v1", error="invalid_token"`. Cookie-only routes answer 403 `forbidden`. |
 | `GET /oauth-clients` | Every client this user has tokens from, active first. `scopes` are the latest grant's, `activeTokens` counts live refresh tokens (a sign-in). Revoked clients stay listed with `activeTokens: 0`; the UI shows them as Signed out with no Revoke. |
 | MCP tools | Exactly section 11, plus annotations `readOnlyHint: true`. `search` text is a numbered list with ids; `get_entity` matches an exact email or domain key first, then a name substring; `ask` runs one chat turn with `context.query = query ?? question`. Errors are text with `isError` and no `structuredContent`. Transport: DNS rebinding protection on, allowed hosts the three origins. |
 | Ledger actor | Done in Phase 4: `runChatTurn(ctx, userId, input, signal?, via?)` and `answerOnce(..., via?)` take `{ actor: "assistant" \| "mcp" \| "api", clientId }`. MCP `ask` logs as `mcp`, a bearer `/api/v1/chat` or `/answer` as `api`, each with the client id. |
-| CLI | `cli/src/index.ts` (commands), `remote.ts` (token file, refresh once on 401 or within 30 s of expiry, exit codes), `login.ts`, `mcp-config.ts`. `search login` reuses the stored client id when the server still knows it (a `/token` probe answers `invalid_client` otherwise), registers "Search CLI on <host>" with redirect `http://127.0.0.1/callback`, and listens on a random 127.0.0.1 port. `SEARCH_SERVER` overrides the server; `search profiles validate` is offline static checks only (fixture runs stay `test:profiles`). `mcp-config --client claude-desktop` prints an `mcp-remote` bridge config. |
+| CLI | `cli/src/index.ts` (commands), `remote.ts` (token file, refresh once on 401 or within 30 s of expiry, exit codes), `login.ts`, `mcp-config.ts`. `searchable login` reuses the stored client id when the server still knows it (a `/token` probe answers `invalid_client` otherwise), registers "Searchable CLI on <host>" with redirect `http://127.0.0.1/callback`, and listens on a random 127.0.0.1 port. `SEARCHABLE_SERVER` overrides the server; `searchable profiles validate` is offline static checks only (fixture runs stay `test:profiles`). `mcp-config --client claude-desktop` prints an `mcp-remote` bridge config. |
 
 
 ## 16. Phase 4 additions (2026-10-29)
@@ -1417,14 +1417,14 @@ Rules that follow:
 ## 18. Agents (2026-11-12, revised the same day after an independent review)
 
 Connecting a coding agent takes one click (Settings, Agents) or one pasted
-sentence (`Set up Search for me with <origin>/start.md`).
+sentence (`Set up Searchable for me with <origin>/start.md`).
 
 Files: `server/src/agents.ts` (detection, connect, disconnect, status; also
-what `search install` runs), `server/src/agent-config.ts` (paths, the test
+what `searchable install` runs), `server/src/agent-config.ts` (paths, the test
 guard, safe JSON writes, backups, Codex TOML read), `server/src/agent-docs.ts`
 (start.md, skill.md, llms.txt, the skills index), `server/src/agent-routes.ts`,
 `server/src/routes/agents.ts`, `server/src/agent-signins.ts` (sign-ins that end with the account), `issueAgentSignIn` in `server/src/oauth.ts`,
-`cli/src/bridge.ts`, `cli/bin/search-mcp` (the launcher), UI
+`cli/src/bridge.ts`, `cli/bin/searchable-mcp` (the launcher), UI
 `ui/src/screens/settings/AgentsSettings.tsx`.
 
 ```ts
@@ -1436,48 +1436,48 @@ interface AgentRow { id; name; found; foundWhere: string | null; added; state; l
 // (bindSid, onConnected) ends it (server/src/agent-signins.ts). Remove deletes its tokens, so it leaves Signed-in apps.
 // Token files are shared by every bridge and CLI process: refresh under <file>.lock, re-read first, atomic write, a
 // <file>.refreshing note while in flight; the server answers a just-rotated refresh token presented again by the same
-// client within 30 s with the same pair while that pair is unused (memory only). The server writes SEARCH_HOME/server.json
-// ({ url, pid }) while it runs; the CLI finds it after --server and SEARCH_SERVER.
+// client within 30 s with the same pair while that pair is unused (memory only). The server writes SEARCHABLE_HOME/server.json
+// ({ url, pid }) while it runs; the CLI finds it after --server and SEARCHABLE_SERVER.
 interface AgentsResponse { local: true; mcpUrl; startUrl; setupSentence; genericJson; agents: AgentRow[] }
 interface AgentActionResult { agent: AgentRow; changed: boolean; message: string; backup: string | null }
 ```
 
 | Agent | Found when | Connect | Config | Signed in by |
 |---|---|---|---|---|
-| Claude Code | `claude` on PATH (plus the usual install dirs) | `claude mcp add --scope user <name> -- <launcher> --server <origin> --as claude-code --home <SEARCH_HOME>`, plus the skill | `$CLAUDE_CONFIG_DIR/.claude.json`, else `~/.claude.json` | the Connect click (client "Search for Claude Code") |
+| Claude Code | `claude` on PATH (plus the usual install dirs) | `claude mcp add --scope user <name> -- <launcher> --server <origin> --as claude-code --home <SEARCHABLE_HOME>`, plus the skill | `$CLAUDE_CONFIG_DIR/.claude.json`, else `~/.claude.json` | the Connect click (client "Searchable for Claude Code") |
 | Codex | `codex` on PATH | `codex mcp add <name> --url <origin>/mcp`; Codex starts its own OAuth at once (a browser tab), the route returns when the entry is written and the login runs on for up to 5 min | `$CODEX_HOME/config.toml`, else `~/.codex/config.toml` | Codex's own OAuth (client name contains "codex", seen on a real run) |
-| Cursor | `Cursor.app`, `cursor` on PATH or `~/.cursor` | JSON merge `mcpServers.<name> = { command: <launcher>, args }` | `~/.cursor/mcp.json` | the Connect click ("Search for Cursor") |
-| Claude Desktop | `Claude.app` or its config folder | the same JSON merge | `~/Library/Application Support/Claude/claude_desktop_config.json` (Windows `%APPDATA%\Claude`, Linux `~/.config/Claude`) | the Connect click ("Search for Claude Desktop"); Desktop loads it on its next start |
+| Cursor | `Cursor.app`, `cursor` on PATH or `~/.cursor` | JSON merge `mcpServers.<name> = { command: <launcher>, args }` | `~/.cursor/mcp.json` | the Connect click ("Searchable for Cursor") |
+| Claude Desktop | `Claude.app` or its config folder | the same JSON merge | `~/Library/Application Support/Claude/claude_desktop_config.json` (Windows `%APPDATA%\Claude`, Linux `~/.config/Claude`) | the Connect click ("Searchable for Claude Desktop"); Desktop loads it on its next start |
 
 **One click.** For the three bridge agents, the Connect click issues the
 agent's own OAuth sign-in on the spot (`issueAgentSignIn`): a public client per
 agent, a rotating token pair with `search:read search:ask`, bound to `/mcp`,
-written to `SEARCH_HOME/agents/<agent>-token.json` (0600), never into the agent's
+written to `SEARCHABLE_HOME/agents/<agent>-token.json` (0600), never into the agent's
 config. The consent is the click itself: the person's signed-in session, on this
-computer, from Search's own page (exact Origin, below). A second Connect keeps a
-live sign-in; Remove revokes it and deletes the file. From `search install`
+computer, from Searchable's own page (exact Origin, below). A second Connect keeps a
+live sign-in; Remove revokes it and deletes the file. From `searchable install`
 (no session) the bridge signs in through the browser the first time it starts.
 Verified: the real Claude Code's own `mcp get` reports the bridge Connected on a
 temp config. Not verified: a real Cursor or Claude Desktop session.
 
-**The launcher.** `cli/bin/search-mcp` (POSIX sh) looks for a Node 22+ each time
-an agent starts it: `SEARCH_NODE`, PATH, Homebrew, /usr/local, /usr/bin, Volta,
+**The launcher.** `cli/bin/searchable-mcp` (POSIX sh) looks for a Node 22+ each time
+an agent starts it: `SEARCHABLE_NODE`, PATH, Homebrew, /usr/local, /usr/bin, Volta,
 fnm, nvm. Agents start servers with a short PATH, and the node the server runs
 on can be inside another app or change with an upgrade, so no node path is ever
 written into an agent config. Windows (unverified) uses `node` from PATH with the
 absolute `search.mjs`.
 
-**Only what is Search's.** An entry is Search's when it points at this server:
+**Only what is Searchable's.** An entry is Searchable's when it points at this server:
 its `/mcp` address on localhost or 127.0.0.1 at its port, or a bridge (the
-launcher, or `search.mjs mcp`) with `--server` at this server. Search adds
+launcher, or `search.mjs mcp`) with `--server` at this server. Searchable adds
 itself as `search`; when `search` is someone else's it uses `search-local` and
 the card says so; when both are taken it stops with 409 `name_taken`. Status,
-Connect and Remove only ever look at Search's own entries. The Claude Code skill
-goes to `skills/search/` or, when a skill Search did not write is there,
-`skills/search-local/` (its frontmatter name follows); Search never overwrites or
+Connect and Remove only ever look at Searchable's own entries. The Claude Code skill
+goes to `skills/search/` or, when a skill Searchable did not write is there,
+`skills/search-local/` (its frontmatter name follows); Searchable never overwrites or
 removes a skill without its marker.
 
-State: `added` = Search's entry is in the agent's config; `connected` = added
+State: `added` = Searchable's entry is in the agent's config; `connected` = added
 and a client of that agent has a live sign-in; `nextStep` is the step left when
 added, or how to start when connected but never used; `found` also counts an
 agent that has a sign-in, with a `note` when its entry is gone. The screen polls
@@ -1485,24 +1485,24 @@ every 3 s while a card is `added`.
 
 Rules:
 - `GET /agents` needs the browser session. Writes need the exact Origin of this
-  server or its UI (`SEARCH_UI_URL`): a missing Origin, another localhost port,
+  server or its UI (`SEARCHABLE_UI_URL`): a missing Origin, another localhost port,
   or `Sec-Fetch-Site` other than `same-origin` is 403 `forbidden_origin` (every
   localhost port is one site, so the SameSite cookie alone is not enough). All
-  routes are `localOnly` and 404 under `SEARCH_HOSTED=1`.
+  routes are `localOnly` and 404 under `SEARCHABLE_HOSTED=1`.
 - JSON edits keep every other key, write a temp file beside the real file then
   rename it (a symlinked config is written through to its target), keep the
   file's mode and a byte-order mark, refuse a read-only file (409 `read_only`)
   and a file that is not a JSON object (409 `invalid_config`), copy the old file
-  to `SEARCH_HOME/backups/agents/<agent>-<time>` (newest 10 kept), and write
-  nothing when the entry is already right. `SEARCH_HOME/agents.json` remembers
-  whether Search made the file, its folder, the `mcpServers` key, or found the
+  to `SEARCHABLE_HOME/backups/agents/<agent>-<time>` (newest 10 kept), and write
+  nothing when the entry is already right. `SEARCHABLE_HOME/agents.json` remembers
+  whether Searchable made the file, its folder, the `mcpServers` key, or found the
   file empty, so Remove puts it back as it was.
 - `/start.md`, `/skill.md` and `/llms.txt` are public and name no folder,
   program path or person.
-- `SEARCH_AGENT_HOME` moves every agent path under one folder, looks for
+- `SEARCHABLE_AGENT_HOME` moves every agent path under one folder, looks for
   binaries on PATH only, ignores a `CLAUDE_CONFIG_DIR` or `CODEX_HOME` outside
-  it, and pins both (plus `HOME`) for the CLIs it runs. Under `SEARCH_SMOKE=1`
-  any agent path (or a symlink's target) outside it, or no `SEARCH_AGENT_HOME`,
+  it, and pins both (plus `HOME`) for the CLIs it runs. Under `SEARCHABLE_SMOKE=1`
+  any agent path (or a symlink's target) outside it, or no `SEARCHABLE_AGENT_HOME`,
   throws.
 - Windows, from reading only (unverified): `where` output is read for the
   `.exe`, then a `.cmd` shim, never the extensionless npm shim; a `.cmd` runs
@@ -1514,8 +1514,8 @@ on the temp folder: Claude Code's own `mcp get` sees the bridge Connected, Codex
 is added on an address with no OAuth so it opens nothing),
 `server/scripts/smoke-oauth.ts` (bare-origin, `/mcp` and `/api/v1` tokens each
 only where they belong), `server/scripts/smoke-mcp.ts`, `cli/scripts/smoke-cli.ts`
-(fetch, install, the launcher, `search mcp` over stdio, `--as` signing itself
-in bound to `/mcp`, the bridge recovering when Search comes up),
+(fetch, install, the launcher, `searchable mcp` over stdio, `--as` signing itself
+in bound to `/mcp`, the bridge recovering when Searchable comes up),
 `ui/scripts/smoke-agents.mjs` (light and dark, mock or a real server; it refuses
 a real server whose agent config paths are not in a temp folder),
 `packages/core/test/find-binary.test.ts`.
@@ -1523,7 +1523,7 @@ a real server whose agent config paths are not in a temp folder),
 ## 19. Keeping to the One plan (2026-11-13)
 
 One limits calls per Connect user per minute, sized by the plan of the One
-account that owns this Search's Connect app (`plans.connect_user_rate_limit_per_minute`
+account that owns this Searchable's Connect app (`plans.connect_user_rate_limit_per_minute`
 in core, seeded from the plan's passthrough rate: Free 20, Starter 100, Pro 500,
 Enterprise custom), and a Free account past its monthly requests gets 402 on
 every call. Every call through `one.ts` now takes a token from one budget per

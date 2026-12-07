@@ -141,7 +141,7 @@ export const api = {
     request<{ profile: ApiProfile; report: ValidationReport; effect: "none" | "remap" | "refetch" | "reindex"; affectedItems: number }>("PUT", `/profiles/${id}`, { json, note }),
   forkProfile: (id: string) => request<ApiProfile>("POST", `/profiles/${id}/fork`),
   exportProfileUrl: (id: string) => `${API_BASE}/profiles/${id}/export`,
-  /** Everything Search keeps, as a .jsonl.gz download (E-16). */
+  /** Everything Searchable keeps, as a .jsonl.gz download (E-16). */
   exportDataUrl: () => `${API_BASE}/data/export`,
   dataUsage: () => request<{ folder: number | null; database: number; tables: { table: string; bytes: number; rows: number }[]; sampleKeptOut?: boolean }>("GET", "/data/usage"),
   deleteEverything: (confirm: string) => { clearSearchCache(); return request<{ deleted: number }>("POST", "/data/delete", { confirm }); },

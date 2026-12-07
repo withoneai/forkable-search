@@ -1,11 +1,11 @@
-// The CLI's side of the REST API: the token file (~/.search/cli-token.json, 0600),
+// The CLI's side of the REST API: the token file (~/.searchable/cli-token.json, 0600),
 // bearer requests with one refresh on 401, and the exit codes from SPEC 16.3.
 
 import { createHash, randomBytes } from "node:crypto";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { connect as netConnect, type Socket } from "node:net";
-import { searchHome } from "@search/core/home";
+import { searchHome } from "@searchable/core/home";
 import { appendFileSync, chmodSync, closeSync, existsSync, linkSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
@@ -20,12 +20,12 @@ export class CliError extends Error {
 
 export interface TokenFile { server: string; clientId: string; accessToken: string; refreshToken: string; expiresAt: string; scopes: string[] }
 
-/** SEARCH_HOME (set by --home too), else ~/.search; a test never gets the real one (core home.ts). */
+/** SEARCHABLE_HOME (set by --home too), else ~/.searchable; a test never gets the real one (core home.ts). */
 export const home = () => searchHome();
 let tokenName: string | null = null;
 /**
- * Use an agent's own sign-in instead of the CLI's (`search mcp --as claude-desktop`):
- * SEARCH_HOME/agents/<name>-token.json, so the agent shows up and signs out on its own.
+ * Use an agent's own sign-in instead of the CLI's (`searchable mcp --as claude-desktop`):
+ * SEARCHABLE_HOME/agents/<name>-token.json, so the agent shows up and signs out on its own.
  */
 export function useAgentToken(name: string | null): void {
   if (name && !/^[a-z0-9-]{1,40}$/.test(name)) throw new CliError(`--as takes a short name like claude-desktop, not ${name}.`, EXIT.usage);
@@ -73,7 +73,7 @@ const LOCK_STALE_MS = 15_000;
 const LOCK_WAIT_MS = 40_000;
 /** Another process may finish a refresh someone else started only this soon after it was sent: under the server's 30 s grace, with room for a slow answer. */
 const TAKEOVER_MS = 20_000;
-export const REFRESH_TIMEOUT_MS = Number(process.env.SEARCH_REFRESH_TIMEOUT_MS ?? 10_000);
+export const REFRESH_TIMEOUT_MS = Number(process.env.SEARCHABLE_REFRESH_TIMEOUT_MS ?? 10_000);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === "EPERM"; } };
 const readLock = (p: string) => { try { return readFileSync(p, "utf8"); } catch { return null; } };
@@ -105,12 +105,12 @@ export function fsProblem(e: unknown, path: string): CliError | null {
     const dir = dirname(path);
     return new CliError(
       code === "EROFS"
-        ? `Search cannot save its sign-in: the folder ${dir} is on a read-only disk. Point SEARCH_HOME at a folder you can write to, then try again.`
-        : `Search cannot save its sign-in: you do not have permission to write in ${dir}. Make it yours again (for example \`chmod u+w "${dir}"\`), or point SEARCH_HOME at a folder you can write to, then try again.`,
+        ? `Searchable cannot save its sign-in: the folder ${dir} is on a read-only disk. Point SEARCHABLE_HOME at a folder you can write to, then try again.`
+        : `Searchable cannot save its sign-in: you do not have permission to write in ${dir}. Make it yours again (for example \`chmod u+w "${dir}"\`), or point SEARCHABLE_HOME at a folder you can write to, then try again.`,
       EXIT.error,
     );
   }
-  if (code === "ENOSPC") return new CliError(`Search cannot save its sign-in: the disk with ${dirname(path)} is full. Free some space, then try again.`, EXIT.error);
+  if (code === "ENOSPC") return new CliError(`Searchable cannot save its sign-in: the disk with ${dirname(path)} is full. Free some space, then try again.`, EXIT.error);
   return null;
 }
 function guardFs<T>(path: string, fn: () => T): T {
@@ -148,7 +148,7 @@ async function acquireLock(): Promise<string> {
         continue;
       }
     }
-    if (waited > LOCK_WAIT_MS) throw new CliError("Another Search process is holding the sign-in. Try again in a moment.", EXIT.notRunning);
+    if (waited > LOCK_WAIT_MS) throw new CliError("Another Searchable process is holding the sign-in. Try again in a moment.", EXIT.notRunning);
     waited += await awakeSleep(40 + Math.random() * 60);
   }
 }
@@ -164,7 +164,7 @@ export function dropToken(): void {
   rmSync(tokenPath(), { force: true });
 }
 
-/** The Search running on this SEARCH_HOME, from the server.json it writes when it starts (its process still alive). */
+/** The Searchable running on this SEARCHABLE_HOME, from the server.json it writes when it starts (its process still alive). */
 export function runningServer(): string | null {
   try {
     const r = JSON.parse(readFileSync(resolve(home(), "server.json"), "utf8")) as { url?: string; pid?: number };
@@ -174,9 +174,9 @@ export function runningServer(): string | null {
   } catch { return null; }
 }
 
-/** The Search to talk to: --server, SEARCH_SERVER, the one running on this SEARCH_HOME, the signed-in one, else localhost:52289. Only an http(s) origin. */
+/** The Searchable to talk to: --server, SEARCHABLE_SERVER, the one running on this SEARCHABLE_HOME, the signed-in one, else localhost:52289. Only an http(s) origin. */
 export function serverUrl(flag?: string): string {
-  const raw = (flag || process.env.SEARCH_SERVER || runningServer() || readToken()?.server || DEFAULT_SERVER).trim();
+  const raw = (flag || process.env.SEARCHABLE_SERVER || runningServer() || readToken()?.server || DEFAULT_SERVER).trim();
   let u: URL;
   try { u = new URL(raw); } catch { throw new CliError(`--server must be an address like http://localhost:52289, not ${raw}.`, EXIT.usage); }
   if (!/^https?:$/.test(u.protocol) || u.username || u.password || (u.pathname !== "/" && u.pathname !== "") || u.search || u.hash) {
@@ -191,7 +191,7 @@ export async function reach(url: string, init?: RequestInit): Promise<Response> 
   } catch (e) {
     const code = (e as { cause?: { code?: string } }).cause?.code;
     if (code === "ECONNREFUSED" || code === "ENOTFOUND" || code === "ECONNRESET" || code === "UND_ERR_SOCKET") {
-      throw new CliError(`Search is not running at ${new URL(url).origin}. Start it with \`pnpm run search\` or \`pnpm dev\` in the Search folder.`, EXIT.notRunning);
+      throw new CliError(`Searchable is not running at ${new URL(url).origin}. Start it with \`pnpm run searchable\` or \`pnpm dev\` in the Searchable folder.`, EXIT.notRunning);
     }
     throw e;
   }
@@ -211,12 +211,12 @@ export async function tokenRequest(server: string, body: Record<string, string>,
   if (beforeSend && u.protocol === "http:") {
     socket = netConnect({ host: u.hostname.replace(/^\[|\]$/g, ""), port: Number(u.port || 80), autoSelectFamily: true });
     await new Promise<void>((ok, bad) => { socket!.once("connect", () => ok()); socket!.once("error", bad); }).catch((e: NodeJS.ErrnoException) => {
-      throw e.code === "ECONNREFUSED" || e.code === "ENOTFOUND" ? new CliError(`Search is not running at ${u.origin}. Start it with \`pnpm run search\` or \`pnpm dev\` in the Search folder.`, EXIT.notRunning) : new CliError(`Search at ${u.origin} did not answer (${e.code ?? e.message}). Try again in a moment.`, EXIT.notRunning);
+      throw e.code === "ECONNREFUSED" || e.code === "ENOTFOUND" ? new CliError(`Searchable is not running at ${u.origin}. Start it with \`pnpm run searchable\` or \`pnpm dev\` in the Searchable folder.`, EXIT.notRunning) : new CliError(`Searchable at ${u.origin} did not answer (${e.code ?? e.message}). Try again in a moment.`, EXIT.notRunning);
     });
   }
   if (beforeSend && !beforeSend()) { socket?.destroy(); throw new StaleToken(); }
   const payload = new URLSearchParams(body).toString();
-  const notRunning = () => new CliError(`Search is not running at ${u.origin}. Start it with \`pnpm run search\` or \`pnpm dev\` in the Search folder.`, EXIT.notRunning);
+  const notRunning = () => new CliError(`Searchable is not running at ${u.origin}. Start it with \`pnpm run searchable\` or \`pnpm dev\` in the Searchable folder.`, EXIT.notRunning);
   return new Promise((done, fail) => {
     let settled = false;
     const finish = (f: () => void) => { if (settled) return; settled = true; stop(); f(); };
@@ -235,13 +235,13 @@ export async function tokenRequest(server: string, body: Record<string, string>,
       }));
       res.on("error", (e) => req.emit("error", e));
     });
-    const stop = timeoutMs ? awakeTimer(timeoutMs, () => req.destroy(new CliError(`Search at ${u.origin} did not answer in time. Try again in a moment.`, EXIT.notRunning))) : () => {};
+    const stop = timeoutMs ? awakeTimer(timeoutMs, () => req.destroy(new CliError(`Searchable at ${u.origin} did not answer in time. Try again in a moment.`, EXIT.notRunning))) : () => {};
     req.on("error", (e: Error) => finish(() => {
       if (e instanceof CliError) return fail(e);
       const code = (e as NodeJS.ErrnoException).code;
       if (code === "ECONNREFUSED" || code === "ENOTFOUND") return fail(notRunning());
       // the request may have reached the server and its answer been lost: the caller decides whether to ask again
-      fail(new CliError(`Search at ${u.origin} did not answer (${code ?? e.message}). Try again in a moment.`, EXIT.notRunning));
+      fail(new CliError(`Searchable at ${u.origin} did not answer (${code ?? e.message}). Try again in a moment.`, EXIT.notRunning));
     }));
     req.end(payload);
   });
@@ -260,7 +260,7 @@ function issued(t: TokenFile, json: Record<string, unknown>): TokenFile {
 /** Raised before sending when the file no longer holds the token this process was about to present. */
 class StaleToken extends Error {}
 
-/** A new sign-in from `search login`: nothing else could hold its refresh token yet. */
+/** A new sign-in from `searchable login`: nothing else could hold its refresh token yet. */
 export function issuedToFile(server: string, clientId: string, json: Record<string, unknown>): TokenFile {
   const t = issued({ server, clientId, accessToken: "", refreshToken: "", expiresAt: "", scopes: [] }, json);
   writeToken(t);
@@ -271,15 +271,15 @@ export function issuedToFile(server: string, clientId: string, json: Record<stri
 export async function freshToken(): Promise<TokenFile> {
   await recoverRefresh().catch(() => null);
   const t = readToken();
-  if (!t) throw new CliError("Not signed in. Run `pnpm run search login` in the Search folder first.", EXIT.notSignedIn);
+  if (!t) throw new CliError("Not signed in. Run `pnpm run searchable login` in the Searchable folder first.", EXIT.notSignedIn);
   return nearExpiry(t) ? refresh(t) : t;
 }
 
 /** What a person does when this sign-in is really gone, in plain words. */
 export function signInEndedText(): string {
   return tokenName
-    ? "Search's sign-in for this app ended. Open Search, go to Settings, Agents, and press Connect next to this app again. Then restart this app."
-    : "Your Search sign-in ended. Run `pnpm run search login` in the Search folder to sign in again.";
+    ? "Searchable's sign-in for this app ended. Open Searchable, go to Settings, Agents, and press Connect next to this app again. Then restart this app."
+    : "Your Searchable sign-in ended. Run `pnpm run searchable login` in the Searchable folder to sign in again.";
 }
 
 /** The sign-in is gone for good (revoked, expired, removed), not just a slow server. */
@@ -315,7 +315,7 @@ function writeNote(n: Note): void {
 const dropNote = () => rmSync(intentPath(), { force: true });
 const testHook = (name: string) => Math.random() < Number(process.env[name] ?? 0);
 /** tests only: one line per refresh step, to a file the stress test reads when a run fails */
-const trace = (line: string) => { const f = process.env.SEARCH_TEST_TRACE; if (f) try { appendFileSync(f, `${new Date().toISOString()} ${process.pid} ${tokenName ?? "cli"} ${line}\n`); } catch { /* tests only */ } };
+const trace = (line: string) => { const f = process.env.SEARCHABLE_TEST_TRACE; if (f) try { appendFileSync(f, `${new Date().toISOString()} ${process.pid} ${tokenName ?? "cli"} ${line}\n`); } catch { /* tests only */ } };
 
 /** The note's owner is paused with the refresh in flight: wait (unlocked) for it to finish, counting awake time. True when something moved. */
 async function waitForOwner(rtBefore: string, note: Note): Promise<boolean> {
@@ -361,7 +361,7 @@ async function settle(want: Want): Promise<TokenFile | null> {
         releaseLock(mine); mine = "";
         if (await waitForOwner(onDisk.refreshToken, note)) continue;
         if (!expired(onDisk)) return onDisk; // the access token still works meanwhile
-        throw new CliError("Another app using this Search sign-in is paused in the middle of renewing it. Try again in a moment, or quit the paused app.", EXIT.notRunning);
+        throw new CliError("Another app using this Searchable sign-in is paused in the middle of renewing it. Try again in a moment, or quit the paused app.", EXIT.notRunning);
       }
       // present the token the file holds right now, and nothing else
       const sent = onDisk.refreshToken;
@@ -376,13 +376,13 @@ async function settle(want: Want): Promise<TokenFile | null> {
           timeoutMs: REFRESH_TIMEOUT_MS,
           beforeSend: () => holdsLock(mine) && readToken()?.refreshToken === sent,
         });
-        if (r.status === 200 && testHook("SEARCH_TEST_LOSE_REFRESH")) r = null;
+        if (r.status === 200 && testHook("SEARCHABLE_TEST_LOSE_REFRESH")) r = null;
       } catch (e) {
         if (e instanceof StaleToken) continue; // paused before sending, and the file moved on: look again
         if (!(e instanceof CliError) || e.exit !== EXIT.notRunning) throw e;
         if (/is not running/.test(e.message)) throw e; // nothing reached the server
       }
-      if (r?.status === 200 && testHook("SEARCH_TEST_DIE_IN_REFRESH")) process.kill(process.pid, "SIGKILL");
+      if (r?.status === 200 && testHook("SEARCHABLE_TEST_DIE_IN_REFRESH")) process.kill(process.pid, "SIGKILL");
       // Awake again (an answer, a timeout, an error, a pause): take the lock back and look before anything else.
       if (!holdsLock(mine)) mine = await acquireLock();
       const now = readToken();
@@ -395,7 +395,7 @@ async function settle(want: Want): Promise<TokenFile | null> {
         dropNote();
         return t;
       }
-      if (r && r.status >= 500) throw new CliError(`Search could not refresh the sign-in just now (${r.status}). Try again in a moment.`);
+      if (r && r.status >= 500) throw new CliError(`Searchable could not refresh the sign-in just now (${r.status}). Try again in a moment.`);
       if (r) {
         // invalid_grant and friends: this sign-in is over; the file still holds what we sent, so drop it
         dropNote();
@@ -404,9 +404,9 @@ async function settle(want: Want): Promise<TokenFile | null> {
       }
       // No answer. Inside the grace the server answers the same pair again, so ask again;
       // past it, stop here and leave the note: the next call (or the next process) tries again.
-      if (Date.now() - firstAt > TAKEOVER_MS) throw new CliError(`Search at ${onDisk.server} did not answer in time. Try again in a moment.`, EXIT.notRunning);
+      if (Date.now() - firstAt > TAKEOVER_MS) throw new CliError(`Searchable at ${onDisk.server} did not answer in time. Try again in a moment.`, EXIT.notRunning);
     }
-    throw new CliError("Search could not renew the sign-in just now. Try again in a moment.", EXIT.notRunning);
+    throw new CliError("Searchable could not renew the sign-in just now. Try again in a moment.", EXIT.notRunning);
   } finally {
     releaseLock(mine);
   }
@@ -444,9 +444,9 @@ export function setExplicitServer(s: string | null): void { explicitServer = s; 
 export async function api<T = any>(method: string, path: string, body?: unknown, opts: { server?: string } = {}): Promise<T> {
   await recoverRefresh().catch(() => null);
   let t = readToken();
-  if (!t) throw new CliError("Not signed in. Run `pnpm run search login` in the Search folder first.", EXIT.notSignedIn);
+  if (!t) throw new CliError("Not signed in. Run `pnpm run searchable login` in the Searchable folder first.", EXIT.notSignedIn);
   opts = { server: opts.server ?? explicitServer ?? undefined };
-  if (opts.server && opts.server !== t.server) throw new CliError(`Signed in to ${t.server}, not ${opts.server}. Run \`pnpm run search login --server ${opts.server}\`.`, EXIT.notSignedIn);
+  if (opts.server && opts.server !== t.server) throw new CliError(`Signed in to ${t.server}, not ${opts.server}. Run \`pnpm run searchable login --server ${opts.server}\`.`, EXIT.notSignedIn);
   if (nearExpiry(t)) t = await refresh(t);
   const send = (tok: TokenFile) => reach(`${tok.server}/api/v1${path}`, {
     method, headers: { authorization: `Bearer ${tok.accessToken}`, accept: "application/json", ...(body !== undefined ? { "content-type": "application/json" } : {}) },
@@ -460,12 +460,12 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
   const text = await res.text();
   let data: any = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (res.status === 401) throw new CliError(`Not signed in (${data?.error?.message ?? "401"}). Run \`pnpm run search login\`.`, EXIT.notSignedIn);
+  if (res.status === 401) throw new CliError(`Not signed in (${data?.error?.message ?? "401"}). Run \`pnpm run searchable login\`.`, EXIT.notSignedIn);
   if (!res.ok) {
     const code = data?.error?.code;
     const msg = data?.error?.message ?? `${res.status} ${res.statusText}`;
-    if (code === "not_signed_in") throw new CliError(`${msg} Run \`pnpm run search login\` again.`, EXIT.notSignedIn);
-    throw new CliError(code === "insufficient_scope" ? `${msg} Run \`pnpm run search login\` to grant it.` : msg);
+    if (code === "not_signed_in") throw new CliError(`${msg} Run \`pnpm run searchable login\` again.`, EXIT.notSignedIn);
+    throw new CliError(code === "insufficient_scope" ? `${msg} Run \`pnpm run searchable login\` to grant it.` : msg);
   }
   return data as T;
 }

@@ -113,7 +113,7 @@ async function runDry(ctx: EngineCtx, userId: string, platform: string, a: Catal
   const base: DryRunResult = { actionId: a.actionId, status: 0, ok: false, count: 0, estimate: null, sample: [], topLevelKeys: [] };
   if (!a.permitted) return { result: { ...base, error: "Not in your grant" }, response: null };
   const unfilled = [...a.path.matchAll(/\{\{?\s*([\w.-]+)\s*\}?\}/g)].some((m) => !a.pathVars?.[m[1]!]);
-  if (mode === "connect" && unfilled) return { result: { ...base, error: "Needs values in its path; Search cannot list it on its own" }, response: null };
+  if (mode === "connect" && unfilled) return { result: { ...base, error: "Needs values in its path; Searchable cannot list it on its own" }, response: null };
   try {
     const r = await one.raw(callCtx(ctx, userId, mode, conn), {
       platform, action: "dry-run", level: "read", actionId: a.actionId, method: a.method.toUpperCase() as "GET", path: mode === "fixture" ? a.path : "",
@@ -417,7 +417,7 @@ export async function validateDraft(ctx: EngineCtx, userId: string, id: string):
     else add("schema", "ok", "Matches profile-1");
     const a = input.candidates.find((c) => c.actionId === p.list.actionId);
     if (!a) add("actions", "error", `${p.list.actionId} is not one of ${platformName(p.platform)}'s list actions`);
-    else if (!a.readOnly) add("actions", "error", `${a.title} writes; Search only reads`);
+    else if (!a.readOnly) add("actions", "error", `${a.title} writes; Searchable only reads`);
     else if (!input.connection) add("actions", "warn", `${a.title} is read only. It runs once you grant ${platformName(p.platform)}`);
     else if (!a.permitted) add("actions", "error", `${a.title} is not in your grant`);
     else if (mode === "connect" && a.actionId.startsWith("sample::")) add("actions", "error", "Sample actions run only in the sample");

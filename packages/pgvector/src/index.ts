@@ -45,7 +45,7 @@ export function resolvePgvector(home: string, log: (line: string) => void = () =
   const src = join(ROOT, "prebuilt", target);
   const lib = join(src, "lib", libName);
   if (!existsSync(lib)) {
-    log(`Semantic search is off: ${target} build missing from @search/pgvector`);
+    log(`Semantic search is off: ${target} build missing from @searchable/pgvector`);
     return null;
   }
   const want = expectedSums().get(`prebuilt/${target}/lib/${libName}`);

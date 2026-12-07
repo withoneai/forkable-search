@@ -1,7 +1,7 @@
 # Skill: landing-copy
 
 **Reads:** `gtm/positioning.md`.
-**Output:** rewritten copy in `site/src/` (Search has a `site/`), or
+**Output:** rewritten copy in `site/src/` (Searchable has a `site/`), or
 `gtm/out/landing-copy.md` if the fork removed it.
 
 Rewrite the hero, the sources section, the AI section and the close from

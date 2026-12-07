@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   proposalModel: "claude-haiku-5-5",
   localChatModel: "claude-sonnet-5-5",
   localProposalModel: "claude-haiku-5-5",
-  jevModel: process.env.SEARCH_JEV_MODEL || "jev-latest",
+  jevModel: process.env.SEARCHABLE_JEV_MODEL || "jev-latest",
   backfillDefault: "365d",
   slackTier: "limited",
   vipEntityIds: [],

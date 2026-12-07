@@ -1,14 +1,14 @@
 // Robustness smoke (audit A, item 6): what an agent sees when things go wrong, through the
-// real stdio bridge (cli/bin/search-mcp) on a temp home and its own ports. An access token
+// real stdio bridge (cli/bin/searchable-mcp) on a temp home and its own ports. An access token
 // that expires mid-session, a sign-in revoked mid-session, the server down and back, two
 // agents at once, a 5 MB item, a tool that runs past its time limit, and the calls-a-minute
 // limits on /mcp and on REST bearers.
 //
-//   pnpm --filter @search/server exec tsx scripts/smoke-robust.ts
+//   pnpm --filter @searchable/server exec tsx scripts/smoke-robust.ts
 //   SMOKE_PORT / SMOKE_PG_PORT move it off the defaults (52384 / 55458).
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ import { sql } from "drizzle-orm";
 const PORT = Number(process.env.SMOKE_PORT ?? 52384);
 const PG_PORT = Number(process.env.SMOKE_PG_PORT ?? 55458);
 const home = mkdtempSync(join(tmpdir(), "search-smoke-robust-"));
-process.env.SEARCH_MCP_PER_MINUTE = "600";
+process.env.SEARCHABLE_MCP_PER_MINUTE = "600";
 const { startServer } = await import("../src/node.js");
 const { resetLimits } = await import("../src/rate-limit.js");
 
@@ -32,7 +32,7 @@ const envFor = () => ({ HOME: home, PORT, PG_PORT, SECRETS: "file" as const, ENV
 let server = await startServer({ env: envFor(), serveUi: false, startScheduler: false, log: () => {} });
 const base = `http://localhost:${PORT}`;
 const ROOT = server.env.ROOT;
-const LAUNCHER = join(ROOT, "cli", "bin", "search-mcp");
+const LAUNCHER = join(ROOT, "cli", "bin", "searchable-mcp");
 
 /** An agent's sample sign-in, written where the bridge reads it (the `install --sample` path). */
 async function signIn(as: string): Promise<void> {
@@ -43,7 +43,7 @@ async function signIn(as: string): Promise<void> {
 }
 async function bridge(as: string): Promise<Client> {
   const c = new Client({ name: `robust-${as}`, version: "0" });
-  await c.connect(new StdioClientTransport({ command: LAUNCHER, args: ["--server", base, "--as", as, "--home", home], env: { ...process.env, SEARCH_NODE: process.execPath, SEARCH_NO_OPEN: "1" } as Record<string, string>, stderr: "pipe" }));
+  await c.connect(new StdioClientTransport({ command: LAUNCHER, args: ["--server", base, "--as", as, "--home", home], env: { ...process.env, SEARCHABLE_NODE: process.execPath, SEARCHABLE_NO_OPEN: "1" } as Record<string, string>, stderr: "pipe" }));
   return c;
 }
 type R = { content: { type: string; text: string }[]; structuredContent?: any; isError?: boolean };
@@ -65,7 +65,7 @@ try {
   // the server down, then back: a clear message while down, the same session works after
   await server.stop();
   r = await call(a, "search", { query: "globex" });
-  check("server down: says Search is not running and how to start it", r.isError === true && /not running/.test(text(r)) && /pnpm dev/.test(text(r)), text(r));
+  check("server down: says Searchable is not running and how to start it", r.isError === true && /not running/.test(text(r)) && /pnpm dev/.test(text(r)), text(r));
   server = await startServer({ env: envFor(), serveUi: false, startScheduler: false, log: () => {} });
   r = await call(a, "search", { query: "globex", limit: 1 });
   check("server back: the same bridge session answers again, no restart", !r.isError && r.structuredContent?.results?.length === 1, text(r).slice(0, 200));
@@ -90,17 +90,17 @@ try {
   check(`searching the 5 MB item stays small (${Date.now() - t0} ms)`, !r.isError && JSON.stringify(r).length < 30_000, JSON.stringify(r).length);
 
   // a sign-in revoked mid-session: says what to do, no stack trace
-  await server.deps.db.execute(sql`update oauth_tokens set revoked_at = now() where client_id in (select client_id from oauth_clients where client_name = 'Search for Codex')`);
+  await server.deps.db.execute(sql`update oauth_tokens set revoked_at = now() where client_id in (select client_id from oauth_clients where client_name = 'Searchable for Codex')`);
   r = await call(b, "search", { query: "globex" });
-  check("a sign-in revoked mid-session: press Connect again in Search, Agents", r.isError === true && /Agents/.test(text(r)) && /Connect/.test(text(r)), text(r));
+  check("a sign-in revoked mid-session: press Connect again in Searchable, Agents", r.isError === true && /Agents/.test(text(r)) && /Connect/.test(text(r)), text(r));
   await b.close();
   await a.close();
   await server.stop();
 
   // a tool past its time limit, and the calls-a-minute limits: a server with small numbers
-  process.env.SEARCH_TOOL_TIMEOUT_S = "0.001";
-  process.env.SEARCH_MCP_PER_MINUTE = "6";
-  process.env.SEARCH_API_PER_MINUTE = "6";
+  process.env.SEARCHABLE_TOOL_TIMEOUT_S = "0.001";
+  process.env.SEARCHABLE_MCP_PER_MINUTE = "6";
+  process.env.SEARCHABLE_API_PER_MINUTE = "6";
   resetLimits();
   const rl = await import("../src/rate-limit.js");
   rl.MCP_LIMIT.perMinute = 6; rl.MCP_LIMIT.burst = 3; rl.API_LIMIT.perMinute = 6; rl.API_LIMIT.burst = 3;
@@ -109,7 +109,7 @@ try {
   const c = await bridge("claude-code");
   r = await call(c, "ask", { question: "Where are we with Globex?" });
   check("a tool past its time limit stops with what to try instead", r.isError === true && /took longer than/.test(text(r)) && /search and fetch/.test(text(r)), text(r));
-  delete process.env.SEARCH_TOOL_TIMEOUT_S;
+  delete process.env.SEARCHABLE_TOOL_TIMEOUT_S;
   const burst = [];
   for (let i = 0; i < 6; i++) burst.push(await call(c, "list_sources", {}));
   const limited = burst.filter((x) => x.isError && /Too many calls/.test(text(x)));

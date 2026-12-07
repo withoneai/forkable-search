@@ -1,15 +1,15 @@
 // A person's data, theirs to take and to wipe (E-16, D14, E-27, D15).
 //
-// Export: one gzip JSON Lines file. Line 1 is a header (format, Search version, the migrations the
+// Export: one gzip JSON Lines file. Line 1 is a header (format, Searchable version, the migrations the
 // database has, a count per table), then one line per row: {"t": "<table>", "r": {...}}. It is
 // plain Postgres JSON (row_to_json), read with a server-side cursor so a large index streams in
 // constant memory. embedded-postgres ships no pg_dump, so this is the portable path; with your own
 // Postgres, pg_dump works too.
 //
-// Import: into an empty database only (a fresh SEARCH_HOME), table by table, with the columns both
+// Import: into an empty database only (a fresh SEARCHABLE_HOME), table by table, with the columns both
 // sides know; serial sequences are moved past the imported ids.
 //
-// Delete everything: every table emptied in one statement (the schema stays, so Search restarts
+// Delete everything: every table emptied in one statement (the schema stays, so Searchable restarts
 // as new), then the built-in sources are put back by the caller.
 
 import { createReadStream, createWriteStream } from "node:fs";
@@ -27,7 +27,7 @@ export interface ExportHeader { format: string; version: string; exportedAt: str
 const VECTOR_TABLES = new Set(["chunk_embeddings", "embedding_cache"]);
 const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
-/** The tables Search keeps in the current schema (bookkeeping tables `__*` aside). */
+/** The tables Searchable keeps in the current schema (bookkeeping tables `__*` aside). */
 export async function dataTables(db: Db): Promise<string[]> {
   const r = await db.execute(sql`select table_name as t from information_schema.tables where table_schema = current_schema() and table_type = 'BASE TABLE' and left(table_name, 2) <> '__' order by table_name`);
   return (r.rows as { t: string }[]).map((x) => x.t);
@@ -76,7 +76,7 @@ export function notSampleWhere(table: string, columns: Set<string>): string | nu
 
 /**
  * Streams every row to `write`. Returns the header it wrote.
- * The Acme sample's rows are left out whenever a real person uses this Search (`sample: "auto"`,
+ * The Acme sample's rows are left out whenever a real person uses this Searchable (`sample: "auto"`,
  * the default), so a backup never carries demo mail into a real index; an install that only ever
  * opened the sample exports the sample.
  */
@@ -84,7 +84,7 @@ export async function exportData(db: Db, write: (line: string) => Promise<void> 
   const tables = (await dataTables(db)).filter((t) => o.vectors !== false || !VECTOR_TABLES.has(t));
   const client = await db.$client.connect();
   try {
-    // one snapshot for the whole export: counts and rows agree even while Search keeps updating
+    // one snapshot for the whole export: counts and rows agree even while Searchable keeps updating
     await client.query("begin isolation level repeatable read read only");
     const mode = o.sample ?? "auto";
     const dropSample = mode === "exclude" || (mode === "auto" && (await hasRealPerson(client)));
@@ -128,7 +128,7 @@ export async function exportToFile(db: Db, path: string, o: { version?: string; 
 
 /** Thrown when the target database already holds someone's data. */
 export class NotEmpty extends Error {
-  constructor(public readonly items: number) { super(`This Search already holds data (${items} rows). Import into a new, empty folder: set SEARCH_HOME to one and start Search there.`); }
+  constructor(public readonly items: number) { super(`This Searchable already holds data (${items} rows). Import into a new, empty folder: set SEARCHABLE_HOME to one and start Searchable there.`); }
 }
 
 /** Imports an export into an empty database. Returns rows imported per table. */
@@ -160,7 +160,7 @@ export async function importData(db: Db, lines: AsyncIterable<string>, o: { forc
       if (!line) continue;
       if (!header) {
         header = JSON.parse(line) as ExportHeader;
-        if (header.format !== EXPORT_FORMAT) throw new Error(`This file is not a Search export (format ${String(header.format)}).`);
+        if (header.format !== EXPORT_FORMAT) throw new Error(`This file is not a Searchable export (format ${String(header.format)}).`);
         continue;
       }
       const { t, r } = JSON.parse(line) as { t: string; r: Record<string, unknown> };
@@ -183,7 +183,7 @@ export async function importData(db: Db, lines: AsyncIterable<string>, o: { forc
   } finally {
     client.release();
   }
-  if (skipped.size) o.log?.(`skipped tables this Search does not have: ${[...skipped].join(", ")}`);
+  if (skipped.size) o.log?.(`skipped tables this Searchable does not have: ${[...skipped].join(", ")}`);
   return { header: header!, imported, skipped: [...skipped] };
 }
 
@@ -195,7 +195,7 @@ export async function* readExportFile(path: string): AsyncIterable<string> {
   yield* createInterface({ input: gz, crlfDelay: Infinity });
 }
 
-/** Empties every table Search keeps (the schema stays). Callers stop sync first and re-seed built-ins after. */
+/** Empties every table Searchable keeps (the schema stays). Callers stop sync first and re-seed built-ins after. */
 export async function deleteEverything(db: Db): Promise<{ tables: number; rows: number }> {
   const tables = await dataTables(db);
   let rows = 0;
@@ -281,7 +281,7 @@ export async function pruneStorage(db: Db, o: { now?: Date; vectors?: boolean; m
   return { runs: r.rowCount ?? 0, items };
 }
 
-/** How much room Search's database takes, biggest tables first. */
+/** How much room Searchable's database takes, biggest tables first. */
 export async function databaseUsage(db: Db): Promise<{ bytes: number; tables: { table: string; bytes: number; rows: number }[] }> {
   const total = Number(((await db.execute(sql`select pg_database_size(current_database()) as n`)).rows[0] as { n: string }).n);
   const rows = (await db.execute(sql`

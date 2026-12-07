@@ -93,7 +93,7 @@ describe("one budget", () => {
     b.setPlan({ plan: "auto", rpm: null });
     assert.equal(b.limit(), 100);
     b.observe({ status: 200, limit: 500, remaining: 3, refusal: null });
-    assert.ok(b.tokens <= 3, "remaining from One caps what Search thinks it has");
+    assert.ok(b.tokens <= 3, "remaining from One caps what Searchable thinks it has");
   });
 
   it("stops everything after a 429 until Retry-After", async () => {
@@ -134,7 +134,7 @@ describe("one budget", () => {
     assert.equal(fromRateLimit({ limit: null, remaining: null, resetsIn: null, retryAfter: null })!.unlimited, true);
     const b = new Budget(fakeClock());
     b.observe({ status: 200, unlimited: true, refusal: null });
-    assert.equal(b.limit(), UNLIMITED_RPM, "auto on an unlimited plan does not hold Search to Free");
+    assert.equal(b.limit(), UNLIMITED_RPM, "auto on an unlimited plan does not hold Searchable to Free");
     b.setPlan({ plan: "starter", rpm: null });
     assert.equal(b.limit(), 100, "a picked plan still caps it");
   });
@@ -180,7 +180,7 @@ describe("one.call keeps to the plan", () => {
     await putSettings(b.db, "u_budget", { onePlan: "free", oneRpm: null });
     resetBudgets();
     await one.raw(ctx(), input);
-    assert.equal(budgetFor("u_budget").limit(), 20, "picked Free, One says 100: Search keeps to Free");
+    assert.equal(budgetFor("u_budget").limit(), 20, "picked Free, One says 100: Searchable keeps to Free");
     await flushOneUsage();
     const t = await oneUsageTotals(b.db, "u_budget");
     assert.equal(t.month, 2);

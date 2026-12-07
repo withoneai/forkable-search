@@ -1,5 +1,5 @@
 // The assistant dock (SPEC 14, search-ux-mobbin.md 2.6). Grounded only in what
-// Search returned: it reads the page's query and results, cites every claim
+// Searchable returned: it reads the page's query and results, cites every claim
 // with numbered pills that select the item in the list, and proposes better
 // queries the user applies with a keypress. Streams steps over SSE (CONTRACT 7.1).
 import { Link } from "react-router-dom";
@@ -381,7 +381,7 @@ function NeedsModel({ message }: { message: string }) {
     <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center" role="alert">
       <SourceLogo platform="anthropic" size={24} />
       <p className="text-13 font-medium">{message}</p>
-      <p className="text-xs text-muted-foreground">{local ? "Install Claude Code or Codex and sign in to it, then ask again. Search itself keeps working." : "Search runs the assistant on your own One connection. Add Anthropic, then ask again. Search itself keeps working."}</p>
+      <p className="text-xs text-muted-foreground">{local ? "Install Claude Code or Codex and sign in to it, then ask again. Searchable itself keeps working." : "Searchable runs the assistant on your own One connection. Add Anthropic, then ask again. Searchable itself keeps working."}</p>
       {local ? (
         <Link to="/settings/assistant" className="mt-1 inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium transition-colors hover:border-border-strong hover:bg-card-hover">
           Set up the assistant

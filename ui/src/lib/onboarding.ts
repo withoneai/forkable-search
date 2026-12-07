@@ -1,4 +1,4 @@
-// Getting started (audit B onboarding): five things that make Search stick, ticked by
+// Getting started (audit B onboarding): five things that make Searchable stick, ticked by
 // what the person actually does, kept in this browser per account. No server state.
 import { useSyncExternalStore } from "react";
 

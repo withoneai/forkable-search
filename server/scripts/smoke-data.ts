@@ -1,14 +1,14 @@
 // Your data (E-16, E-27): export then import into a fresh home gives the same counts, removing a
 // source leaves no orphan people, addresses or cached vectors, and Delete everything leaves no
-// items. On the Acme sample, a tmp SEARCH_HOME, its own ports; no network.
+// items. On the Acme sample, a tmp SEARCHABLE_HOME, its own ports; no network.
 //
 //   SMOKE_PORT=52463 SMOKE_PG_PORT=55606 tsx scripts/smoke-data.ts
 
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { bootDatabase, dataTables, importData, readExportFile, type Db } from "@search/core";
+import { bootDatabase, dataTables, importData, readExportFile, type Db } from "@searchable/core";
 import { startServer } from "../src/node.js";
 
 const PORT = Number(process.env.SMOKE_PORT ?? 52377);
@@ -84,10 +84,10 @@ try {
   check("POST /data/delete with the typed words", r.status === 200 && r.json.deleted > 0, r.json);
   check("no items are left", (await n(db, "select count(*) as n from items")) === 0);
   check("no users, sources or chunks are left", (await n(db, "select (select count(*) from users) + (select count(*) from sources) + (select count(*) from chunks) as n")) === 0);
-  check("the built-in sources are back so Search starts as new", (await n(db, "select count(*) as n from profiles where user_id is null")) > 0);
+  check("the built-in sources are back so Searchable starts as new", (await n(db, "select count(*) as n from profiles where user_id is null")) > 0);
   cookie = "";
   r = await call("GET", "/me");
-  check("signed out afterwards, and Search still answers", r.status === 200 && r.json.signedIn === false);
+  check("signed out afterwards, and Searchable still answers", r.status === 200 && r.json.signedIn === false);
 } catch (e) {
   failures++;
   console.log(`FAIL crashed: ${(e as Error).stack}`);

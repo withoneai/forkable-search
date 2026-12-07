@@ -1,4 +1,4 @@
-// Two accounts on one platform (two Gmails): the accounts Search indexes, from the
+// Two accounts on one platform (two Gmails): the accounts Searchable indexes, from the
 // sources list, and the short label that tells them apart everywhere in the UI.
 import { useMemo } from "react";
 import type { ApiSource } from "@/contract/api-types";

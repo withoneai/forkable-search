@@ -6,8 +6,8 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { and, eq, sql } from "drizzle-orm";
-import { createSampleSources, dbSchema, putSettings, runSource, SAMPLE_SETTINGS, sampleDaysBehind, vipIdsForKeys } from "@search/core";
-import type { Db } from "@search/core";
+import { createSampleSources, dbSchema, putSettings, runSource, SAMPLE_SETTINGS, sampleDaysBehind, vipIdsForKeys } from "@searchable/core";
+import type { Db } from "@searchable/core";
 import type { Deps } from "./deps.js";
 
 const { users, sources, profileVersions, items } = dbSchema;
@@ -17,7 +17,7 @@ const ORDER = ["hubspot", "attio", "gmail", "outlook-mail", "google-calendar", "
 
 /**
  * The moment the indexed sample's dates are relative to (see node.ts). Read from the file beside
- * the data; a sample indexed before the file existed takes the moment Search first saw its oldest
+ * the data; a sample indexed before the file existed takes the moment Searchable first saw its oldest
  * record (within seconds of when its world was read), and the file is written so it never moves.
  * Null when there is no sample index yet.
  */

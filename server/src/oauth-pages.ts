@@ -7,7 +7,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "
 const SCOPE_TEXT: Record<string, string> = {
   "search:read": "Search everything you connected and read what it finds",
   "search:ask": "Ask the assistant about your items (it uses AI calls through One)",
-  "sources:write": "Change what Search reads: add, edit, pause, update and remove your sources",
+  "sources:write": "Change what Searchable reads: add, edit, pause, update and remove your sources",
   "account:read": "See your account, Access and the activity record",
 };
 
@@ -15,7 +15,7 @@ const MARK = `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"
 
 function shell(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · Search</title>
+<title>${esc(title)} · Searchable</title>
 <style>
 :root{--bg:#fbfdfc;--card:#fff;--ink:#0b0f0d;--muted:#5d6b64;--line:rgba(0,0,0,.09);--green:#809d08;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#161616;--ink:#ededed;--muted:#a1a1a1;--line:rgba(255,255,255,.1);--green:#CCED73}}
@@ -69,14 +69,14 @@ export function consentPage(i: ConsentInput): string {
   const note = !i.user && !i.oneConfigured ? `<p class="foot">Sign in with One is off on this computer. Open <code>/setup/connect</code> to turn it on, or try everything on the Acme sample.</p>` : "";
   const readOnly = i.scopes.every((s) => READ_ONLY.has(s));
   const promise = readOnly
-    ? "Read only: it can never change anything in your tools or in Search."
-    : "It can change what Search reads and how often, as listed below. It can never change anything in your tools.";
+    ? "Read only: it can never change anything in your tools or in Searchable."
+    : "It can change what Searchable reads and how often, as listed below. It can never change anything in your tools.";
   const where = i.redirectKind === "app" ? "When you continue, it opens an app on this computer." : `When you continue, it sends you back to <b>${esc(i.redirectHost)}</b>.`;
   const warn = [
     website ? `<div class="warn"><b>${esc(i.redirectHost)}</b> is a website, not an app on this computer. Continue only if you started this from that website and trust it.</div>` : "",
-    i.unverified ? `<div class="warn">Apps choose their own names, and Search cannot check this one. Continue only if you just started this sign-in from that app.</div>` : "",
+    i.unverified ? `<div class="warn">Apps choose their own names, and Searchable cannot check this one. Continue only if you just started this sign-in from that app.</div>` : "",
   ].join("");
-  return shell("Allow access", `<h1>${esc(i.clientName)}${i.unverified ? `<span class="tag">Unverified</span>` : ""} wants to use your Search</h1>
+  return shell("Allow access", `<h1>${esc(i.clientName)}${i.unverified ? `<span class="tag">Unverified</span>` : ""} wants to use your Searchable</h1>
 <p>${where} ${promise}</p>${warn}${who}
 <ul>${list}</ul>
 <form method="post" action="/oauth/consent"><input type="hidden" name="pending" value="${esc(i.pendingId)}"><div class="row">${buttons.join("")}</div></form>

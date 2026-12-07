@@ -1,7 +1,7 @@
 // Refresh stress (SPEC 16.5): many processes share one token file while the access
-// token keeps expiring. 8 `search mcp --as claude-code` bridges on the agent's file,
-// plus 3 plain bridges and a `search sources` loop on the CLI's file. /token answers
-// slowly (up to SEARCH_TEST_TOKEN_DELAY_MS after it rotated). Bridges are SIGKILLed at
+// token keeps expiring. 8 `searchable mcp --as claude-code` bridges on the agent's file,
+// plus 3 plain bridges and a `searchable sources` loop on the CLI's file. /token answers
+// slowly (up to SEARCHABLE_TEST_TOKEN_DELAY_MS after it rotated). Bridges are SIGKILLed at
 // random, some die right after the server rotated (before the file is written), some
 // lose the server's answer as if it hung, and others are paused (SIGSTOP) at random
 // points and resumed later (SIGCONT): short pauses, the tester's case (paused 1 s into a
@@ -11,23 +11,23 @@
 // call after everything settled must work. "Try again in a moment" while another
 // process is paused mid-refresh is allowed and counted.
 //
-//   pnpm --filter @withone/search stress:refresh   (STRESS_SECONDS=90 by default)
+//   pnpm --filter @withone/searchable stress:refresh   (STRESS_SECONDS=90 by default)
 
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { spawn, type ChildProcess } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-process.env.SEARCH_OAUTH_ACCESS_TTL_S = "33"; // the bridge refreshes when under 30 s are left: about every 3 s
-process.env.SEARCH_TEST_TOKEN_DELAY_MS = process.env.SEARCH_TEST_TOKEN_DELAY_MS ?? "3000"; // a slow /token: the answer comes 1.5 to 3 s after the rotation
-const { startServer } = await import("@search/server/node");
-const { issueAgentSignIn } = await import("@search/server/oauth");
-const { bootstrapSample, SAMPLE_USER } = await import("@search/server/sample");
-const { dbSchema } = await import("@search/core");
+process.env.SEARCHABLE_OAUTH_ACCESS_TTL_S = "33"; // the bridge refreshes when under 30 s are left: about every 3 s
+process.env.SEARCHABLE_TEST_TOKEN_DELAY_MS = process.env.SEARCHABLE_TEST_TOKEN_DELAY_MS ?? "3000"; // a slow /token: the answer comes 1.5 to 3 s after the rotation
+const { startServer } = await import("@searchable/server/node");
+const { issueAgentSignIn } = await import("@searchable/server/oauth");
+const { bootstrapSample, SAMPLE_USER } = await import("@searchable/server/sample");
+const { dbSchema } = await import("@searchable/core");
 
-const BIN = resolve(dirname(fileURLToPath(import.meta.url)), "../bin/search.mjs");
+const BIN = resolve(dirname(fileURLToPath(import.meta.url)), "../bin/searchable.mjs");
 const PORT = Number(process.env.SMOKE_PORT ?? 52383);
 const SECONDS = Number(process.env.STRESS_SECONDS ?? 90);
 const home = mkdtempSync(join(tmpdir(), "search-stress-srv-"));
@@ -45,7 +45,7 @@ const file = (clientId: string, t: { access_token: string; refresh_token: string
   server: base, clientId, accessToken: t.access_token, refreshToken: t.refresh_token,
   expiresAt: new Date(Date.now() + Number(t.expires_in ?? 33) * 1000).toISOString(), scopes: String(t.scope ?? "").split(" "),
 });
-const agent = await issueAgentSignIn(deps, SAMPLE_USER, { agentId: "claude-code", clientName: "Search for Claude Code", resource: `${base}/mcp` });
+const agent = await issueAgentSignIn(deps, SAMPLE_USER, { agentId: "claude-code", clientName: "Searchable for Claude Code", resource: `${base}/mcp` });
 const cli = await issueAgentSignIn(deps, SAMPLE_USER, { agentId: "stress-cli", clientName: "Stress CLI", resource: base });
 mkdirSync(join(cliHome, "agents"), { recursive: true });
 const agentFile = join(cliHome, "agents", "claude-code-token.json");
@@ -54,8 +54,8 @@ writeFileSync(agentFile, JSON.stringify(file(agent.clientId, agent.tokens)), { m
 writeFileSync(cliFile, JSON.stringify(file(cli.clientId, cli.tokens)), { mode: 0o600 });
 
 const env = {
-  ...process.env, SEARCH_HOME: cliHome, SEARCH_SERVER: base, NO_COLOR: "1", SEARCH_NO_OPEN: "1",
-  SEARCH_TEST_TRACE: join(cliHome, "trace.log"), SEARCH_TEST_DIE_IN_REFRESH: "0.2", SEARCH_TEST_LOSE_REFRESH: "0.12", SEARCH_REFRESH_TIMEOUT_MS: "4000",
+  ...process.env, SEARCHABLE_HOME: cliHome, SEARCHABLE_SERVER: base, NO_COLOR: "1", SEARCHABLE_NO_OPEN: "1",
+  SEARCHABLE_TEST_TRACE: join(cliHome, "trace.log"), SEARCHABLE_TEST_DIE_IN_REFRESH: "0.2", SEARCHABLE_TEST_LOSE_REFRESH: "0.12", SEARCHABLE_REFRESH_TIMEOUT_MS: "4000",
   PATH: `${noOpen}:${dirname(process.execPath)}:/usr/bin:/bin`,
 };
 
@@ -194,7 +194,7 @@ if (errors.length) console.log("first errors:", [...new Set(errors)].slice(0, 5)
 const final = await fetch(`${base}/mcp`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${lastAgent?.accessToken}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }).catch(() => null);
 // a fresh bridge on the agent's file, like the agent the next morning
 const finalBridge = await new Promise<boolean>((done) => {
-  const p = spawn(process.execPath, [BIN, "mcp", "--server", base, "--as", "claude-code"], { env: { ...env, SEARCH_TEST_DIE_IN_REFRESH: "0", SEARCH_TEST_LOSE_REFRESH: "0" }, stdio: ["pipe", "pipe", "ignore"] });
+  const p = spawn(process.execPath, [BIN, "mcp", "--server", base, "--as", "claude-code"], { env: { ...env, SEARCHABLE_TEST_DIE_IN_REFRESH: "0", SEARCHABLE_TEST_LOSE_REFRESH: "0" }, stdio: ["pipe", "pipe", "ignore"] });
   let buf = "";
   const t = setTimeout(() => { p.kill("SIGKILL"); done(false); }, 30_000);
   p.stdout.on("data", (d) => {
@@ -208,7 +208,7 @@ const finalBridge = await new Promise<boolean>((done) => {
   p.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "stress", version: "0" } } })}\n`);
 });
 // and the plain sign-in's file, through the CLI itself (it refreshes if it must)
-const finalCli = await new Promise<number>((done) => { const p = spawn(process.execPath, [BIN, "sources"], { env: { ...env, SEARCH_TEST_DIE_IN_REFRESH: "0", SEARCH_TEST_LOSE_REFRESH: "0" }, stdio: "ignore" }); p.on("exit", (c) => done(c ?? 1)); });
+const finalCli = await new Promise<number>((done) => { const p = spawn(process.execPath, [BIN, "sources"], { env: { ...env, SEARCHABLE_TEST_DIE_IN_REFRESH: "0", SEARCHABLE_TEST_LOSE_REFRESH: "0" }, stdio: "ignore" }); p.on("exit", (c) => done(c ?? 1)); });
 const ok = stats.ended === 0 && stats.otherErrors === 0 && stats.cliFails === 0 && !familyKilled && filesThere && refreshes >= 10 && stats.died > 0 && stats.paused > 0 && finalCli === 0 && finalBridge && (final?.status === 200 || Date.parse(lastAgent?.expiresAt ?? "") < Date.now());
 console.log(JSON.stringify({ finalMcp: final?.status ?? null, finalBridge, finalCli }));
 console.log(ok ? "ok   the sign-ins survived" : "FAIL the sign-ins did not survive");

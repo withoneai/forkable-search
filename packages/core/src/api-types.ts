@@ -11,7 +11,7 @@ export type { DateProposal, Understood, UnderstandChoice, UnderstandSuggestion }
 
 export interface ApiUser { id: string; name: string | null; email: string | null; avatarUrl: string | null; isSample: boolean }
 export interface MeResponse { user: ApiUser | null; signedIn: boolean; connect: { configured: boolean; signInUrl: string | null }; capability: Capability; settings: SettingsData | null; database?: DatabaseInfo | null }
-/** Where this Search keeps its data, as the running server knows it (Settings, Database). Signed-in callers only. */
+/** Where this Searchable keeps its data, as the running server knows it (Settings, Database). Signed-in callers only. */
 export interface DatabaseInfo {
   kind: "embedded" | "external";
   /** The connection string with its password masked. */
@@ -38,7 +38,7 @@ export interface ResultRow {
   score: number; ranks: { kw: number | null; vec: number | null; title: number | null; rerank: number | null };
   /** The one time that matters for this row, named, in the reader's zone (LAUNCH-CONTRACT, audit D). */
   when: When;
-  /** Every time Search knows for it, ISO with the reader's offset; null when unknown. */
+  /** Every time Searchable knows for it, ISO with the reader's offset; null when unknown. */
   times: Times;
   /** Its place in its thread or timeline; null when it has none. */
   position: Position | null;
@@ -94,7 +94,7 @@ export interface ReviewItem {
   id: string;
   kind: "possible_match" | "merge_check";
   a: ReviewSide; b: ReviewSide;
-  /** One plain sentence: why Search asks. */
+  /** One plain sentence: why Searchable asks. */
   reason: string;
   confidence: number;
   /** Items the answer changes (both sides together): the queue's order, with the doubt. */
@@ -105,7 +105,7 @@ export interface ReviewResponse { total: number; items: ReviewItem[]; /** Pairs 
 export interface ReviewGroup {
   id: "likely_same" | "unsure" | "few_items" | "companies" | "merge_checks";
   label: string; detail: string; count: number;
-  /** The answer Search suggests for the whole group, or null when it cannot. */
+  /** The answer Searchable suggests for the whole group, or null when it cannot. */
   suggested: ReviewDecision | null;
   preview: ReviewItem[];
 }
@@ -142,7 +142,7 @@ export interface When {
   sourceTz: string | null;
   /** A calendar date with no time of day (an all-day event, a due or close date). */
   dateOnly: boolean;
-  /** The record has no date of its own: `at` is when Search first saw it ("date unknown, first seen ..."). */
+  /** The record has no date of its own: `at` is when Searchable first saw it ("date unknown, first seen ..."). */
   guessed?: boolean;
   /** An all-day span's last day ("2026-12-10"), when it covers more than one day. */
   lastDay?: string;
@@ -150,7 +150,7 @@ export interface When {
 export interface Times {
   happened: string | null; end: string | null; created: string | null; edited: string | null; due: string | null;
   firstSeen: string | null; lastSynced: string | null;
-  /** firstSeen is an estimate: Search held this record before it kept first-seen times (never "new" in the change feed). */
+  /** firstSeen is an estimate: Searchable held this record before it kept first-seen times (never "new" in the change feed). */
   firstSeenEstimated?: true;
 }
 export interface Position { in: "thread" | "timeline"; n: number; of: number; prev: string | null; next: string | null }
@@ -207,7 +207,7 @@ export interface ChangesRequest {
   tz?: string;
 }
 export interface ChangeRow {
-  /** When Search saw it (ISO with the reader's offset). */
+  /** When Searchable saw it (ISO with the reader's offset). */
   at: string;
   /** When it changed at the source, when the source says; null when unknown. */
   changedAt: string | null;
@@ -231,7 +231,7 @@ export interface FieldHistory {
   field: string; label: string; current: unknown;
   /** Since when the current value holds (null when unknown). */
   since: string | null;
-  /** Oldest first; the last one is current (validTo null). basis: from the source's own time, seen by a sync, held since Search first stored the item, or unknown (before Search kept history). */
+  /** Oldest first; the last one is current (validTo null). basis: from the source's own time, seen by a sync, held since Searchable first stored the item, or unknown (before Searchable kept history). */
   values: { value: unknown; validFrom: string | null; validTo: string | null; learnedAt: string | null; basis: "source" | "sync" | "first_seen" | "unknown" }[];
 }
 export interface ItemHistory { itemId: string; kind: ItemKind; title: string; removedAt: string | null; fields: FieldHistory[]; tz: string; asOf: string }
@@ -285,7 +285,7 @@ export interface TimelineRequest {
   upcomingLimit?: number;
   /** Read plain phrases in q (as search does). */
   understand?: boolean;
-  /** As of a past time (ISO): what Search knew existed then, split at that time instead of now. */
+  /** As of a past time (ISO): what Searchable knew existed then, split at that time instead of now. */
   asOf?: string;
 }
 export interface TimelineResponse extends TimeEnvelope {
@@ -453,7 +453,7 @@ export interface EntityDetail extends Omit<TimeEnvelope, "timeFilter" | "sort"> 
     mergedBecause?: MergedBecause | null;
     /** A merge made automatically that a person should look at (both on one email, two companies at once). */
     needsReview?: boolean;
-    /** What made Search doubt it: "Merged automatically. Check: both were on the same email or meeting". */
+    /** What made Searchable doubt it: "Merged automatically. Check: both were on the same email or meeting". */
     reviewReason?: string | null }[];
 }
 
@@ -510,14 +510,14 @@ export interface AgentRow {
   /** Installed on this computer (the CLI on PATH, the app, or its config folder). */
   found: boolean;
   foundWhere: string | null;
-  /** Search's entry is in the agent's config. */
+  /** Searchable's entry is in the agent's config. */
   added: boolean;
   state: AgentState;
   /** The newest use by a sign-in that belongs to this agent. */
   lastUsedAt: string | null;
   /** What the person still has to do, in plain words, when state is "added"; on a connected card not used yet, how to start using it. */
   nextStep: string | null;
-  /** The name Search's entry has in this agent ("search", or "search-local" when "search" is someone else's). */
+  /** The name Searchable's entry has in this agent ("search", or "search-local" when "search" is someone else's). */
   entryName: string | null;
   /** Something the person should know, in plain words (a name already taken, a sign-in with no entry). */
   note: string | null;
@@ -526,9 +526,9 @@ export interface AgentRow {
   clientIds: string[];
   /** Claude Code only: the usage skill is installed in its skills folder. */
   skillInstalled?: boolean;
-  /** Search is in the agent's settings but its sign-in ended (signed out, another account, removed): Connect signs it in again. */
+  /** Searchable is in the agent's settings but its sign-in ended (signed out, another account, removed): Connect signs it in again. */
   needsConnect?: boolean;
-  /** What the agent itself said the last time Search asked it (its own `mcp get`, or its settings file read back): true when it lists Search exactly as written. Null when never asked. */
+  /** What the agent itself said the last time Searchable asked it (its own `mcp get`, or its settings file read back): true when it lists Searchable exactly as written. Null when never asked. */
   seenByAgent?: boolean | null;
   checkedAt?: string | null;
   /** The agent's own answer in one plain line ("Claude Code lists search (Connected)."). */
@@ -537,7 +537,7 @@ export interface AgentRow {
 /** GET /agents/prompt (A-01): whether the app should lead this person to connect an AI app. */
 export interface AgentPrompt {
   show: boolean;
-  /** Agents already connected (the agent lists Search and a sign-in is live). */
+  /** Agents already connected (the agent lists Searchable and a sign-in is live). */
   connected: AgentId[];
   /** The app to suggest first: the Claude app, then Claude Code, Cursor, Codex; null when none is installed. */
   suggest: AgentId | null;

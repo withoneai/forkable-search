@@ -1,9 +1,9 @@
 # One thing, many records (for a forker's agent)
 
-Search shows one row for one real thing kept in several places: the same record through two
+Searchable shows one row for one real thing kept in several places: the same record through two
 connections, one meeting in a calendar and in its notes, one email in two inboxes, the same
 deal in two CRMs, the same doc or issue in two tools. This page is what you need when you add a
-source for a tool Search does not know, so its records join what is already there.
+source for a tool Searchable does not know, so its records join what is already there.
 
 ## What you get for free
 
@@ -50,11 +50,11 @@ You rarely write this by hand: the New source flow proposes the block from the s
 
 ## Checking it
 
-- `pnpm --filter @search/core test` runs `test/consolidate*.test.ts`, including a fresh profile
+- `pnpm --filter @searchable/core test` runs `test/consolidate*.test.ts`, including a fresh profile
   for a tool not in the packs that joins an existing Linear issue.
 - Add a labeled pair to `fixtures/sample/consolidation-pairs.json` when you add sample records
   that should (or must never) be one thing. The gate fails on any wrong merge.
-- Search, REST and the CLI show every row's `sources`, `members` and `mergedBecause`; `--raw`
+- Searchable, REST and the CLI show every row's `sources`, `members` and `mergedBecause`; `--raw`
   (CLI) and `?consolidate=0` (REST) list the records one by one.
 
 ## People and companies

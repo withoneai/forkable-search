@@ -189,7 +189,7 @@ function ShellInner() {
       >
         <div className={cn("flex shrink-0 items-center gap-2", folded ? "h-auto flex-col justify-center gap-1 pb-1 pt-3" : "h-11 pl-4 pr-2")}>
           <Logo size={18} />
-          {!folded && <span className="flex-1 text-13 font-semibold tracking-tight">Search</span>}
+          {!folded && <span className="flex-1 text-13 font-semibold tracking-tight">Searchable</span>}
           {phone ? (
             <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" data-testid="menu-close" autoFocus
               className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card-hover hover:text-foreground [&>svg]:size-4 [&>svg]:stroke-[1.75]">
@@ -286,7 +286,7 @@ function ShellInner() {
             <NavLink to={indexing ? `/sources/${indexing.id}` : needs.length === 1 ? `/sources/${needs[0]!.id}` : "/settings/integrations"} className="flex h-7 items-center gap-2 rounded-md px-2 text-11 text-muted-foreground transition-colors hover:bg-card-hover hover:text-foreground" data-testid="indexing-chip">
               <HealthDot status={down ? "error" : indexing || sources.data?.settingUp ? "syncing" : needs.length ? "degraded" : !(sources.data?.sources ?? []).length ? "paused" : "healthy"} />
               <span className="truncate">
-                {down ? "Can't reach Search"
+                {down ? "Can't reach Searchable"
                   : indexing
                   ? `Updating ${indexing.name} ${indexing.health.progress?.estimate ? `${Math.round(((indexing.health.progress.done ?? 0) / indexing.health.progress.estimate) * 100)}%` : ""}`
                   : needs.length ? `${needs.length === 1 ? platformName(needs[0]!.platform) : `${needs.length} sources`} need${needs.length === 1 ? "s" : ""} attention`
@@ -320,7 +320,7 @@ function ShellInner() {
               className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-card-hover hover:text-foreground [&>svg]:size-5 [&>svg]:stroke-[1.75]">
               <MenuIcon />
             </button>
-            <button type="button" onClick={goHome} className="flex items-center gap-2 rounded-md px-1 text-13 font-semibold tracking-tight"><Logo size={18} />Search</button>
+            <button type="button" onClick={goHome} className="flex items-center gap-2 rounded-md px-1 text-13 font-semibold tracking-tight"><Logo size={18} />Searchable</button>
             <button type="button" onClick={() => ws.setDockOpen(!ws.dockOpen)} aria-pressed={ws.dockOpen} className="ml-auto flex h-9 items-center gap-1.5 rounded-md px-2.5 text-13 text-muted-foreground transition-colors hover:bg-card-hover hover:text-foreground"><MessageCircle className="size-4 stroke-[1.75]" />Ask</button>
           </div>
         )}
@@ -389,7 +389,7 @@ function RailTip({ rail, label, children }: { rail: boolean; label: string; chil
   return rail ? <Tooltip label={label}>{children}</Tooltip> : children;
 }
 
-/** Shown over every screen while Search is not answering; data reloads when it is back (B-02). */
+/** Shown over every screen while Searchable is not answering; data reloads when it is back (B-02). */
 function OfflineBanner() {
   const { down } = useServerDown();
   const qc = useQueryClient();
@@ -397,7 +397,7 @@ function OfflineBanner() {
   if (!down) return null;
   return (
     <div role="alert" data-testid="offline-banner" className="flex shrink-0 items-center gap-2 border-b border-warning-text/30 bg-warning-text/[0.08] px-4 py-2 text-13">
-      <span className="font-medium">Search stopped responding.</span>
+      <span className="font-medium">Searchable stopped responding.</span>
       <span className="text-muted-foreground">Your data is safe. Start it again with pnpm dev, or ask your agent to. This page comes back by itself.</span>
     </div>
   );

@@ -46,12 +46,12 @@ describe("upgrading main's built-ins with no flag", () => {
   let movers: string[] = [];
 
   before(async () => {
-    delete process.env.SEARCH_AUTO_UPDATE_BUILTINS;
+    delete process.env.SEARCHABLE_AUTO_UPDATE_BUILTINS;
     b = await testDb("bupgrade_main");
     ctx = { db: b.db, oneConnect: null, capability: b.capability, transport: null, settingsFor: async () => SAMPLE_SETTINGS, emit() {}, log() {}, now: () => NOW };
     assert.equal((await runDemo({ db: b.db, capability: b.capability, root: ROOT, now: NOW, database: { kind: "embedded", version: b.serverVersion, port: b.port } }, () => {})).failures.length, 0);
     want = await snapshot();
-    // the index an older Search left: every source of the six platforms on main's built-in, read and mapped with it
+    // the index an older Searchable left: every source of the six platforms on main's built-in, read and mapped with it
     await upsertBuiltins(b.db, old);
     for (const r of await ours()) {
       const [p] = await b.db.select().from(profiles).where(eq(profiles.id, r.s.profileId));

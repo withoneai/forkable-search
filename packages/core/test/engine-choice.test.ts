@@ -1,5 +1,5 @@
 // Settings, Assistant, "AI engine": which engine writes, from the saved choice,
-// SEARCH_LOCAL_ENGINE, SEARCH_HOSTED and which local CLIs are ready.
+// SEARCHABLE_LOCAL_ENGINE, SEARCHABLE_HOSTED and which local CLIs are ready.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -22,7 +22,7 @@ test("an explicit choice runs that CLI, or One when it is not ready", () => {
   assert.deepEqual(resolveEngine({ choice: "one", override: null, hosted: false, ready: [...both] }), { effective: "one", run: null, reason: "chosen" });
 });
 
-test("SEARCH_LOCAL_ENGINE wins over the setting", () => {
+test("SEARCHABLE_LOCAL_ENGINE wins over the setting", () => {
   assert.equal(envOverride("off"), "one");
   assert.equal(envOverride("0"), "one");
   assert.equal(envOverride("codex"), "codex");

@@ -3,7 +3,7 @@
 // Prints the space each copy takes, what the retire frees and how long it runs. Own Postgres in a
 // tmp home; nothing else is touched.
 //
-//   SEARCH_TEST_PG_PORT=55605 MEASURE_HOME=/tmp/x MEASURE_N=200000 npx tsx scripts/measure-vectors.ts
+//   SEARCHABLE_TEST_PG_PORT=55605 MEASURE_HOME=/tmp/x MEASURE_N=200000 npx tsx scripts/measure-vectors.ts
 
 import { sql } from "drizzle-orm";
 import { bootDatabase } from "../src/db/boot.js";
@@ -12,7 +12,7 @@ import { LOCAL_MODEL } from "../src/embed/local-hash.js";
 
 const N = Number(process.env.MEASURE_N ?? 200_000);
 const PENDING = Math.round(N / 10);
-const b = await bootDatabase({ home: process.env.MEASURE_HOME ?? "/tmp/search-measure", pgPort: Number(process.env.SEARCH_TEST_PG_PORT ?? 55605), dbName: "search_measure" });
+const b = await bootDatabase({ home: process.env.MEASURE_HOME ?? "/tmp/search-measure", pgPort: Number(process.env.SEARCHABLE_TEST_PG_PORT ?? 55605), dbName: "search_measure" });
 const db = b.db;
 const mb = async (t: string) => Math.round(Number(((await db.execute(sql.raw(`select pg_total_relation_size('${t}') as n`))).rows[0] as { n: string }).n) / 1_048_576);
 const t = Date.now();

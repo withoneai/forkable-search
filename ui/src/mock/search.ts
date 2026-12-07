@@ -1,16 +1,16 @@
 // The mock's search: the operator grammar applied in memory, a plain term
 // score instead of hybrid RRF, highlights as character ranges. Close enough to
-// exercise every screen; the real ranking lives in @search/core.
+// exercise every screen; the real ranking lives in @searchable/core.
 import type {
   EntityChip, EntityDetail, Freshness, ItemDetail, ItemKind, OperatorKey, OpValue, ParsedQuery, ResultRow, SearchResponse, SuggestResponse, TimeFilter, TimelineResponse,
 } from "@/contract/api-types";
 import { parseQuery, resolveDate } from "@/contract/query";
-import { understandQuery, type Vocab } from "@search/core/query/understand";
+import { understandQuery, type Vocab } from "@searchable/core/query/understand";
 import { fmtMoney, fmtRange, logoUrl, platformName } from "@/lib/utils";
-import { timeOf } from "@search/core/time/when";
+import { timeOf } from "@searchable/core/time/when";
 // the browser-safe time files only (time/index also pulls the server-side timeline)
-import { isoInZone } from "@search/core/time/format";
-import { freshnessLine, freshnessOf, type SourceClock } from "@search/core/time/fresh";
+import { isoInZone } from "@searchable/core/time/format";
+import { freshnessLine, freshnessOf, type SourceClock } from "@searchable/core/time/fresh";
 import { ENTITIES, entity, ITEMS, ME, type MockEntity, type MockItem } from "./world";
 import { recent, settings, sources } from "./state";
 

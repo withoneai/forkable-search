@@ -21,7 +21,7 @@ import { dataBlock, MAPPER_DATA_RULE, newBoundary } from "../fence.js";
 export const ANTHROPIC_MESSAGES = { platform: "anthropic", actionId: "conn_mod_def::GJfJ6hmtpYo::zy68VQHpRFmqayjAzxkjDA", method: "POST" as const, path: "/messages" };
 
 export const SYSTEM_PROMPT = [
-  "You map one platform's list actions into Search profiles. Output JSON only, matching the ProposalOutput schema you are given. Rules:",
+  "You map one platform's list actions into Searchable profiles. Output JSON only, matching the ProposalOutput schema you are given. Rules:",
   "- Use only action ids from the candidates. Never invent ids, paths or fields.",
   "- Every path must exist in the sample responses (path grammar: a.b, a[0], a[-1], a[], a[name=X]). Field paths start with item.",
   "- Pick kind from: person, company, email_thread, event, doc, task, message, meeting_note, deal, note, record.",

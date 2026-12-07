@@ -1,7 +1,7 @@
 // QA shots of the tester-pass screens that read real server data, light and dark at
 // 1440 and 1024: the first screen, the results with the assistant docked, a person and
 // a company. Against a production build on a real server on the Acme sample (tmp
-// SEARCH_HOME, never 5680/52289).
+// SEARCHABLE_HOME, never 5680/52289).
 //   SHOOT_URL=http://localhost:52394 node scripts/shoot-tester.mjs [outDir]   default ../docs/qa/plain-words
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const base = process.env.SHOOT_URL;
-if (!base || (/:(5680|52289)(\/|$)/.test(base) && process.env.SEARCH_LIVE_OK !== "1")) {
-  console.error("Set SHOOT_URL to a Search on its own port with a tmp SEARCH_HOME (never 5680 or 52289).");
+if (!base || (/:(5680|52289)(\/|$)/.test(base) && process.env.SEARCHABLE_LIVE_OK !== "1")) {
+  console.error("Set SHOOT_URL to a Searchable on its own port with a tmp SEARCHABLE_HOME (never 5680 or 52289).");
   process.exit(2);
 }
 const out = resolve(process.argv[2] ?? resolve(here, "../../docs/qa/plain-words"));

@@ -6,7 +6,7 @@ import {
   canonicalItemOf,
   changes, story, pendingRelations, countOnly, dbSchema, entityChips, history, hybridSearch, rememberZone, timeline, jevRerank, keepMerged, mergeEntities, reviewMatches, decideReview, decideGroup, undoBatch, lookupEntity, newId, rejectPair, suggest, unmergeEntity,
   type ItemKind, type ReviewDecision, type ReviewGroup, type SearchRequest,
-} from "@search/core";
+} from "@searchable/core";
 import type { AppEnv } from "../deps.js";
 import { ApiError, badRequest, notFound } from "../errors.js";
 import { requireUser } from "../session.js";
@@ -212,7 +212,7 @@ searchRoutes.get("/items/:id/history", async (c) => {
  * bearer token, whatever scopes it holds.
  */
 function identityByPerson(c: Parameters<typeof cookieOnly>[0]): void {
-  if (c.get("scopes")) throw new ApiError(403, "forbidden", "Only the person decides who is the same, in Search itself. A token can read the review queue (GET /review) but never merge or separate.");
+  if (c.get("scopes")) throw new ApiError(403, "forbidden", "Only the person decides who is the same, in Searchable itself. A token can read the review queue (GET /review) but never merge or separate.");
 }
 
 async function ownEntity(c: Parameters<typeof requireUser>[0], userId: string, id: string): Promise<void> {
@@ -289,7 +289,7 @@ searchRoutes.post("/review/:id", async (c) => {
   return c.body(null, 204);
 });
 
-// "Keep merged" on a merge Search asked you to check (the merge audit): never asked again
+// "Keep merged" on a merge Searchable asked you to check (the merge audit): never asked again
 searchRoutes.post("/entities/:id/keep-merged", async (c) => {
   identityByPerson(c);
   const u = await requireUser(c);

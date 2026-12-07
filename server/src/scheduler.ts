@@ -1,12 +1,12 @@
 // The in-process scheduler (SPEC 13): a 30 s tick starts due source runs (at most
-// SEARCH_SYNC_CONCURRENCY at once), and a 5 s worker loop embeds, classifies and
+// SEARCHABLE_SYNC_CONCURRENCY at once), and a 5 s worker loop embeds, classifies and
 // matches entities for users whose index changed. Sample sources run the same
 // path on the fixture transport. Everything reads deps per call, so a Connect
 // reload reaches the next run.
 
-import { judgeRelations, pendingRelations } from "@search/core";
+import { judgeRelations, pendingRelations } from "@searchable/core";
 import { and, eq, gt, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
-import { catchingUp, pruneStorage, STORAGE_KEEP, recheckRefused, auditPastMerges, consolidatePending, attachNewConnections, quotaHeld, flushOneUsage, heldSourceLeases, classifyPending, dbSchema, embedPending, runEntityMatch, runSource, sourceHealth, type RunSummary, type RunTrigger, type SourceHealth } from "@search/core";
+import { catchingUp, pruneStorage, STORAGE_KEEP, recheckRefused, auditPastMerges, consolidatePending, attachNewConnections, quotaHeld, flushOneUsage, heldSourceLeases, classifyPending, dbSchema, embedPending, runEntityMatch, runSource, sourceHealth, type RunSummary, type RunTrigger, type SourceHealth } from "@searchable/core";
 import type { Deps } from "./deps.js";
 
 const { sources, runs, users, settings, oauthPending, oauthCodes, oauthTokens, ledger, pendingEmbeddings, connectUsers } = dbSchema;
@@ -53,7 +53,7 @@ export function createScheduler(deps: Deps): Scheduler {
   let lastAttach = Date.now();
   let stopped = false;
   const log = (l: string) => deps.log(`[search] ${l}`);
-  /** A background step failed. Quiet while Search shuts down: the pool closing under a step is not news. */
+  /** A background step failed. Quiet while Searchable shuts down: the pool closing under a step is not news. */
   const fail = (what: string, e: unknown) => {
     const m = (e as Error)?.message ?? String(e);
     if (stopped || /pool after calling end|Client was closed|terminating connection due to administrator command|Connection terminated/i.test(m)) return;
@@ -208,7 +208,7 @@ export function createScheduler(deps: Deps): Scheduler {
       if (!ids.includes(src.id)) ids.push(src.id);
     }
     if (ids.length) log(`closed ${stale.length} interrupted run(s); ${ids.length} source(s) queued again`);
-    if (held.size) log(`left ${held.size} source(s) alone: another Search process is reading them right now`);
+    if (held.size) log(`left ${held.size} source(s) alone: another Searchable process is reading them right now`);
   }
 
   /** A connection added to a grant in One (a second calendar) becomes a source without a new sign-in. */

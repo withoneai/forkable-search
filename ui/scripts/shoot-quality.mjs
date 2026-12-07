@@ -1,4 +1,4 @@
-// Search quality QA shots (did you mean, any-word fallback, date chip, badges, semantic banner), light and dark.
+// Searchable quality QA shots (did you mean, any-word fallback, date chip, badges, semantic banner), light and dark.
 import { chromium } from "playwright";
 const base = process.env.SHOOT_URL ?? "http://localhost:5695";
 if (/:(5680|52289)(\/|$)/.test(base)) { console.error("refusing the owner's running copy"); process.exit(2); }

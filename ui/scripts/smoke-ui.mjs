@@ -16,7 +16,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("smoke-ui.mjs");
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -25,10 +25,10 @@ const OUT = "/tmp/search-smoke";
 mkdirSync(OUT, { recursive: true });
 
 // Never against the owner's running copy (5680/52289): tests and shots use their own
-// server on a tmp SEARCH_HOME. SEARCH_LIVE_OK=1 overrides, for a deliberate look only.
+// server on a tmp SEARCHABLE_HOME. SEARCHABLE_LIVE_OK=1 overrides, for a deliberate look only.
 const refuseLive = (url) => {
-  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCH_LIVE_OK !== "1") {
-    console.error(`Refusing ${url}: that is the running Search on ~/.search. Start one on another port with a tmp SEARCH_HOME and pass its URL.`);
+  if (/:(5680|52289)(\/|$)/.test(url) && process.env.SEARCHABLE_LIVE_OK !== "1") {
+    console.error(`Refusing ${url}: that is the running Searchable on ~/.search. Start one on another port with a tmp SEARCHABLE_HOME and pass its URL.`);
     process.exit(2);
   }
 };
@@ -71,7 +71,7 @@ const urlQ = () => new URL(page.url()).searchParams.get("q") ?? "";
 // The box follows the URL one render later; wait for it instead of reading at once.
 const waitBox = (re, present = true) => page.waitForFunction(([src, want]) => new RegExp(src).test(document.querySelector('[data-testid="search-box"]')?.value ?? "") === want, [re.source, present], { timeout: 3000 }).catch(() => {});
 
-console.log(`Search UI smoke against ${base}`);
+console.log(`Searchable UI smoke against ${base}`);
 
 await step("sample sign-in from /start", async () => {
   await page.goto(`${base}/start`);
@@ -177,19 +177,19 @@ await step("New profile for Zendesk to a saved source with a first run", async (
 
 await step("Access lists the grant", async () => {
   await page.goto(`${base}/access`);
-  await page.getByText(/Search can read/).first().waitFor();
+  await page.getByText(/Searchable can read/).first().waitFor();
   await page.getByTestId("actions").waitFor();
   const granted = await page.getByTestId("actions").locator("li").count();
   expect(granted >= 5, `expected granted read actions, got ${granted}`);
   expect(!(await page.getByTestId("actions").getByText("Allowed", { exact: true }).count()), "a green Allowed on every row again (audit B-39)");
   await page.getByTestId("write-row").first().click();
-  await page.getByTestId("receipt").getByText(/Search asked to delete a Gmail message/).waitFor();
+  await page.getByTestId("receipt").getByText(/Searchable asked to delete a Gmail message/).waitFor();
 });
 
 await step("Access: the receipt leads with a plain sentence, the request under a toggle", async () => {
   await page.locator('[data-testid="ledger"] button').filter({ hasText: "Not allowed" }).first().click();
   const sentence = await page.getByTestId("call-sentence").innerText();
-  expect(/^Search asked to delete a Gmail message\. One said no, because Search may only read\./.test(sentence), `lead sentence: ${sentence}`);
+  expect(/^Searchable asked to delete a Gmail message\. One said no, because Searchable may only read\./.test(sentence), `lead sentence: ${sentence}`);
   const panel = page.getByTestId("call-detail");
   expect(!(await panel.getByText(/conn_mod_def|DELETE|\{\{/).count()), "raw request values show before the toggle");
   await page.getByTestId("call-request-toggle").click();

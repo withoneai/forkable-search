@@ -1,7 +1,7 @@
 # Positioning
 
 Filled in by `gtm/skills/positioning.md`. Every other GTM skill reads this
-file first. The lines below are Search's own starting point; a fork
+file first. The lines below are Searchable's own starting point; a fork
 should rewrite them for the people in `local/profile.md`.
 
 - **Who it's for:** people whose work is spread over a CRM, a mailbox, a

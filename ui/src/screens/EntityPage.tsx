@@ -79,7 +79,7 @@ export function EntityPage() {
         <header className="flex flex-col items-start gap-3 sm:flex-row sm:gap-4" data-testid="entity-header">
           <Avatar name={e.name} src={e.avatarUrl} size="lg" className={cn("size-12 text-13", e.type === "company" && "rounded-lg")} />
           <div className="flex w-full min-w-0 flex-1 flex-col gap-1">
-            <div className="flex items-center gap-2"><h1 className="break-words text-xl font-semibold tracking-tight">{e.name}</h1>{e.isSelf && <Badge tone="outline">You</Badge>}</div>
+            <div className="flex items-center gap-2"><h1 className="break-words text-xl font-display font-normal tracking-[-0.01em]">{e.name}</h1>{e.isSelf && <Badge tone="outline">You</Badge>}</div>
             <p className="text-13 text-muted-foreground">
               {[e.title, e.company?.name].filter(Boolean).join(" at ")}{e.domain && e.type === "company" ? e.domain : ""}
             </p>

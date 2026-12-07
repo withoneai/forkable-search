@@ -16,7 +16,7 @@ else's) were not touched. Spike servers ran on port 55589.
   restart.
 - **No need to touch `node_modules`.** PG 18's new `extension_control_path`
   plus `dynamic_library_path`, passed as `postgresFlags`, load the extension
-  from a directory we own (for example `~/.search/pg-ext/vector-0.8.x/`).
+  from a directory we own (for example `~/.searchable/pg-ext/vector-0.8.x/`).
   Verified with an untouched bundle.
 - **Recommended:** keep embedded-postgres (same as Rill), ship our own
   prebuilt pgvector per platform (built in CI against PG 18 headers), point
@@ -187,7 +187,7 @@ added `extension_control_path`. With a third, untouched install (`app3`,
 zero vector files in the bundle) and the extension in its own directory:
 
 ```
-~/.search/pg-ext/vector-0.8.2/            (spike used /tmp/.../home/pg-ext/vector-0.8.2)
+~/.searchable/pg-ext/vector-0.8.2/            (spike used /tmp/.../home/pg-ext/vector-0.8.2)
   lib/vector.dylib
   share/extension/vector.control
   share/extension/vector--*.sql
@@ -308,8 +308,8 @@ fails on a missing type.
    `vector--*.sql`, tarred, with a sha256.
 2. **Ship them as optional per-platform npm packages**, the same pattern
    embedded-postgres uses, for example
-   `@withone/search-pgvector-darwin` (universal),
-   `@withone/search-pgvector-linux-x64`, `-linux-arm64`, each with `os`/`cpu`
+   `@withone/searchable-pgvector-darwin` (universal),
+   `@withone/searchable-pgvector-linux-x64`, `-linux-arm64`, each with `os`/`cpu`
    fields and no install scripts. Works with `npx`, with pnpm 10's build
    script gate, and offline after install. (Alternative: a GitHub release
    fetched at first boot; it needs network on first run and a checksum
@@ -331,7 +331,7 @@ const VECTOR_VERSION = "0.8.7";
 export function ensurePgvector(home: string, log: (l: string) => void): string | null {
   const dest = join(home, "pg-ext", `vector-${VECTOR_VERSION}-pg${PG_MAJOR}`);
   if (existsSync(join(dest, "share/extension/vector.control"))) return dest;
-  const pkg = `@withone/search-pgvector-${process.platform === "darwin" ? "darwin" : `${process.platform}-${process.arch}`}`;
+  const pkg = `@withone/searchable-pgvector-${process.platform === "darwin" ? "darwin" : `${process.platform}-${process.arch}`}`;
   let src: string;
   try {
     src = dirname(createRequire(import.meta.url).resolve(`${pkg}/package.json`));

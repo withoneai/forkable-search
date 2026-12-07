@@ -35,7 +35,7 @@ Cohere or Mistral through One), or the local sample embedder.
 **What it may never do:**
 - Write to any platform. Profiles name list and get actions only (every
   built-in action is `access: "read"` in the manifest). The Connect app asks for everything,
-  so a person's grant may allow writes: reading only is Search's rule, not
+  so a person's grant may allow writes: reading only is Searchable's rule, not
   One's. One declines (403) only what the person left out of their access,
   and then the provider is never called.
 - Read outside the grant. A built-in pack names only actions in

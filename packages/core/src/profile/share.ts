@@ -55,7 +55,7 @@ export async function importPack(db: Db, userId: string, input: unknown, opts: {
     pack = parsePack(input, "import");
   } catch (e) {
     const issues: ValidationIssue[] = e instanceof PackError ? e.issues.map((m) => ({ check: "schema", level: "error", message: m })) : [{ check: "schema", level: "error", message: (e as Error).message }];
-    throw new SearchError("invalid_profile", "That file is not a Search source file.", { report: { ok: false, issues } });
+    throw new SearchError("invalid_profile", "That file is not a Searchable source file.", { report: { ok: false, issues } });
   }
   const issues: ValidationIssue[] = [];
   const diff: ImportPreview["diff"] = [];

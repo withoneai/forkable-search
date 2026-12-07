@@ -14,7 +14,7 @@ export interface ThingView {
   sources: ThingSource[]; members: ThingMember[]; confidence: number; conflicts: unknown[];
   /** Each member's facets, for the fields only a copy has and the fields they disagree on. */
   facetsOf: Map<string, Record<string, unknown>>;
-  /** When each member's value of a field last changed, by event time (the source's edit time), else when Search saw it. */
+  /** When each member's value of a field last changed, by event time (the source's edit time), else when Searchable saw it. */
   sinceOf: Map<string, Map<string, { at: string; basis: "source" | "sync" | "record" }>>;
 }
 

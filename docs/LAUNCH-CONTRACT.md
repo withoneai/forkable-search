@@ -33,7 +33,7 @@ Decided 2026-12-03 from audits A (agents), C (consolidation) and D (time). This 
 - A thing with one member is still a Thing (`sources` has one entry, `members` has one). Before consolidation lands, the server may return one Thing per item with `id` equal to the item id; the shape does not change later.
 - `alsoIn` stays for one release as a deprecated alias of `sources`.
 - Unconsolidated rows: `consolidate: false` (MCP), `?consolidate=0` (REST), `--raw` (CLI); each row then carries `thingId`.
-- Search stays read only for agents. No tool merges, separates or writes.
+- Searchable stays read only for agents. No tool merges, separates or writes.
 
 ## Suggestion (what to try next; agents builder, audit A-24)
 Search responses carry `suggestion: SearchSuggestion | null` (REST `GET /search`, the CLI's `--json`, MCP `search` structuredContent; the CLI and MCP text print `text`):

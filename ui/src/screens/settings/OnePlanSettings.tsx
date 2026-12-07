@@ -22,18 +22,18 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour
 
 function planHint(p: OnePlanStatus): string {
   if (p.limitFrom === "one") return `One says ${fmtNum(p.limit)} calls a minute.`;
-  if (p.limitFrom === "default") return "Until One answers, Search assumes the Free plan.";
+  if (p.limitFrom === "default") return "Until One answers, Searchable assumes the Free plan.";
   return `${fmtNum(p.limit)} calls a minute, as you picked.`;
 }
 
 function nowLine(p: OnePlanStatus): string {
   if (p.heldUntil) return `This month's One calls are used up. Updates wait and try again at ${time(p.heldUntil)}.`;
-  if (p.slowedUntil) return `One asked Search to slow down. Calls go again at ${time(p.slowedUntil)}.`;
+  if (p.slowedUntil) return `One asked Searchable to slow down. Calls go again at ${time(p.slowedUntil)}.`;
   const waiting = p.waiting.now + p.waiting.background;
   return `${fmtNum(p.lastMinute)} of ${fmtNum(p.pace)} calls in the last minute${waiting ? `, ${fmtNum(waiting)} waiting their turn` : ""}.`;
 }
 
-/** Settings, General: the One plan Search keeps to (packages/core/src/one-budget.ts). */
+/** Settings, General: the One plan Searchable keeps to (packages/core/src/one-budget.ts). */
 export function OnePlanSettings() {
   const q = useOnePlan();
   const settings = useSettings();
@@ -61,7 +61,7 @@ export function OnePlanSettings() {
 
   return (
     <section className="flex flex-col gap-3" data-testid="one-plan">
-      <SectionTitle title="One plan" hint="Search stays under your One plan's calls a minute, so updates never get cut off. Your own searches and questions always go first." />
+      <SectionTitle title="One plan" hint="Searchable stays under your One plan's calls a minute, so updates never get cut off. Your own searches and questions always go first." />
       {!p ? <Skeleton className="h-36 w-full rounded-lg" /> : (
         <SettingsCard>
           <SettingRow label="Plan" hint={planHint(p)}>
@@ -78,7 +78,7 @@ export function OnePlanSettings() {
           <SettingRow label="Right now" hint={nowLine(p)}>
             <span className="text-xs tabular-nums text-muted-foreground">{fmtNum(p.reserved)} kept for you</span>
           </SettingRow>
-          <SettingRow label="This month" hint="Calls Search sent through One. Your plan in One has the monthly amount.">
+          <SettingRow label="This month" hint="Calls Searchable sent through One. Your plan in One has the monthly amount.">
             <span className="text-13 tabular-nums" data-testid="one-plan-month">{fmtNum(p.monthCalls)}<span className="text-muted-foreground"> · {fmtNum(p.todayCalls)} today</span></span>
           </SettingRow>
         </SettingsCard>

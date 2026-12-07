@@ -9,14 +9,14 @@ import type { Capability, MeResponse, SemanticOffReason, SourceStatus } from "@/
 export const PRIORITY = "Priority";
 
 export const COPY = {
-  // sources: one connected tool and what Search reads from it
+  // sources: one connected tool and what Searchable reads from it
   source: "Source",
   sources: "Sources",
   addSource: "Add a source",
   editSource: "Edit what it reads",
   exportSource: "Export settings",
   whatToSearch: "What to search",
-  sourcesIntro: "Each source is one of your connected tools. Search reads it and keeps it up to date.",
+  sourcesIntro: "Each source is one of your connected tools. Searchable reads it and keeps it up to date.",
   // updating (the engine calls it sync)
   updateNow: "Update now",
   updating: "Updating",
@@ -31,13 +31,13 @@ export const COPY = {
   notConnected: "Not connected",
   allowed: "Allowed",
   notAllowed: "Not allowed",
-  readsOnly: "Search only reads. Every call shows up in Access.",
+  readsOnly: "Searchable only reads. Every call shows up in Access.",
   securedByOne: "Secured by One",
   manageInOne: "Manage in One",
   // the platforms the Connect app asks for, in plain words
-  askListName: "the tools Search can ask for",
+  askListName: "the tools Searchable can ask for",
   notInAskTitle: "Not available yet",
-  notInAskBody: "Search cannot ask for these tools yet. Add a source and it walks you through adding one.",
+  notInAskBody: "Searchable cannot ask for these tools yet. Add a source and it walks you through adding one.",
   // search by meaning (semantic, hybrid, embeddings)
   meaning: "Search by meaning",
   meaningOn: "Search by meaning is on.",
@@ -48,17 +48,17 @@ export const COPY = {
   wordsOnly: "Words only",
   // the judgment model (Jev): everyday screens say what it did; its name stays in tooltips and Settings
   judgeName: "Jev",
-  judgeWho: "Jev, the AI model Search uses to judge priority and spot the same person",
+  judgeWho: "Jev, the AI model Searchable uses to judge priority and spot the same person",
   judgeActivity: "Priority and matching",
-  judgeSorted: "Sorted by Jev, the AI model Search uses to judge priority",
-  judgeOrdered: "Ordered by Jev, the AI model Search uses to judge which results are best",
+  judgeSorted: "Sorted by Jev, the AI model Searchable uses to judge priority",
+  judgeOrdered: "Ordered by Jev, the AI model Searchable uses to judge which results are best",
   markedAuto: "marked automatically",
   bestFirst: "Best results first",
   // where the data lives
   onThisComputer: "On this computer",
 } as const;
 
-/** The AI helpers Search calls behind the scenes, by platform, in plain words (Access). */
+/** The AI helpers Searchable calls behind the scenes, by platform, in plain words (Access). */
 export const HELPER_TEXT: Record<string, string> = {
   openai: "Reads your text for meaning, so a search finds what you mean",
   gemini: "Reads your text for meaning, so a search finds what you mean",
@@ -78,26 +78,26 @@ export const STATUS_WORD: Record<SourceStatus, string> = {
 export const MEANING_DB_REASON: Record<NonNullable<Capability["reason"]>, string> = {
   no_build_for_platform: "This computer's database cannot do it yet",
   extension_unavailable: "The database is missing the part that compares meaning",
-  cannot_create_extension: "The database does not let Search turn it on",
+  cannot_create_extension: "The database does not let Searchable turn it on",
   flags_missing: "The database started without the part that compares meaning",
   forced: "It is turned off on purpose for now",
-  embedding_not_granted: "Search has no access to an AI that reads for meaning",
+  embedding_not_granted: "Searchable has no access to an AI that reads for meaning",
 };
 
 /** Why search by meaning did not run for one search. */
 export function meaningOffReason(reason: SemanticOffReason | string | null | undefined, message?: string | null): string {
   if (message) return message;
-  if (reason === "not_in_grant") return "Search has no access to the AI that reads for meaning.";
+  if (reason === "not_in_grant") return "Searchable has no access to the AI that reads for meaning.";
   if (reason === "sample") return "The sample matches words only.";
   if (reason === "keyword_mode") return "This database matches words only.";
   return "The AI that reads for meaning did not answer.";
 }
 
-/** "1,204 pieces wait to be read for meaning. Search asks again at 3:15 PM, and catches up by itself once it works." */
+/** "1,204 pieces wait to be read for meaning. Searchable asks again at 3:15 PM, and catches up by itself once it works." */
 export function meaningWaiting(s: { pending?: number; nextTryAt?: string | null }): string {
   const n = s.pending ?? 0;
   const waits = n ? `${n.toLocaleString()} ${n === 1 ? "piece waits" : "pieces wait"} to be read for meaning. ` : "";
-  const at = s.nextTryAt ? `Search asks again at ${new Date(s.nextTryAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : "Search asks again soon";
+  const at = s.nextTryAt ? `Searchable asks again at ${new Date(s.nextTryAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : "Searchable asks again soon";
   return `${waits}${at}, and catches up by itself once it works.`;
 }
 

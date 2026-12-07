@@ -58,7 +58,7 @@ export function createApp(deps: Deps): Hono<AppEnv> {
     const body = await c.res.clone().json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
     const origin = new URL(c.req.url).origin;
     const message = body?.error?.code === "not_signed_in"
-      ? `Not signed in. Send Authorization: Bearer <token>. Get one with \`pnpm run search login\` in the Search folder, or by OAuth (${origin}/.well-known/oauth-protected-resource/api/v1). The API is described at ${origin}/api/openapi.json.`
+      ? `Not signed in. Send Authorization: Bearer <token>. Get one with \`pnpm run searchable login\` in the Searchable folder, or by OAuth (${origin}/.well-known/oauth-protected-resource/api/v1). The API is described at ${origin}/api/openapi.json.`
       : body?.error?.message ?? "Not signed in.";
     c.res = new Response(JSON.stringify({ error: { code: body?.error?.code ?? "unauthorized", message } }), {
       status: 401,

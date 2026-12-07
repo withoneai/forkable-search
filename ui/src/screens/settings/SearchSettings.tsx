@@ -48,7 +48,7 @@ export function MeaningNote({ me, offerPick }: { me: Pick<MeResponse, "capabilit
   if (m.on) {
     return (
       <p className="text-xs text-muted-foreground" data-testid="meaning-note" data-on="true">
-        <span className="font-medium text-success-text">{COPY.meaningOn}</span> Search finds what you mean as well as the words you type.
+        <span className="font-medium text-success-text">{COPY.meaningOn}</span> Searchable finds what you mean as well as the words you type.
       </p>
     );
   }
@@ -78,7 +78,7 @@ export function SearchSettings() {
   const put = (patch: Partial<SettingsData>, done?: string) =>
     save.mutate(patch, {
       onSuccess: (r) => {
-        if (r.effect) toast({ title: "Getting search by meaning ready", detail: `Search reads ${r.effect.reembed.chunks.toLocaleString()} pieces again, about ${r.effect.reembed.estimateCalls} calls through One.` });
+        if (r.effect) toast({ title: "Getting search by meaning ready", detail: `Searchable reads ${r.effect.reembed.chunks.toLocaleString()} pieces again, about ${r.effect.reembed.estimateCalls} calls through One.` });
         else if (done) toast({ title: done });
       },
       onError: (e) => errorToast("Did not save", e),

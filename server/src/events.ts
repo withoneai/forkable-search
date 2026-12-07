@@ -4,7 +4,7 @@
 
 import type { Context } from "hono";
 import { streamSSE, type SSEStreamingApi } from "hono/streaming";
-import type { ServerEvent } from "@search/core";
+import type { ServerEvent } from "@searchable/core";
 
 const PING_MS = 25_000;
 

@@ -1,6 +1,6 @@
 # Database migrations, upstream and in forks
 
-Search keeps its schema in Postgres and changes it with migrations that run at every start
+Searchable keeps its schema in Postgres and changes it with migrations that run at every start
 (`packages/core/src/db/migrate.ts`). Two sets, two tables:
 
 | Set | Folder | Recorded in | Who writes it |
@@ -17,7 +17,7 @@ Core runs first, then the fork's.
   skipped for good and queries failed with "column does not exist". This runner does not skip it.
 - One transaction per migration, under an advisory lock, so two processes starting on one
   database wait for each other. If a statement fails, that migration is rolled back, nothing from
-  it is kept, and Search stops with `The database update "<tag>" did not apply: <reason>`.
+  it is kept, and Searchable stops with `The database update "<tag>" did not apply: <reason>`.
 - A migration whose first line is `-- search:no-transaction` runs statement by statement outside
   a transaction (needed for `create index concurrently`). Write those so they can run again
   (`if not exists`), since a failure part way keeps the statements before it.

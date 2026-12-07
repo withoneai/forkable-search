@@ -29,8 +29,8 @@ export function takeSignInReturn(): SignInReturn | null {
 
 /** What the start screen says about it. */
 export function signInMessage(r: SignInReturn, signedIn: boolean): { title: string; detail: string } | null {
-  if (r.status === "success") return signedIn ? null : { title: "One said yes, but Search could not finish signing you in.", detail: "Try again. If it happens twice, restart Search with pnpm dev." };
+  if (r.status === "success") return signedIn ? null : { title: "One said yes, but Searchable could not finish signing you in.", detail: "Try again. If it happens twice, restart Searchable with pnpm dev." };
   if (r.code === "declined") return { title: "Sign in did not finish.", detail: "You closed One before allowing access, so nothing was shared. Try again when you're ready." };
   if (r.code === "expired") return { title: "The sign-in took too long and expired.", detail: "Nothing was shared. Start again, it takes about a minute." };
-  return { title: "One could not finish the sign-in.", detail: "Nothing was shared. Try again. If it keeps happening, restart Search with pnpm dev." };
+  return { title: "One could not finish the sign-in.", detail: "Nothing was shared. Try again. If it keeps happening, restart Searchable with pnpm dev." };
 }

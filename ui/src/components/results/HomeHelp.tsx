@@ -63,11 +63,11 @@ const firstStopped = (s: ApiSource) => STOPPED.has(s.health.status) && !s.health
 export function stoppedReason(s: ApiSource): { why: string; todo: string } {
   const tool = platformName(s.platform);
   switch (s.health.status) {
-    case "auth_needed": return { why: `${tool} asked for a new sign-in.`, todo: `Reconnect ${tool} in One. Search tries again by itself, or open it and press Try again.` };
-    case "grant_blocked": return { why: `Search is not allowed to read ${tool}.`, todo: `Allow ${tool} in One. Search tries again by itself, or open it and press Try again.` };
+    case "auth_needed": return { why: `${tool} asked for a new sign-in.`, todo: `Reconnect ${tool} in One. Searchable tries again by itself, or open it and press Try again.` };
+    case "grant_blocked": return { why: `Searchable is not allowed to read ${tool}.`, todo: `Allow ${tool} in One. Searchable tries again by itself, or open it and press Try again.` };
     case "rate_limited": {
       const at = s.health.retryAt ? new Date(s.health.retryAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
-      return { why: `${tool} asked Search to slow down.`, todo: at ? `It tries again on its own at ${at}.` : "It tries again on its own soon." };
+      return { why: `${tool} asked Searchable to slow down.`, todo: at ? `It tries again on its own at ${at}.` : "It tries again on its own soon." };
     }
     default: {
       const p = explainSourceError(s.health.lastError, tool);
@@ -95,7 +95,7 @@ export function FirstIndex({ sources }: { sources: ApiSource[] }) {
     was.current = false;
     const total = sources.reduce((n, s) => n + s.health.itemCount, 0);
     const tools = new Set(sources.map((s) => s.platform)).size;
-    toast({ title: "Everything is in", detail: `${fmtNum(total)} items from ${tools} ${tools === 1 ? "tool" : "tools"}. Search has all of it now.` });
+    toast({ title: "Everything is in", detail: `${fmtNum(total)} items from ${tools} ${tools === 1 ? "tool" : "tools"}. Searchable has all of it now.` });
   }, [reading.length, stopped.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!reading.length && !stopped.length) return null;
 

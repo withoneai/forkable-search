@@ -1,9 +1,9 @@
 // The local engine end to end: indexes the Acme sample into a scratch schema, turns
 // the demo user into a "live" user with no Connect client (so no Anthropic), then
 // asks the assistant. Locally it must answer on Claude Code or Codex with
-// citations and one Activity row; with SEARCH_LOCAL_ENGINE=off or SEARCH_HOSTED=1
+// citations and one Activity row; with SEARCHABLE_LOCAL_ENGINE=off or SEARCHABLE_HOSTED=1
 // it must say what is missing. Spends one real local CLI turn or two.
-// Run: pnpm --filter @search/core exec tsx scripts/smoke-local-engine.ts
+// Run: pnpm --filter @searchable/core exec tsx scripts/smoke-local-engine.ts
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
 import "../src/test-guard.js";
@@ -53,31 +53,31 @@ try {
   }
 
   // the saved choice "one" with no Anthropic in the grant says so plainly (only when the env does not override it)
-  const savedEnv = process.env.SEARCH_LOCAL_ENGINE;
-  delete process.env.SEARCH_LOCAL_ENGINE;
+  const savedEnv = process.env.SEARCHABLE_LOCAL_ENGINE;
+  delete process.env.SEARCHABLE_LOCAL_ENGINE;
   settings = { ...settings, engine: "one" };
   const execRows = async () => (await b.db.select().from(ledger).where(and(eq(ledger.userId, DEMO_USER), eq(ledger.method, "EXEC")))).length;
   const before = await execRows();
   check("setting one: status says chosen", (await engineStatus(settings)).reason === "chosen");
   const evs0 = await ask("Where does the Globex renewal stand?");
   const err0 = evs0.find((e) => e.type === "error") as Extract<ChatEvent, { type: "error" }> | undefined;
-  check("setting one: says Search has no access to Anthropic", err0?.error.code === "model_unavailable" && /no access to Anthropic/.test(err0.error.message), err0?.error.message);
+  check("setting one: says Searchable has no access to Anthropic", err0?.error.code === "model_unavailable" && /no access to Anthropic/.test(err0.error.message), err0?.error.message);
   check("setting one: no local run", (await execRows()) === before);
   settings = { ...settings, engine: "auto" };
-  if (savedEnv !== undefined) process.env.SEARCH_LOCAL_ENGINE = savedEnv;
+  if (savedEnv !== undefined) process.env.SEARCHABLE_LOCAL_ENGINE = savedEnv;
 
-  process.env.SEARCH_LOCAL_ENGINE = "off"; redetectLocalEngine();
+  process.env.SEARCHABLE_LOCAL_ENGINE = "off"; redetectLocalEngine();
   let evs = await ask("Where does the Globex renewal stand?");
   let err = evs.find((e) => e.type === "error") as Extract<ChatEvent, { type: "error" }> | undefined;
   check("off: says Claude Code or Codex, or Anthropic", err?.error.code === "model_unavailable" && /Claude Code or Codex/.test(err.error.message), err?.error.message);
-  delete process.env.SEARCH_LOCAL_ENGINE;
+  delete process.env.SEARCHABLE_LOCAL_ENGINE;
 
-  process.env.SEARCH_HOSTED = "1"; redetectLocalEngine();
+  process.env.SEARCHABLE_HOSTED = "1"; redetectLocalEngine();
   check("hosted: engine is one", (await engineStatus({ engine: "claude-code" })).engine === "one");
   evs = await ask("Where does the Globex renewal stand?");
   err = evs.find((e) => e.type === "error") as Extract<ChatEvent, { type: "error" }> | undefined;
   check("hosted: says it needs access to Anthropic", err?.error.message === "The assistant needs access to Anthropic. Connect it in One, then ask again.", err?.error.message);
-  delete process.env.SEARCH_HOSTED;
+  delete process.env.SEARCHABLE_HOSTED;
 } finally {
   await b.done();
 }

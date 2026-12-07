@@ -110,23 +110,23 @@ export function ConnectSetup() {
     <div className="flex h-full flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-2 px-5">
         <Logo size={18} />
-        <span className="text-13 font-semibold tracking-tight">Search</span>
+        <span className="text-13 font-semibold tracking-tight">Searchable</span>
         <span className="text-13 text-muted-foreground">/ Turn on sign-in</span>
       </header>
       <main className="flex min-h-0 flex-1 justify-center overflow-y-auto px-5 py-8">
         <div className="slide-up flex w-full max-w-[720px] flex-col gap-6">
           <div className="flex flex-col gap-2">
             <Link to="/start" className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3" /> Back</Link>
-            <h1 className="text-xl font-semibold tracking-tight">Turn on sign-in for your Search</h1>
+            <h1 className="text-xl font-display font-normal tracking-[-0.01em]">Turn on sign-in for your Searchable</h1>
             <p className="max-w-[620px] text-13 text-muted-foreground" data-testid="setup-lead">
-              People sign in to this Search with One and pick the tools it may read. Your AI agent can do most of this: ask it to run <code className="rounded bg-muted px-1 font-mono text-xs">pnpm connect</code>. You approve once in One and paste two values. They go to {s ? where : "this computer"}, never to a file in this project, and this page never shows them again.
+              People sign in to this Searchable with One and pick the tools it may read. Your AI agent can do most of this: ask it to run <code className="rounded bg-muted px-1 font-mono text-xs">pnpm connect</code>. You approve once in One and paste two values. They go to {s ? where : "this computer"}, never to a file in this project, and this page never shows them again.
             </p>
           </div>
 
           {q.isError && <LoadError what="Sign-in setup" error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} className="rounded-lg border border-border bg-card" />}
           {!s && !q.isError && <Skeleton className="h-72 w-full rounded-lg" />}
           {s && !s.available && (
-            <p className="rounded-lg border border-border bg-card p-4 text-13 text-muted-foreground" data-testid="setup-unavailable">This page works on the computer that runs Search. A hosted Search reads its sign-in settings from the host.</p>
+            <p className="rounded-lg border border-border bg-card p-4 text-13 text-muted-foreground" data-testid="setup-unavailable">This page works on the computer that runs Searchable. A hosted Searchable reads its sign-in settings from the host.</p>
           )}
           {s?.available && (
             <>
@@ -136,7 +136,7 @@ export function ConnectSetup() {
                   {!idSaved && !manual && <CreateCard s={s} busy={creating} onCreate={() => void create()} />}
                 </Track>
                 <Track n={2} done={secretsSaved} active={idSaved && !secretsSaved} title="Paste the client secret and the Connect key" sub="One shows both once, on the page where you approved. Copy them from there." />
-                <Track n={3} done={false} active={s.configured} title="Sign in" sub="Pick the tools Search may read. It starts reading at once." />
+                <Track n={3} done={false} active={s.configured} title="Sign in" sub="Pick the tools Searchable may read. It starts reading at once." />
               </ol>
               {(idSaved || manual || s.configured) && (
                 <form className="flex flex-col self-stretch rounded-lg border border-border bg-card" autoComplete="off" data-testid="setup-form" onSubmit={(e) => { e.preventDefault(); if (typed.length && !invalid) void save(); }}>
@@ -195,7 +195,7 @@ function Status({ s, onOpen }: { s: ConnectSetupResponse; onOpen: () => void }) 
     return (
       <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3" data-testid="setup-status">
         <span className="flex size-6 items-center justify-center rounded-full bg-success-text/12 text-success-text"><Check className="size-3.5 stroke-[2.5]" /></span>
-        <span className="flex-1 text-13"><span className="font-medium">Sign in with One is on.</span> <span className="text-muted-foreground">Search uses this app for every sign-in on this computer.</span></span>
+        <span className="flex-1 text-13"><span className="font-medium">Sign in with One is on.</span> <span className="text-muted-foreground">Searchable uses this app for every sign-in on this computer.</span></span>
         <Button variant="primary" trailing={<ArrowRight className="size-3.5" />} onClick={onOpen}>Sign in</Button>
       </div>
     );
@@ -236,7 +236,7 @@ function CreateCard({ s, busy, onCreate }: { s: ConnectSetupResponse; busy: bool
         {st === "waiting" ? (
           <>
             <p className="flex items-center gap-2 text-13 font-medium"><Spinner /> Waiting for you to approve in One <Elapsed /></p>
-            <p className="text-xs text-muted-foreground">Open the link, check how Search will look to people signing in, and approve. This page ticks the step by itself. The link stays open for 10 minutes; after that, press Create again.</p>
+            <p className="text-xs text-muted-foreground">Open the link, check how Searchable will look to people signing in, and approve. This page ticks the step by itself. The link stays open for 10 minutes; after that, press Create again.</p>
             {s.create.approvalUrl && <ApprovalLink url={s.create.approvalUrl} />}
           </>
         ) : st === "approved" ? (
@@ -257,8 +257,8 @@ function CreateCard({ s, busy, onCreate }: { s: ConnectSetupResponse; busy: bool
               {hasApp
                 ? s.create.askChanged
                   ? "Update it once. After that it asks for every tool you connect, so adding a source never needs another update."
-                  : "It asks for every tool you connect, and you pick what Search may read. Adding a source never changes it."
-                : "Press Create and approve it on the page One opens. People who sign in see every tool they have and pick what Search may read."}
+                  : "It asks for every tool you connect, and you pick what Searchable may read. Adding a source never changes it."
+                : "Press Create and approve it on the page One opens. People who sign in see every tool they have and pick what Searchable may read."}
             </p>
           </>
         )}

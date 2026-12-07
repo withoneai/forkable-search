@@ -2,13 +2,13 @@
 // A tmp .env holds what `one connect create` writes (client id, redirect URI,
 // permission set, the two secrets empty); the client secret and Connect key are
 // pasted on /setup/connect into a tmp store (file mode, never the Keychain,
-// never ~/.search). Ids from .env win, secrets from the store fill in, and
+// never ~/.searchable). Ids from .env win, secrets from the store fill in, and
 // Sign in with One turns on without a restart.
 //
-//   pnpm --filter @search/server smoke:connect
+//   pnpm --filter @searchable/server smoke:connect
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

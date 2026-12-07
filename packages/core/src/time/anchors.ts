@@ -64,7 +64,7 @@ export async function readAnchors(ctx: EngineCtx, userId: string, q: string, tz:
     const people = fullMatch.length ? fullMatch : ents;
     if (people.length !== 1) {
       return { masked: q, ops: [], anchor: { phrase, state: people.length ? "ambiguous" : "not_found", thing: null, choices: [],
-        note: people.length ? `"${name}" could be ${people.map((p) => p.name).join(" or ")}. Name the one you mean.` : `Search knows no one called "${name}", so "${phrase}" was not applied.` } };
+        note: people.length ? `"${name}" could be ${people.map((p) => p.name).join(" or ")}. Name the one you mean.` : `Searchable knows no one called "${name}", so "${phrase}" was not applied.` } };
     }
     const meets = await items(sql`0 as r`);
     const linked = new Set(((await ctx.db.execute(sql`select item_id from entity_links where entity_id = ${people[0]!.id}`)).rows as { item_id: string }[]).map((x) => x.item_id));
@@ -72,7 +72,7 @@ export async function readAnchors(ctx: EngineCtx, userId: string, q: string, tz:
       .map((m) => ({ id: m.id, kind: m.kind, title: m.title, ...momentOf(m), day: "", r: 1 }))
       .filter((c) => (which === "last" ? c.at <= nowMs : c.at > nowMs)).sort((a, b) => (which === "last" ? b.at - a.at : a.at - b.at));
     const c = cands[0];
-    if (!c) return { masked: q, ops: [], anchor: { phrase, state: "not_found", thing: null, choices: [], note: `Search found no ${which === "last" ? "earlier" : "coming"} meeting with ${people[0]!.name}, so "${phrase}" was not applied.` } };
+    if (!c) return { masked: q, ops: [], anchor: { phrase, state: "not_found", thing: null, choices: [], note: `Searchable found no ${which === "last" ? "earlier" : "coming"} meeting with ${people[0]!.name}, so "${phrase}" was not applied.` } };
     const thing = thingOf(c, tz, nowMs);
     return { masked: blank(q, pm.index, pm.index + pm[0].length), ops: opsFor(dir, c),
       anchor: { phrase, state: "resolved", thing, choices: [], note: `${dir.charAt(0).toUpperCase()}${dir.slice(1)} ${thing.title} (${thing.human}).` } };
@@ -106,7 +106,7 @@ export async function readAnchors(ctx: EngineCtx, userId: string, q: string, tz:
       if (!old || (old.kind !== "event" && c.kind === "event")) by.set(key, c);
     }
     let cands = [...by.values()].sort((a, b) => b.r - a.r);
-    if (!cands.length) return { masked: q, ops: [], anchor: { phrase, state: "not_found", thing: null, choices: [], note: `Search found no meeting, deal or task called "${text}", so "${phrase}" was not applied.` } };
+    if (!cands.length) return { masked: q, ops: [], anchor: { phrase, state: "not_found", thing: null, choices: [], note: `Searchable found no meeting, deal or task called "${text}", so "${phrase}" was not applied.` } };
     const top = cands[0]!.r;
     cands = cands.filter((c) => c.r >= top * 0.6);
     // "since" and "after" look back: a past thing when there is one
@@ -114,7 +114,7 @@ export async function readAnchors(ctx: EngineCtx, userId: string, q: string, tz:
     if (det === "last" || det === "next") {
       const pick = cands.filter((c) => (det === "last" ? c.at <= nowMs : c.at > nowMs)).sort((a, b) => (det === "last" ? b.at - a.at : a.at - b.at));
       cands = pick.slice(0, 1);
-      if (!cands.length) return { masked: q, ops: [], anchor: { phrase, state: "not_found", thing: null, choices: [], note: `Search found no ${det === "last" ? "earlier" : "coming"} "${text}", so "${phrase}" was not applied.` } };
+      if (!cands.length) return { masked: q, ops: [], anchor: { phrase, state: "not_found", thing: null, choices: [], note: `Searchable found no ${det === "last" ? "earlier" : "coming"} "${text}", so "${phrase}" was not applied.` } };
     }
     if (cands.length > 1) {
       const choices = cands.slice(0, 4).map((c) => ({ ...thingOf(c, tz, nowMs), filter: opsFor(dir, c).join(" ") }));

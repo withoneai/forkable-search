@@ -2,17 +2,17 @@
 // (signed in with One on a stubbed setup) indexes the very same Acme world as the sample, so every
 // name overlaps: search, people, the change feed, the timeline, sources and freshness, the review
 // queue, counts, an agent's MCP search and fetch, the embeddings, export and delete everything must
-// each answer with that person's own rows only. A tmp SEARCH_HOME, its own ports; no network.
+// each answer with that person's own rows only. A tmp SEARCHABLE_HOME, its own ports; no network.
 //
 //   SMOKE_PORT=52463 SMOKE_PG_PORT=55606 tsx scripts/smoke-apart.ts
 
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { and, eq } from "drizzle-orm";
-import { createSampleSources, dbSchema, runSource, type Db } from "@search/core";
+import { createSampleSources, dbSchema, runSource, type Db } from "@searchable/core";
 import { startServer } from "../src/node.js";
 import { sidKey } from "../src/session.js";
 import { issueAgentSignIn } from "../src/oauth.js";
@@ -134,8 +134,8 @@ try {
   check("the real person cannot open or sync a sample source", (await call("real", "GET", `/sources/${sSrc!.id}`)).status === 404 && (await call("real", "POST", `/sources/${sSrc!.id}/sync`, {})).status === 404);
 
   // ---- an agent of each reads only its own account
-  const realTok = (await issueAgentSignIn(deps, REAL, { agentId: "claude-code", clientName: "Search for Claude Code", resource: `${base}/mcp` })).tokens.access_token;
-  const sampleTok = (await issueAgentSignIn(deps, "usr_sample", { agentId: "cursor", clientName: "Search for Cursor", resource: `${base}/mcp` })).tokens.access_token;
+  const realTok = (await issueAgentSignIn(deps, REAL, { agentId: "claude-code", clientName: "Searchable for Claude Code", resource: `${base}/mcp` })).tokens.access_token;
+  const sampleTok = (await issueAgentSignIn(deps, "usr_sample", { agentId: "cursor", clientName: "Searchable for Cursor", resource: `${base}/mcp` })).tokens.access_token;
   for (const [who, tok] of [["real", realTok], ["sample", sampleTok]] as const) {
     const s = await mcp(tok, "search", { query: "globex renewal" });
     await onlyOwn("MCP search", who, s?.result);

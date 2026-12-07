@@ -1,6 +1,6 @@
 # Third-party notices
 
-Search is under the MIT License (see `LICENSE`). It ships with, or installs, the
+Searchable is under the MIT License (see `LICENSE`). It ships with, or installs, the
 third-party software below. Each keeps its own license. This file lists what you
 redistribute when you share or host a fork.
 
@@ -18,7 +18,7 @@ redistribute when you share or host a fork.
 
 ### Brand marks
 
-The Search mark and lockup in `ui/src/assets/brand/`, `ui/public/` and `site/` belong to
+The Searchable mark and lockup in `ui/src/assets/brand/`, `ui/public/` and `site/` belong to
 One Systems, Inc. The MIT License covers the code, not the right to use the marks as your
 own brand. Swap them for your own when you ship a fork under your name.
 
@@ -26,7 +26,7 @@ own brand. Swap them for your own when you ship a fork under your name.
 
 ### PostgreSQL 18.4 (embedded-postgres)
 
-- What: the PostgreSQL server binaries Search runs locally, from the
+- What: the PostgreSQL server binaries Searchable runs locally, from the
   `embedded-postgres` and `@embedded-postgres/<platform>` npm packages (version
   18.4.0-beta.17). The npm wrapper is MIT (Copyright (c) 2022 Lei Nelissen).
 - PostgreSQL itself is under the PostgreSQL License:

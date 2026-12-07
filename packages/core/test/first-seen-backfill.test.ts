@@ -58,7 +58,7 @@ describe("first seen for an index from before 0006", () => {
     assert.equal(await backfillFirstSeen(b.db), total);
     assert.equal(await n(sql`select count(*)::int as n from items where first_seen_at is null`), 0);
     assert.equal(await n(sql`select count(*)::int as n from items where user_id = ${DEMO_USER} and not first_seen_estimated`), 0);
-    // never before the source existed, never after when Search stored it
+    // never before the source existed, never after when Searchable stored it
     assert.equal(await n(sql`select count(*)::int as n from items i join sources s on s.id = i.source_id where i.user_id = ${DEMO_USER} and i.first_seen_at < s.created_at`), 0);
     assert.equal(await n(sql`select count(*)::int as n from items i where i.user_id = ${DEMO_USER} and i.first_seen_at > i.indexed_at`), 0);
     // a record the source dates before its first good update: seen by the end of that update

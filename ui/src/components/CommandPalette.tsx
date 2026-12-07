@@ -71,7 +71,7 @@ export function CommandPalette({ open, onClose, onToggleTheme, onCheatsheet }: {
       { id: "a-int", group: "Actions", label: "Go to Sources", icon: <ArrowRight />, keys: "G I", run: () => nav("/settings/integrations") },
       { id: "a-access", group: "Actions", label: "Go to Access", icon: <ShieldCheck />, keys: "G A", run: () => nav("/access") },
       // the Agents screen, found by the words people use for it
-      { id: "a-agents", group: "Actions", label: "Use Search in your AI app", detail: "Claude, Codex, Cursor", keywords: "connect claude agent agents ai app codex cursor desktop mcp chat", icon: <Bot />, run: () => nav("/settings/agents") },
+      { id: "a-agents", group: "Actions", label: "Use Searchable in your AI app", detail: "Claude, Codex, Cursor", keywords: "connect claude agent agents ai app codex cursor desktop mcp chat", icon: <Bot />, run: () => nav("/settings/agents") },
       { id: "a-settings", group: "Actions", label: "Go to Settings", icon: <Settings />, keys: "G ,", run: () => nav("/settings/general") },
       { id: "a-theme", group: "Actions", label: "Toggle dark mode", icon: <Moon />, run: onToggleTheme },
       { id: "a-keys", group: "Actions", label: "Keyboard shortcuts", icon: <Keyboard />, keys: "?", run: onCheatsheet },

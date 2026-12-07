@@ -6,12 +6,12 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { watchRealHome } from "../../packages/core/src/real-home-guard.mjs";
-// fails the run loudly if it touched the real ~/.search; sets SEARCH_SMOKE=1 for every child
+// fails the run loudly if it touched the real ~/.search; sets SEARCHABLE_SMOKE=1 for every child
 watchRealHome("smoke-launch.mjs");
 
 const base = process.env.SMOKE_URL;
-if (!base) { console.error("Set SMOKE_URL to a Search UI on its own port (not 5680)."); process.exit(2); }
-if (/:(5680|52289)(\/|$)/.test(base) && process.env.SEARCH_LIVE_OK !== "1") { console.error(`Refusing ${base}: the owner's running copy.`); process.exit(2); }
+if (!base) { console.error("Set SMOKE_URL to a Searchable UI on its own port (not 5680)."); process.exit(2); }
+if (/:(5680|52289)(\/|$)/.test(base) && process.env.SEARCHABLE_LIVE_OK !== "1") { console.error(`Refusing ${base}: the owner's running copy.`); process.exit(2); }
 const SHOTS = process.env.SMOKE_SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const mod = process.platform === "darwin" ? "Meta" : "Control";
@@ -87,7 +87,7 @@ check("B-02/B-38 server stops mid-session: banner, plain words, no stale preview
   await box.fill("priya"); await box.press("Enter");
   await page.getByTestId("offline-banner").waitFor({ timeout: 10000 });
   await noRaw(page);
-  expect(/Can't reach Search/.test(await page.getByTestId("indexing-chip").innerText()), "footer still says healthy");
+  expect(/Can't reach Searchable/.test(await page.getByTestId("indexing-chip").innerText()), "footer still says healthy");
   expect(!(await page.locator("[data-testid=preview]").count()), "preview of the old search still shown");
   await shots(page, "b02-offline-midsession", scheme);
   await c.unroute("**/api/**");

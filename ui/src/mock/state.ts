@@ -50,9 +50,9 @@ export const sources = new Map<string, MockSourceState>();
 SOURCES.forEach((d, i) => {
   const h = healthy(d, i);
   if (d.platform === "slack") {
-    Object.assign(h, { status: "rate_limited", retryAt: iso(6 * min), nextRunAt: iso(6 * min), lastError: { code: "rate_limited", message: "Slack is rate limiting Search. It allows one history call a minute for this app.", at: iso(-2 * min), httpStatus: 429 } });
+    Object.assign(h, { status: "rate_limited", retryAt: iso(6 * min), nextRunAt: iso(6 * min), lastError: { code: "rate_limited", message: "Slack is rate limiting Searchable. It allows one history call a minute for this app.", at: iso(-2 * min), httpStatus: 429 } });
   }
-  if (d.platform === "teams") Object.assign(h, { failed24h: 2, status: "degraded", lastError: { code: "blocked_by_grant", message: "Search has no access to Teams channel messages. Allow it in One, or leave channel messages off.", at: iso(-40 * min), httpStatus: 403 } });
+  if (d.platform === "teams") Object.assign(h, { failed24h: 2, status: "degraded", lastError: { code: "blocked_by_grant", message: "Searchable has no access to Teams channel messages. Allow it in One, or leave channel messages off.", at: iso(-40 * min), httpStatus: 403 } });
   sources.set(d.id, { def: d, health: h, paused: false, scheduleEvery: d.platform === "slack" ? "15m" : d.kind === "event" ? "5m" : "15m", settings: settingsFor(d), extraItems: 0, origin: "builtin" });
 });
 
@@ -141,11 +141,11 @@ export const ledger: LedgerRow[] = [
   L(4, { platform: "hubspot", action: "Search deals", actionId: "conn_mod_def::hubspot::crm.deals.search", method: "POST", path: "/crm/v3/objects/deals/search", summary: "+1 updated", sentence: "Indexed 4 HubSpot deals", ms: 310 }),
   L(4, { platform: "gmail", action: "Get threads", actionId: "conn_mod_def::gmail::get-threads", path: "/gmail/v1/users/me/threads", summary: "+2 new, 3 updated", sentence: "Indexed 29 Gmail threads", ms: 880 }),
   L(5, { platform: "typesafe", action: "Ask System One", actionId: "conn_mod_def::typesafe::systemone", actor: "classifier", method: "POST", path: "/v1/judge", summary: "8 items judged", sentence: "Jev sorted 8 new items into lanes", ms: 640 }),
-  L(6, { platform: "slack", action: "Conversation history", actionId: "conn_mod_def::slack::conversations.history", path: "/conversations.history", status: 429, ok: false, summary: "Rate limited, retrying at the next window", sentence: "Slack asked Search to slow down", ms: 95 }),
+  L(6, { platform: "slack", action: "Conversation history", actionId: "conn_mod_def::slack::conversations.history", path: "/conversations.history", status: 429, ok: false, summary: "Rate limited, retrying at the next window", sentence: "Slack asked Searchable to slow down", ms: 95 }),
   L(9, { platform: "google-calendar", action: "List events", actionId: "conn_mod_def::google-calendar::events.list", path: "/calendars/primary/events", summary: "no change", sentence: "Checked Google Calendar for changes", ms: 210 }),
   L(11, { platform: "linear", action: "GraphQL issues", actionId: "conn_mod_def::linear::graphql", method: "POST", path: "/graphql", summary: "+1 updated", sentence: "Indexed 6 Linear issues", ms: 330 }),
   L(14, { platform: "notion", action: "Search", actionId: "conn_mod_def::notion::search", method: "POST", path: "/v1/search", summary: "+1 updated", sentence: "Indexed 4 Notion pages", ms: 520 }),
-  L(40, { platform: "teams", action: "List channel messages", actionId: "conn_mod_def::teams::channels.messages.list", path: "/teams/{id}/channels/{id}/messages", status: 403, ok: false, blockedByGrant: true, refusal: "grant", summary: "No access", sentence: "Search has no access to Teams channel messages", ms: 12 }),
+  L(40, { platform: "teams", action: "List channel messages", actionId: "conn_mod_def::teams::channels.messages.list", path: "/teams/{id}/channels/{id}/messages", status: 403, ok: false, blockedByGrant: true, refusal: "grant", summary: "No access", sentence: "Searchable has no access to Teams channel messages", ms: 12 }),
   L(62, { platform: "openai", action: "Create embeddings", actionId: "conn_mod_def::openai::embeddings", actor: "embedder", method: "POST", path: "/v1/embeddings", summary: "The sample, words only", sentence: "Read 48 pieces for meaning with the sample", ms: 4, mode: "fixture" }),
 ];
 

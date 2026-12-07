@@ -84,7 +84,7 @@ export async function runDemo(deps: DemoDeps, out: (line: string) => void): Prom
   const qWant = (q: string): number | undefined => { const v = expect.queries?.[q]; return typeof v === "number" ? v : v?.results; };
   const qTop = (q: string): string[] | undefined => { const v = expect.queries?.[q]; return (typeof v === "object" ? v?.top : undefined) ?? expect.queryDetails?.[q]?.top; };
 
-  out("Search · keyless demo · Acme Inc sample");
+  out("Searchable · keyless demo · Acme Inc sample");
   const pg = deps.database.kind === "embedded" ? `embedded Postgres ${deps.database.version} on ${deps.database.port}` : `external Postgres ${deps.database.version}`;
   out(`Database   ${pg} · ${deps.capability.mode === "hybrid" ? `hybrid (pgvector ${deps.capability.pgvector})` : `keyword-only (${deps.capability.reason ?? "no pgvector"})`}`);
   out(`Embedder   ${LOCAL_LABEL} · ${LOCAL_MODEL}${deps.capability.mode === "hybrid" ? "" : " · not used, semantic search is off"}`);
@@ -221,7 +221,7 @@ export async function runDemo(deps: DemoDeps, out: (line: string) => void): Prom
   if (rr.reranked && r1.results.slice(0, 10).map((r) => r.id).join(",") === before) fail(`Search "${q1}"`, "rerank did not change the order");
   const want1 = qTop(q1)?.[0];
   if (want1 && !r1.results[0]?.title.includes(want1)) fail(`Search "${q1}"`, `expected "${want1}" first, got "${r1.results[0]?.title}"`);
-  if (process.env.SEARCH_DEMO_DEBUG) {
+  if (process.env.SEARCHABLE_DEMO_DEBUG) {
     const refs = new Map(((await db.execute(sql`select id, platform || ':' || external_id as ref from items where user_id = ${DEMO_USER}`)).rows as { id: string; ref: string }[]).map((x) => [x.id, x.ref]));
     const rrf = new Map(rr.order.length ? (await hybridSearch(ctx, DEMO_USER, { q: q1, limit: 30 })).results.map((x, i) => [x.id, i + 1]) : []);
     for (const [i, r] of r1.results.entries()) out(`    ${i + 1} (rrf ${rrf.get(r.id) ?? "-"}) ${refs.get(r.id)} ${r.title}`);
@@ -257,12 +257,12 @@ export async function runDemo(deps: DemoDeps, out: (line: string) => void): Prom
   if ((expect.ask?.citations ?? 0) && citations.length !== expect.ask!.citations) fail("Ask", `expected ${expect.ask!.citations} citations, got ${citations.length}`);
   out("");
 
-  // access receipt: the write Search was never granted
+  // access receipt: the write Searchable was never granted
   const row = await one.attempt({ db, userId: DEMO_USER, actor: "user", mode: "fixture", oneConnect: null, transport }, {
     platform: RECEIPT_ACTION.platform, action: "delete", level: "write", actionId: RECEIPT_ACTION.actionId, method: RECEIPT_ACTION.method,
-    path: RECEIPT_ACTION.path, pathParams: { userId: "me", id: "sample" }, summary: "Show that Search cannot delete mail",
+    path: RECEIPT_ACTION.path, pathParams: { userId: "me", id: "sample" }, summary: "Show that Searchable cannot delete mail",
   });
-  out(`Access   Search reads only. ${row.sentence}`);
+  out(`Access   Searchable reads only. ${row.sentence}`);
   if (!row.blockedByGrant) fail("Access", "the delete was not declined");
   if (!deps.forkable) out("Next: pnpm dev, then open http://localhost:5680");
   if (failures.length) { out(""); out(`${failures.length} check${failures.length === 1 ? "" : "s"} failed:`); for (const f of failures) out(`  ${f}`); }

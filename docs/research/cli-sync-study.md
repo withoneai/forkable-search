@@ -1,4 +1,4 @@
-# One CLI sync study, and a profile format for Search
+# One CLI sync study, and a profile format for Searchable
 
 Date: 2026-10-29. Source read: the One CLI repo, `src/lib/memory/sync/`
 (every file listed in the brief, plus `mem-writer.ts`, `hooks.ts`, `db.ts`,

@@ -1,28 +1,28 @@
 // Where each coding agent keeps its MCP config, and safe edits to those files.
 //
 // Every path here comes from one place, agentPaths(), so a test points all of them
-// at a temp folder with SEARCH_AGENT_HOME. Under it, CLAUDE_CONFIG_DIR and
+// at a temp folder with SEARCHABLE_AGENT_HOME. Under it, CLAUDE_CONFIG_DIR and
 // CODEX_HOME are honored only when they sit inside that folder (a shell that sets
 // them to the real ones cannot leak through), and binaries are looked up on PATH
 // only. Without it, an inherited CLAUDE_CONFIG_DIR or CODEX_HOME is ignored: a
-// Search started from inside another agent (a coding session that sets its own
+// Searchable started from inside another agent (a coding session that sets its own
 // config dir) would otherwise add itself to that session's private settings, and
 // the person's own Claude Code or Codex would never see it (audit A-02). A person
-// who really keeps their config elsewhere says so with SEARCH_CLAUDE_CONFIG_DIR or
-// SEARCH_CODEX_HOME. Under SEARCH_SMOKE=1 every read and write must sit inside
-// SEARCH_AGENT_HOME, or it throws.
+// who really keeps their config elsewhere says so with SEARCHABLE_CLAUDE_CONFIG_DIR or
+// SEARCHABLE_CODEX_HOME. Under SEARCHABLE_SMOKE=1 every read and write must sit inside
+// SEARCHABLE_AGENT_HOME, or it throws.
 //
 // JSON edits keep everything else in the file, write to a temp file and rename it
-// (atomic), copy the old file to SEARCH_HOME/backups/agents first, and do nothing
+// (atomic), copy the old file to SEARCHABLE_HOME/backups/agents first, and do nothing
 // when the file already says what we want (idempotent).
 
-import { assertHomeAllowed } from "@search/core/home";
+import { assertHomeAllowed } from "@searchable/core/home";
 import { accessSync, chmodSync, closeSync, constants, copyFileSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 export interface AgentPaths {
-  /** The home every agent path hangs off: SEARCH_AGENT_HOME, else the real home. */
+  /** The home every agent path hangs off: SEARCHABLE_AGENT_HOME, else the real home. */
   home: string;
   overridden: boolean;
   /** CLAUDE_CONFIG_DIR to pass to `claude`, or null to leave it unset. */
@@ -57,8 +57,8 @@ const inside = (p: string, dir: string) => {
 };
 
 export function agentPaths(env: NodeJS.ProcessEnv = process.env): AgentPaths {
-  const override = env.SEARCH_AGENT_HOME?.trim();
-  if (env.SEARCH_SMOKE === "1" && !override) throw new Error("A test reached the agent config code without SEARCH_AGENT_HOME. Set it to a temp folder.");
+  const override = env.SEARCHABLE_AGENT_HOME?.trim();
+  if (env.SEARCHABLE_SMOKE === "1" && !override) throw new Error("A test reached the agent config code without SEARCHABLE_AGENT_HOME. Set it to a temp folder.");
   const home = path.resolve(override || os.homedir());
   const overridden = !!override;
   const keep = (v: string | undefined) => {
@@ -69,8 +69,8 @@ export function agentPaths(env: NodeJS.ProcessEnv = process.env): AgentPaths {
   };
   // Outside a temp agent home, only an explicit SEARCH_* setting moves an agent's config (A-02).
   const explicit = (v: string | undefined) => { const t = v?.trim(); return t ? path.resolve(t.startsWith("~/") ? path.join(home, t.slice(2)) : t) : null; };
-  const claudeConfigDir = overridden ? keep(env.CLAUDE_CONFIG_DIR) ?? path.join(home, ".claude") : explicit(env.SEARCH_CLAUDE_CONFIG_DIR);
-  const codexHome = overridden ? keep(env.CODEX_HOME) ?? path.join(home, ".codex") : explicit(env.SEARCH_CODEX_HOME);
+  const claudeConfigDir = overridden ? keep(env.CLAUDE_CONFIG_DIR) ?? path.join(home, ".claude") : explicit(env.SEARCHABLE_CLAUDE_CONFIG_DIR);
+  const codexHome = overridden ? keep(env.CODEX_HOME) ?? path.join(home, ".codex") : explicit(env.SEARCHABLE_CODEX_HOME);
   const ignored: AgentPaths["ignored"] = [];
   if (!overridden) {
     for (const name of ["CLAUDE_CONFIG_DIR", "CODEX_HOME"] as const) {
@@ -82,9 +82,9 @@ export function agentPaths(env: NodeJS.ProcessEnv = process.env): AgentPaths {
   const desktopDir = process.platform === "darwin" ? path.join(home, "Library", "Application Support", "Claude")
     : process.platform === "win32" ? path.join(overridden ? path.join(home, "AppData", "Roaming") : (env.APPDATA ?? path.join(home, "AppData", "Roaming")), "Claude")
     : path.join(home, ".config", "Claude");
-  // Where an app is installed is only ever READ, so a temp agent home (SEARCH_AGENT_HOME)
-  // still sees the real apps; only a test run (SEARCH_SMOKE) stays inside its temp home.
-  const hermetic = overridden && env.SEARCH_SMOKE === "1";
+  // Where an app is installed is only ever READ, so a temp agent home (SEARCHABLE_AGENT_HOME)
+  // still sees the real apps; only a test run (SEARCHABLE_SMOKE) stays inside its temp home.
+  const hermetic = overridden && env.SEARCHABLE_SMOKE === "1";
   const realHome = os.homedir();
   const apps = (name: string) => {
     if (process.platform === "win32") {
@@ -114,8 +114,8 @@ export function agentPaths(env: NodeJS.ProcessEnv = process.env): AgentPaths {
 
 /** Throws when a test is about to touch a file outside its temp agent home. */
 export function assertSafe(p: AgentPaths, file: string): void {
-  if (process.env.SEARCH_SMOKE !== "1") return;
-  if (!p.overridden || !inside(file, p.home)) throw new Error(`A test tried to touch ${file}, outside SEARCH_AGENT_HOME.`);
+  if (process.env.SEARCHABLE_SMOKE !== "1") return;
+  if (!p.overridden || !inside(file, p.home)) throw new Error(`A test tried to touch ${file}, outside SEARCHABLE_AGENT_HOME.`);
 }
 
 /** The environment a spawned agent CLI gets: its config dir pinned, and HOME too under an override. */
@@ -156,13 +156,13 @@ export function readJsonFile(p: AgentPaths, file: string): JsonFile {
   if (!raw.trim()) return { exists: true, data: {}, mode, bom, empty: true };
   let data: unknown;
   try { data = JSON.parse(raw); } catch {
-    throw new ConfigError(`${file} is not valid JSON, so Search left it alone. Fix it or move it aside, then try again.`, "invalid_config");
+    throw new ConfigError(`${file} is not valid JSON, so Searchable left it alone. Fix it or move it aside, then try again.`, "invalid_config");
   }
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new ConfigError(`${file} does not hold a JSON object, so Search left it alone.`, "invalid_config");
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new ConfigError(`${file} does not hold a JSON object, so Searchable left it alone.`, "invalid_config");
   return { exists: true, data: data as Record<string, unknown>, mode, bom, empty: false };
 }
 
-/** Refuses a config the person made read-only: Search never forces a write. */
+/** Refuses a config the person made read-only: Searchable never forces a write. */
 export function assertWritable(p: AgentPaths, file: string): void {
   assertSafe(p, file);
   if (!existsSync(file)) return;
@@ -170,7 +170,7 @@ export function assertWritable(p: AgentPaths, file: string): void {
   let ok = true;
   try { accessSync(target, constants.W_OK); } catch { ok = false; }
   if (process.platform !== "win32" && (statSync(target).mode & 0o200) === 0) ok = false;
-  if (!ok) throw new ConfigError(`${file} is read-only, so Search left it alone. Make it writable, or add Search by hand.`, "read_only");
+  if (!ok) throw new ConfigError(`${file} is read-only, so Searchable left it alone. Make it writable, or add Searchable by hand.`, "read_only");
 }
 
 /** The file a path really names: a symlink's final target (written through, never replaced). */
@@ -181,7 +181,7 @@ export function realTarget(file: string): string {
   return file;
 }
 
-/** Copies a file into SEARCH_HOME/backups/agents (newest 10 per label kept). Returns the copy's path. */
+/** Copies a file into SEARCHABLE_HOME/backups/agents (newest 10 per label kept). Returns the copy's path. */
 export function backupFile(p: AgentPaths, file: string, searchHome: string, label: string): string | null {
   assertSafe(p, file);
   if (!existsSync(file)) return null;

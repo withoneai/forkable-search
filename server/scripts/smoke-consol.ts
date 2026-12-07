@@ -2,14 +2,14 @@
 // token, so it runs the whole MCP auth dance itself (401, protected resource
 // metadata, AS metadata, DCR as a public client, /authorize with PKCE, token).
 // The "browser" step picks "Use the Acme sample" on the consent page. Then it lists
-// the five tools and runs each on the sample. Tmp SEARCH_HOME, own ports.
+// the five tools and runs each on the sample. Tmp SEARCHABLE_HOME, own ports.
 //
-//   pnpm --filter @search/server smoke:mcp
+//   pnpm --filter @searchable/server smoke:mcp
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
 // Consolidation over MCP and REST on the Acme sample (audit C): one row per person, deals with
 // their company, the Teams-only Mia as a possible match, raw lists every record. Own ports.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

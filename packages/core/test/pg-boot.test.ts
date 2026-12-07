@@ -11,7 +11,7 @@ import { bootDatabase, bundledPgMajor, liveEmbedded, PostgresStartError, tunedFl
 import { newerVersion } from "../src/db/client.js";
 
 const homes: string[] = [];
-const home = () => { const h = mkdtempSync(join(process.env.SEARCH_TEST_HOME ?? tmpdir(), "pgboot-")); homes.push(h); return h; };
+const home = () => { const h = mkdtempSync(join(process.env.SEARCHABLE_TEST_HOME ?? tmpdir(), "pgboot-")); homes.push(h); return h; };
 
 describe("embedded Postgres boot (E-12, E-13, E-14, E-22)", () => {
   after(() => { for (const h of homes) rmSync(h, { recursive: true, force: true }); });
@@ -24,8 +24,8 @@ describe("embedded Postgres boot (E-12, E-13, E-14, E-22)", () => {
     writeFileSync(join(h, "db", "PG_VERSION"), `${want! - 1}\n`);
     await assert.rejects(bootDatabase({ home: h, pgPort: 55690, forceKeyword: true }), (e: unknown) => {
       assert.ok(e instanceof PostgresStartError);
-      assert.match(e.message, new RegExp(`made by Postgres ${want! - 1}, and this Search ships Postgres ${want}`));
-      assert.match(e.message, /search export/);
+      assert.match(e.message, new RegExp(`made by Postgres ${want! - 1}, and this Searchable ships Postgres ${want}`));
+      assert.match(e.message, /searchable export/);
       assert.match(e.message, /move the folder aside/);
       return true;
     });

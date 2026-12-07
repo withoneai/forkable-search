@@ -1,5 +1,5 @@
 // The named times of one item (audit D, LAUNCH-CONTRACT): which time matters for its type,
-// what it means (`kind`), every other time Search knows, and whether it is still ahead.
+// what it means (`kind`), every other time Searchable knows, and whether it is still ahead.
 // Browser-safe, no I/O: the caller passes the row, the reader's zone and now.
 
 import type { ItemFacets, ItemKind } from "../contract.js";

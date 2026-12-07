@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// pnpm connect: turn on Sign in with One for Search. It walks you through it:
+// pnpm connect: turn on Sign in with One for Searchable. It walks you through it:
 // installs the One CLI into this project if you don't have it (after
-// asking), logs you in, makes (or updates) Search's Connect app from
+// asking), logs you in, makes (or updates) Searchable's Connect app from
 // one.connect.ts, which you approve in the browser, then sends you to
-// Search's setup screen for the two secrets the approval page shows once.
+// Searchable's setup screen for the two secrets the approval page shows once.
 // The setup screen keeps them in your macOS Keychain. They never pass
 // through here. create-forkable runs this right after a fork.
 //
@@ -20,7 +20,7 @@ import { approveApp, bold, nodeSatisfies, prepareOne, runMain, say } from "./one
 import { serverPort, uiPort } from "./ports.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const APP_NAME = "Search";
+const APP_NAME = "Searchable";
 const SETUP_URL = `http://localhost:${uiPort()}/setup/connect`;
 const HEALTH_URL = `http://127.0.0.1:${serverPort()}/api/health`;
 
@@ -36,18 +36,18 @@ function openSetup() {
   spawn(opener, [SETUP_URL], { stdio: "ignore", detached: true, shell: process.platform === "win32" }).on("error", () => {}).unref();
 }
 
-// ---- step 4: the two secrets, on Search's setup screen ----------------------
+// ---- step 4: the two secrets, on Searchable's setup screen ----------------------
 
 async function pasteOnSetupScreen() {
   say("");
-  say(bold("4  Paste the two secrets on Search's setup screen"));
+  say(bold("4  Paste the two secrets on Searchable's setup screen"));
   say("   The approval page showed a client secret and a Connect key, once.");
   say(`   Paste both at ${SETUP_URL}`);
-  say("   Search keeps them in your macOS Keychain. Never paste them in a chat.");
+  say("   Searchable keeps them in your macOS Keychain. Never paste them in a chat.");
   const up = await fetch(HEALTH_URL).then((r) => r.ok, () => false);
   if (!up) {
     say("");
-    say(`   Start Search first with ${bold("pnpm dev")}, then open that page.`);
+    say(`   Start Searchable first with ${bold("pnpm dev")}, then open that page.`);
     return;
   }
   if (noOpen) return;
@@ -58,8 +58,8 @@ async function pasteOnSetupScreen() {
 // ---- main ------------------------------------------------------------------
 
 // one.connect.ts asks for everything (ask: "everything"), so there is no per-tool list
-// to print: each person picks what Search may use when they sign in.
-const ask = "every tool they have connected in One. Each person picks what Search may use and can narrow it, and Search only reads";
+// to print: each person picks what Searchable may use when they sign in.
+const ask = "every tool they have connected in One. Each person picks what Searchable may use and can narrow it, and Searchable only reads";
 
 // The One CLI's own Node range (it refuses anything else). The demo and the app run on
 // Node 22.12 or later; only this step needs the newer Node.
@@ -76,7 +76,7 @@ runMain(async () => {
     ask,
     root: ROOT,
     appName: APP_NAME,
-    lastStep: "Paste the two secrets it shows you on Search's setup screen (kept in your Keychain)",
+    lastStep: "Paste the two secrets it shows you on Searchable's setup screen (kept in your Keychain)",
     onboarding: flag("--onboarding"),
     yes: flag("--yes") || flag("-y"),
   });

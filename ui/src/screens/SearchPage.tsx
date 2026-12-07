@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/Input";
 import { COPY, meaningOffReason, meaningWaiting, MEANING_DB_REASON } from "@/lib/copy";
 import { GettingStarted } from "@/components/onboarding/GettingStarted";
 import { ComingUp } from "@/components/onboarding/ComingUp";
+import { HomeShapes } from "@/components/Shapes";
 import { NothingShared } from "@/components/onboarding/NothingShared";
 import { markDone, noteBaseline } from "@/lib/onboarding";
 import { STATUS_WORD } from "@/lib/copy";
@@ -93,8 +94,9 @@ function Home({ box, onCommit, onAsk }: { box: React.RefObject<SearchBoxHandle |
   }, [recent.data]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[640px] flex-col gap-6 px-6 pb-16 pt-[14vh]">
+    <div className="@container relative min-h-0 flex-1 overflow-y-auto">
+      <HomeShapes />
+      <div className="relative mx-auto flex w-full max-w-[640px] flex-col gap-6 px-6 pb-16 pt-[14vh]">
         <div className="slide-up flex flex-col gap-2">
           <SearchBox ref={box} value="" onCommit={onCommit} onAsk={onAsk} size="home" autoFocus
             />
@@ -120,13 +122,13 @@ function Home({ box, onCommit, onAsk }: { box: React.RefObject<SearchBoxHandle |
             <Spinner />
             <div className="flex flex-col gap-0.5">
               <p className="text-13 font-semibold">Getting your tools ready</p>
-              <p className="text-xs text-muted-foreground">You're signed in. Search is setting up each tool you shared and starts reading at once. This takes a few seconds.</p>
+              <p className="text-xs text-muted-foreground">You're signed in. Searchable is setting up each tool you shared and starts reading at once. This takes a few seconds.</p>
             </div>
           </div>
         ) : list.length === 0 && sources.data ? (
           me.data?.user && !me.data.user.isSample ? <NothingShared /> : (
           <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border-strong p-5">
-            <p className="text-13">Search reads the tools you connect. Add one to start.</p>
+            <p className="text-13">Searchable reads the tools you connect. Add one to start.</p>
             <div className="flex flex-wrap gap-2">
               {["gmail", "hubspot", "slack", "notion", "linear", "google-calendar"].map((p) => (
                 <Link key={p} to="/settings/integrations/new" className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2.5 text-xs transition-colors hover:bg-card-hover"><SourceLogo platform={p} size={14} />{platformName(p)}</Link>

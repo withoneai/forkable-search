@@ -267,7 +267,7 @@ export async function resolveItemEntities(tx: Tx, env: ResolveEnv, itemId: strin
         if (cid) { touched.add(cid); await link(tx, itemId, cid, r.role, env.sourceId); }
       }
     } else {
-      // a company named only by its tool id (an Attio deal's associated company): the record with that id, when Search has it
+      // a company named only by its tool id (an Attio deal's associated company): the record with that id, when Searchable has it
       const ref = r as ResolvedRef & { externalId?: string };
       let cid: string | null = null;
       if (ref.externalId) {

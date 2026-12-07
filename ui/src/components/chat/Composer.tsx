@@ -90,7 +90,7 @@ export function Composer({ value, onChange, onSubmit, onApply, canSend, isStream
           )}
         </div>
       </div>
-      <p className="mt-1.5 px-1 text-center text-11 text-muted-foreground/70">Answers come only from items Search found. Every claim links to one.</p>
+      <p className="mt-1.5 px-1 text-center text-11 text-muted-foreground/70">Answers come only from items Searchable found. Every claim links to one.</p>
     </div>
   );
 }

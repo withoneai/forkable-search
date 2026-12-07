@@ -17,8 +17,8 @@ export function Connected() {
       <div className="flex max-w-sm flex-col items-center gap-3 text-center">
         <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-background"><Check className="size-4" /></span>
         <p className="text-15 font-semibold">Signed in</p>
-        <p className="text-13 text-muted-foreground">{inPopup ? "This window closes by itself." : "You can close this tab and go back to Search."}</p>
-        {!inPopup && <Link to="/" className="text-13 font-medium underline underline-offset-2">Open Search</Link>}
+        <p className="text-13 text-muted-foreground">{inPopup ? "This window closes by itself." : "You can close this tab and go back to Searchable."}</p>
+        {!inPopup && <Link to="/" className="text-13 font-medium underline underline-offset-2">Open Searchable</Link>}
       </div>
     </div>
   );

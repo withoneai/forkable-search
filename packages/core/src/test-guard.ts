@@ -1,5 +1,5 @@
 // Smokes and tests must never change the files that decide what a real user's
-// Connect app asks for. Import this first in every smoke: it sets SEARCH_SMOKE=1
+// Connect app asks for. Import this first in every smoke: it sets SEARCHABLE_SMOKE=1
 // (the server then refuses to read or write the repo's connect.extra.json and
 // .env, see server/src/config.ts) and, on exit, fails the run if any of these
 // files changed while it ran, naming the file and putting it back.
@@ -12,8 +12,8 @@ import { watchRealHome } from "./real-home-guard.mjs";
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const GUARDED_FILES = ["connect.extra.json", "connect.manifest.json", ".env", ".env.local", "one.connect.ts"];
 
-process.env.SEARCH_SMOKE = "1";
-// The person's real ~/.search too: core refuses it under SEARCH_SMOKE, and this fails the run loudly
+process.env.SEARCHABLE_SMOKE = "1";
+// The person's real ~/.searchable too: core refuses it under SEARCHABLE_SMOKE, and this fails the run loudly
 // if anything there still appeared or changed (real-home-guard.mjs).
 watchRealHome(process.argv[1] ? `this run (${process.argv[1].split("/").slice(-2).join("/")})` : "this run");
 
@@ -38,7 +38,7 @@ const realExit = process.exit.bind(process);
 process.exit = ((code?: number | string | null) => {
   const changed = changedRepoFiles();
   if (changed.length) {
-    for (const p of changed) console.log(`FAIL this run changed the repo's ${p} (restored). Tests must use SEARCH_ENV_DIR.`);
+    for (const p of changed) console.log(`FAIL this run changed the repo's ${p} (restored). Tests must use SEARCHABLE_ENV_DIR.`);
     return realExit(1);
   }
   return realExit(code ?? undefined);
@@ -48,6 +48,6 @@ process.exit = ((code?: number | string | null) => {
 process.on("exit", () => {
   const changed = changedRepoFiles();
   if (!changed.length) return;
-  for (const p of changed) console.log(`FAIL this run changed the repo's ${p} (restored). Tests must use SEARCH_ENV_DIR.`);
+  for (const p of changed) console.log(`FAIL this run changed the repo's ${p} (restored). Tests must use SEARCHABLE_ENV_DIR.`);
   process.exitCode = 1;
 });

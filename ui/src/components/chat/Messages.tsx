@@ -1,3 +1,4 @@
+import { AgentLogo, answerLogo } from "@/components/AgentLogo";
 import { useState } from "react";
 import { Check, ChevronRight, Copy, TriangleAlert } from "lucide-react";
 import type { ChatStep, Citation, QueryProposal } from "@/contract/api-types";
@@ -100,7 +101,7 @@ export function AssistantTurn({ turn, onOpen, onSearchInChat, onShowSources, app
                 <span className="tnum">{turn.citations.length} {turn.citations.length === 1 ? "source" : "sources"}</span>
               </button>
             )}
-            <span className="min-w-0 truncate" title={modelDetail(turn.model)}>{modelLabel(turn.model)}</span>
+            {answerLogo(turn.model) && <AgentLogo id={answerLogo(turn.model)!} className="size-3" />}<span className="min-w-0 truncate" title={modelDetail(turn.model)}>{modelLabel(turn.model)}</span>
             <span className="ml-auto flex shrink-0 items-center gap-0.5">
               <button type="button" onClick={copy} className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors hover:bg-card-hover hover:text-foreground">
                 {copied ? <Check className="size-3" /> : <Copy className="size-3" />}{copied ? "Copied" : "Copy"}

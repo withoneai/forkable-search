@@ -1,6 +1,6 @@
 ---
 name: add-search-profile
-description: Add a new built-in profile pack to Search (a new source such as Intercom conversations, Zendesk tickets or Asana tasks), end to end - find and read the One actions, write profiles/<platform>/pack.json, write Acme fixtures shaped from the documented responses, expect.json, regenerate connect.manifest.json, pass test:profiles. Use whenever someone asks to make a new tool searchable as a built-in, or to add a model (a new profile) to an existing pack.
+description: Add a new built-in profile pack to Searchable (a new source such as Intercom conversations, Zendesk tickets or Asana tasks), end to end - find and read the One actions, write profiles/<platform>/pack.json, write Acme fixtures shaped from the documented responses, expect.json, regenerate connect.manifest.json, pass test:profiles. Use whenever someone asks to make a new tool searchable as a built-in, or to add a model (a new profile) to an existing pack.
 ---
 
 # add-search-profile
@@ -11,7 +11,7 @@ in `profiles/<platform>/pack.json`. No per-platform code: if you feel you
 need TypeScript to make a source work, stop and re-read the format
 (`docs/profiles.md`, `docs/CONTRACT.md` section 4).
 
-You are done when `pnpm --filter @search/core test:profiles` passes with
+You are done when `pnpm --filter @searchable/core test:profiles` passes with
 your pack in it and `pnpm start` still exits 0. Nothing in this recipe
 calls a real platform.
 
@@ -273,12 +273,12 @@ run: each person grants the new tool in One.
 ## 8. Run the tests
 
 ```sh
-pnpm --filter @search/core test:profiles
+pnpm --filter @searchable/core test:profiles
 ```
 
 The test boots its own embedded Postgres in a tmp folder on port 55497.
 If that port is busy (another test run), pick a free one:
-`SEARCH_TEST_PG_PORT=55511 SEARCH_TEST_HOME=/tmp/search-test-<slug> pnpm --filter @search/core test:profiles`.
+`SEARCHABLE_TEST_PG_PORT=55511 SEARCHABLE_TEST_HOME=/tmp/search-test-<slug> pnpm --filter @searchable/core test:profiles`.
 
 Each pack gets three checks: validates statically (and `verified` is
 `"fixture"`), names only manifest actions, and indexes its fixtures to
@@ -297,7 +297,7 @@ failures:
 Then the full checks:
 
 ```sh
-pnpm --filter @search/core typecheck
+pnpm --filter @searchable/core typecheck
 pnpm start          # the Acme demo, must still exit 0
 ```
 

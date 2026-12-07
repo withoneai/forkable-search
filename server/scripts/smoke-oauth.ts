@@ -2,18 +2,18 @@
 // with the pending cookie and the consent page, Sign in with One on a stubbed grant,
 // the code, PKCE, the token, bearer on /api/v1 and /mcp with scopes, refresh rotation,
 // reuse revoking the family, /revoke, Settings -> API revoke, expiry, deny, the sample
-// identity. A tmp SEARCH_HOME, its own Postgres and server ports; no network, no keys.
+// identity. A tmp SEARCHABLE_HOME, its own Postgres and server ports; no network, no keys.
 //
-//   pnpm --filter @search/server smoke:oauth
+//   pnpm --filter @searchable/server smoke:oauth
 
 // Must stay the first import: fails the run if it touches the repo's Connect ask or .env.
-import "@search/core/test-guard";
+import "@searchable/core/test-guard";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
-import { dbSchema, type OneConnectKeyClient } from "@search/core";
+import { dbSchema, type OneConnectKeyClient } from "@searchable/core";
 import { startServer } from "../src/node.js";
 
 const { connectUsers, oauthClients, oauthTokens, oauthPending, users } = dbSchema;
@@ -105,7 +105,7 @@ try {
   check("REST with a bad token is 401 unauthorized + WWW-Authenticate", r.status === 401 && ((await r.json()) as any).error.code === "unauthorized" && !!r.headers.get("www-authenticate") && !r.headers.getSetCookie().some((c) => c.startsWith("search_sid=")));
 
   // 2. DCR
-  let reg = await post("/register", { client_name: "Search CLI test", redirect_uris: ["http://127.0.0.1/callback"], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], scope: "search:read search:ask sources:write account:read" }, true);
+  let reg = await post("/register", { client_name: "Searchable CLI test", redirect_uris: ["http://127.0.0.1/callback"], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], scope: "search:read search:ask sources:write account:read" }, true);
   const pub = reg.json;
   check("DCR public client: 201, no secret", reg.status === 201 && !!pub.client_id && !pub.client_secret && pub.token_endpoint_auth_method === "none", reg.json);
   reg = await post("/register", { client_name: "Script", redirect_uris: ["https://example.com/cb"] }, true);
@@ -122,7 +122,7 @@ try {
   const authUrl = `/authorize?${new URLSearchParams({ response_type: "code", client_id: pub.client_id, redirect_uri: redirectUri, code_challenge: p1.challenge, code_challenge_method: "S256", state: "st-1", scope: "search:read search:ask sources:write account:read", resource: `${base}/api/v1` })}`;
   r = await b.go("GET", authUrl);
   const page = await r.text();
-  check("GET /authorize renders the consent page naming the client", r.status === 200 && page.includes("Search CLI test") && page.includes("Use the Acme sample") && page.includes("127.0.0.1:48123"), page.slice(0, 200));
+  check("GET /authorize renders the consent page naming the client", r.status === 200 && page.includes("Searchable CLI test") && page.includes("Use the Acme sample") && page.includes("127.0.0.1:48123"), page.slice(0, 200));
   check("GET /authorize sets search_oauth_pending", b.jar.has("search_oauth_pending"));
   const pendingId = b.jar.get("search_oauth_pending")!;
   const [pend] = await db.select().from(oauthPending).where(eq(oauthPending.id, pendingId));
@@ -305,7 +305,7 @@ try {
   r = await b8.go("GET", "/api/v1/oauth-clients");
   const list = await r.json() as any[];
   const row = list.find((x) => x.clientId === pub.client_id);
-  check("GET /oauth-clients lists the client with its active tokens", r.status === 200 && row?.name === "Search CLI test" && row.activeTokens >= 1 && !!row.lastUsedAt, list);
+  check("GET /oauth-clients lists the client with its active tokens", r.status === 200 && row?.name === "Searchable CLI test" && row.activeTokens >= 1 && !!row.lastUsedAt, list);
   a = await api("/api/v1/oauth-clients", dana);
   check("GET /oauth-clients is cookie only", a.status === 403);
   r = await b8.go("DELETE", `/api/v1/oauth-clients/${pub.client_id}`);
@@ -342,11 +342,11 @@ try {
   const hh = await fetch(`${base}/api/health`);
   check("JSON answers carry nosniff and DENY too", hh.headers.get("x-content-type-options") === "nosniff" && hh.headers.get("x-frame-options") === "DENY");
   check("consent marks a borrowed name Unverified and names the website", r.status === 200 && evilPage.includes("Unverified") && evilPage.includes("evil.example</b> is a website") && !evilPage.includes('class="primary">Use the Acme'), evilPage.slice(0, 600));
-  check("consent for read scopes says Read only and lists no source changes", evilPage.includes("Read only: it can never change anything") && !evilPage.includes("Change what Search reads"));
+  check("consent for read scopes says Read only and lists no source changes", evilPage.includes("Read only: it can never change anything") && !evilPage.includes("Change what Searchable reads"));
   // a write scope must be asked for by name; then the page says what it allows
   r = await new Browser().go("GET", `/authorize?${new URLSearchParams({ response_type: "code", client_id: pub.client_id, redirect_uri: redirectUri, code_challenge: pE.challenge, code_challenge_method: "S256", scope: "search:read sources:write", resource: `${base}/api/v1` })}`);
   const writePage = await r.text();
-  check("consent with sources:write never says Read only and lists what write does", !writePage.includes("Read only") && writePage.includes("It can change what Search reads") && writePage.includes("Change what Search reads"), writePage.slice(0, 600));
+  check("consent with sources:write never says Read only and lists what write does", !writePage.includes("Read only") && writePage.includes("It can change what Searchable reads") && writePage.includes("Change what Searchable reads"), writePage.slice(0, 600));
   check("the CLI-style name is not marked Unverified", !writePage.includes("Unverified"));
   const bDef = new Browser();
   await bDef.go("GET", `/authorize?${new URLSearchParams({ response_type: "code", client_id: pub.client_id, redirect_uri: redirectUri, code_challenge: pE.challenge, code_challenge_method: "S256", resource: `${base}/api/v1` })}`);

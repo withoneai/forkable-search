@@ -5,9 +5,10 @@ import type { Context, MiddlewareHandler } from "hono";
 import { generateCookie, getCookie, setCookie } from "hono/cookie";
 import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
-import { dbSchema, newId, type Db } from "@search/core";
+import { dbSchema, newId, type Db } from "@searchable/core";
 import type { AppEnv, UserRow } from "./deps.js";
 import { notSignedIn } from "./errors.js";
+import { gatePassed, POD_OWNER_ID } from "./pod.js";
 
 export const SID_COOKIE = "search_sid";
 const MAX_AGE = 400 * 24 * 60 * 60;
@@ -51,7 +52,7 @@ export const sessionMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
  */
 export const sidKey = (sid: string) => `h:${createHash("sha256").update(sid).digest("hex")}`;
 
-/** Hashes rows an older Search stored in the clear (boot; a quick update on a small table, safe to run again). */
+/** Hashes rows an older Searchable stored in the clear (boot; a quick update on a small table, safe to run again). */
 export async function hashStoredSessions(db: Db): Promise<number> {
   const r = await db.execute(sql`update sessions set sid = 'h:' || encode(sha256(convert_to(sid, 'UTF8')), 'hex') where sid not like 'h:%'`);
   return r.rowCount ?? 0;
@@ -90,7 +91,14 @@ export async function bindSid(db: Db, sid: string, userId: string): Promise<void
 export async function currentUser(c: Context<AppEnv>): Promise<UserRow | null> {
   const cached = c.get("user");
   if (cached) return cached;
-  const user = await userForSid(c.get("deps").db, c.get("sid"));
+  const deps = c.get("deps");
+  let user = await userForSid(deps.db, c.get("sid"));
+  // A pod has one owner. A browser session becomes that owner only on a request the pod's gate vouches for
+  // (it passed the password); paths the gate passes through without it never do.
+  if (!user && deps.env.POD && c.get("sid") && gatePassed(deps.env, c.req.header("x-one-gate"))) {
+    await bindSid(deps.db, c.get("sid"), POD_OWNER_ID);
+    user = await userForSid(deps.db, c.get("sid"));
+  }
   if (user) c.set("user", user);
   return user;
 }

@@ -1,4 +1,4 @@
-// Counts the calls Search sends through One, per user per UTC day. Buffered in
+// Counts the calls Searchable sends through One, per user per UTC day. Buffered in
 // memory and written every few seconds, so the indexer's thousands of calls do
 // not each cost a database write. Settings shows today and this month.
 
